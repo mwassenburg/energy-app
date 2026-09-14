@@ -15,7 +15,7 @@ export type Settings = {
 };
 export const DEFAULT_ROUTINE: Routine = { enabled: false, days: [true, true, true, true, true, false, false], hour: 7, mode: 'full', socTarget: 80, socAssumed: 40 };
 export const DEFAULT_SETTINGS: Settings = { onboarded: false, level: 'plannen', hasEV: true, priceBasis: 'allin', profile: DEFAULT_PROFILE, routine: DEFAULT_ROUTINE };
-export const QUARTER_SUPPLIERS = new Set(['tibber', 'anwb']);
+export const QUARTER_SUPPLIERS = new Set(Object.entries(SUPPLIERS).filter(([, v]) => v.quarter).map(([k]) => k));
 
 type Ctx = {
   s: Settings;

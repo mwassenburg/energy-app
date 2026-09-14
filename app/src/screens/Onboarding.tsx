@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Card, H1, P, Small, Pills } from '../components/ui';
-import { SUPPLIERS } from '../lib';
+import { SUPPLIERS, SUPPLIER_OPTIONS } from '../lib';
 import { useSettings, QUARTER_SUPPLIERS, type Level } from '../settings';
 import { C } from '../theme';
 
@@ -35,7 +35,7 @@ export default function Onboarding() {
         <Card>
           <H1>Wie levert jouw stroom?</H1>
           <P muted>Dan laten we meteen jouw echte prijs zien, inclusief belasting en opslag.</P>
-          <Pills options={Object.entries(SUPPLIERS).map(([k, v]) => ({ v: k, l: k === 'generic' ? 'Anders / weet ik niet' : v.name }))} value={supplier} onChange={setSupplier} />
+          <Pills options={[{ v: 'generic', l: 'Anders / weet ik niet' }, ...SUPPLIER_OPTIONS]} value={supplier} onChange={setSupplier} />
           <Small>Alle dynamische contracten volgen dezelfde beursprijs; het verschil zit in de opslag per kWh.</Small>
         </Card>
       )}

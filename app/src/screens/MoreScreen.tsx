@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import type { Forecast, Score } from '../types';
 import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
-import { fmt, labelDay, labelFull, hourOf, SUPPLIERS } from '../lib';
+import { fmt, labelDay, labelFull, hourOf, SUPPLIERS, SUPPLIER_OPTIONS } from '../lib';
 import { useSettings, QUARTER_SUPPLIERS, DEFAULT_ROUTINE, type Level } from '../settings';
 import { NumField } from './PlanScreen';
 import { C } from '../theme';
@@ -114,7 +114,8 @@ function SettingsPanel() {
     <View>
       <Pills label="Gebruik" options={[{ v: 'kijken', l: 'Zelf regelen' }, { v: 'plannen', l: 'Met WattNu plannen' }, { v: 'vanzelf', l: 'Vanzelf' }]} value={s.level} onChange={(v) => set({ level: v as Level, hasEV: v !== 'kijken' ? true : s.hasEV, routine: { ...r, enabled: v === 'vanzelf' ? true : r.enabled && v !== 'kijken' } })} />
       <Pills label="Elektrische auto" options={[{ v: 'yes', l: 'Ja' }, { v: 'no', l: 'Nee' }]} value={s.hasEV ? 'yes' : 'no'} onChange={(v) => set({ hasEV: v === 'yes' })} />
-      <Pills label="Leverancier" options={Object.entries(SUPPLIERS).map(([k, v]) => ({ v: k, l: k === 'generic' ? 'Anders' : v.name }))} value={p.supplier} onChange={(v) => setProfile({ supplier: v, quarterPlanning: QUARTER_SUPPLIERS.has(v) })} />
+      <Pills label="Leverancier" options={[{ v: 'generic', l: 'Anders' }, ...SUPPLIER_OPTIONS]} value={p.supplier} onChange={(v) => setProfile({ supplier: v, quarterPlanning: QUARTER_SUPPLIERS.has(v) })} />
+      <Small>Opslag {((SUPPLIERS[p.supplier]?.markup ?? 0) * 100).toFixed(2).replace('.', ',')} ct/kWh ex btw{SUPPLIERS[p.supplier]?.fixed ? `, vast € ${SUPPLIERS[p.supplier].fixed!.toFixed(2).replace('.', ',')} per maand` : ''} (indicatief, juni 2026; check je contract).</Small>
       <Pills label="Prijsweergave" options={[{ v: 'allin', l: 'Jouw prijs' }, { v: 'kaal', l: 'Beursprijs (geavanceerd)' }]} value={s.priceBasis} onChange={(v) => set({ priceBasis: v as 'allin' | 'kaal' })} />
       {s.hasEV && (
         <View>

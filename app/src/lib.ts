@@ -5,18 +5,42 @@ export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, ''
 // 2026 NL components, EUR/kWh excl. VAT. Supplier markups are published typical values.
 export const ENERGY_TAX = 0.0916;
 export const VAT = 1.21;
-export const SUPPLIERS: Record<string, { name: string; markup: number }> = {
-  generic: { name: 'Gemiddeld', markup: 0.025 },
-  tibber: { name: 'Tibber', markup: 0.0212 },
-  frank: { name: 'Frank Energie', markup: 0.0248 },
-  zonneplan: { name: 'Zonneplan', markup: 0.02 },
-  energyzero: { name: 'EnergyZero', markup: 0.0177 },
-  anwb: { name: 'ANWB Energie', markup: 0.024 },
-  nextenergy: { name: 'NextEnergy', markup: 0.0202 },
+// Dynamische leveranciers NL, opslag per kWh ex btw en vaste kosten per maand (indicatief, juni 2026,
+// bronnen: overstappen.nl en stroomvoorspeller.nl). quarter = rekent per kwartier af.
+export const SUPPLIERS: Record<string, { name: string; markup: number; fixed?: number; quarter?: boolean }> = {
+  generic: { name: 'Gemiddeld', markup: 0.018 },
+  anwb: { name: 'ANWB Energie', markup: 0.0149, fixed: 8.5, quarter: true },
+  budget: { name: 'Budget Thuis', markup: 0.0139, fixed: 5.99 },
+  coolblue: { name: 'Coolblue Energie', markup: 0.0165, fixed: 7.5 },
+  delta: { name: 'DELTA Energie', markup: 0.0104, fixed: 7.02 },
+  easyenergy: { name: 'EasyEnergy', markup: 0.018, fixed: 7.0 },
+  eneco: { name: 'Eneco', markup: 0.019, fixed: 7.0 },
+  vanons: { name: 'Energie VanOns', markup: 0.024, fixed: 6.99 },
+  energyzero: { name: 'EnergyZero', markup: 0.028, fixed: 7.51, quarter: true },
+  frank: { name: 'Frank Energie', markup: 0.015, fixed: 7.0 },
+  groenestroomlokaal: { name: 'GroeneStroomLokaal', markup: 0.028, fixed: 5.0 },
+  hallostroom: { name: 'HalloStroom', markup: 0.0165, fixed: 6.25 },
+  hegg: { name: 'HeggEnergy', markup: 0.028, fixed: 7.5 },
+  innova: { name: 'Innova Energie', markup: 0.0103, fixed: 7.97 },
+  liveenergy: { name: 'LiveEnergy', markup: 0.028, fixed: 4.95 },
+  mega: { name: 'Mega', markup: 0.015, fixed: 6.0 },
+  nextenergy: { name: 'NextEnergy', markup: 0.0181, fixed: 5.99 },
+  powerpeers: { name: 'Powerpeers', markup: 0.0083, fixed: 5.17 },
+  pure: { name: 'Pure Energie', markup: 0.0164, fixed: 6.05 },
+  samsam: { name: 'SamSam', markup: 0.028, fixed: 7.99 },
+  tibber: { name: 'Tibber', markup: 0.0205, fixed: 5.99, quarter: true },
+  vandebron: { name: 'Vandebron', markup: 0.0212, fixed: 7.0 },
+  vattenfall: { name: 'Vattenfall', markup: 0.0211, fixed: 7.95 },
+  zonopnaam: { name: 'Zonopnaam Energie', markup: 0.0165, fixed: 8.0 },
+  zonneplan: { name: 'Zonneplan', markup: 0.0165, fixed: 6.25 },
 };
+export const SUPPLIER_OPTIONS = Object.entries(SUPPLIERS)
+  .filter(([k]) => k !== 'generic')
+  .sort((a, b) => a[1].name.localeCompare(b[1].name, 'nl'))
+  .map(([k, v]) => ({ v: k, l: v.name }));
 
 export function allIn(price: number, supplier: string): number {
-  return (price + (SUPPLIERS[supplier]?.markup ?? 0.025) + ENERGY_TAX) * VAT;
+  return (price + (SUPPLIERS[supplier]?.markup ?? SUPPLIERS.generic.markup) + ENERGY_TAX) * VAT;
 }
 
 export function fmt(p: number, digits = 2): string {
