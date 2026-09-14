@@ -113,9 +113,10 @@ function SettingsPanel() {
   return (
     <View>
       <Pills label="Gebruik" options={[{ v: 'kijken', l: 'Zelf regelen' }, { v: 'plannen', l: 'Met WattNu plannen' }, { v: 'vanzelf', l: 'Vanzelf' }]} value={s.level} onChange={(v) => set({ level: v as Level, hasEV: v !== 'kijken' ? true : s.hasEV, routine: { ...r, enabled: v === 'vanzelf' ? true : r.enabled && v !== 'kijken' } })} />
+      <Pills label="Elektrische auto" options={[{ v: 'yes', l: 'Ja' }, { v: 'no', l: 'Nee' }]} value={s.hasEV ? 'yes' : 'no'} onChange={(v) => set({ hasEV: v === 'yes' })} />
       <Pills label="Leverancier" options={Object.entries(SUPPLIERS).map(([k, v]) => ({ v: k, l: k === 'generic' ? 'Anders' : v.name }))} value={p.supplier} onChange={(v) => setProfile({ supplier: v, quarterPlanning: QUARTER_SUPPLIERS.has(v) })} />
       <Pills label="Prijsweergave" options={[{ v: 'allin', l: 'Jouw prijs' }, { v: 'kaal', l: 'Beursprijs (geavanceerd)' }]} value={s.priceBasis} onChange={(v) => set({ priceBasis: v as 'allin' | 'kaal' })} />
-      {s.level !== 'kijken' && (
+      {s.hasEV && (
         <View>
           <Text style={styles.subH}>Auto</Text>
           <View style={styles.sgrid}>

@@ -14,8 +14,7 @@ function endLabel(startIso: string, slots: number, res: 1 | 4): string {
 import { C } from '../theme';
 import Verdict from '../components/Verdict';
 
-export default function DayScreen({ data, transform, unitLabel }: { data: Forecast; transform: (p: number) => number; unitLabel: string }) {
-  const [offset, setOffset] = useState<0 | 1>(0);
+export default function DayScreen({ data, transform, unitLabel, offset }: { data: Forecast; transform: (p: number) => number; unitLabel: string; offset: 0 | 1 }) {
   const [win, setWin] = useState(3);
   const [pwin, setPwin] = useState(3);
   const [res, setRes] = useState<1 | 4>(1); // 1 = per uur, 4 = per kwartier
@@ -42,10 +41,7 @@ export default function DayScreen({ data, transform, unitLabel }: { data: Foreca
 
   return (
     <View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <H1>Nu</H1>
-        <Pills options={[{ v: 0, l: 'Vandaag' }, { v: 1, l: 'Morgen' }]} value={offset} onChange={(v) => setOffset(v as 0 | 1)} />
-      </View>
+      <H1>{offset === 0 ? 'Vandaag' : 'Morgen'}</H1>
       {offset === 0 && <Verdict hours={data.hours} transform={transform} scope="today" />}
       {offset === 1 && <P muted>{isForecast ? 'De prijzen van morgen zijn rond 13:00 bekend. Tot die tijd zie je de verwachting.' : 'De definitieve prijzen voor morgen.'}</P>}
 

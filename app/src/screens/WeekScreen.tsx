@@ -58,7 +58,10 @@ export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }
       </Card>
 
       <Card>
-        <Pressable onPress={() => setShowDays(!showDays)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><H2>Per dag</H2><Text style={{ color: C.muted }}>{showDays ? '▾' : '▸'}</Text></Pressable>
+        <Pressable onPress={() => setShowDays(!showDays)}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><H2>Per dag</H2><Text style={{ color: C.muted }}>{showDays ? '▾' : '▸'}</Text></View>
+          <P muted>Gemiddelde, laagste en hoogste prijs per dag, met het goedkoopste 3-uursvenster.</P>
+        </Pressable>
         {showDays && <DaysScreen data={data} transform={transform} embedded />}
       </Card>
 

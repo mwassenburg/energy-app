@@ -10,7 +10,7 @@ export default function DaysScreen({ data, transform, embedded }: { data: Foreca
   return (
     <View>
       {!embedded && <H1>Per dag, komende week</H1>}
-      <P muted>Gemiddelde, laagste en hoogste prijs per dag, met het goedkoopste 3-uursvenster.</P>
+      {!embedded && <P muted>Gemiddelde, laagste en hoogste prijs per dag, met het goedkoopste 3-uursvenster.</P>}
       <View style={{ height: 14 }} />
       {data.days.map((d) => {
         const known = data.hours.filter((h) => h.time.startsWith(d.date));

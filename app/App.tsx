@@ -12,10 +12,11 @@ import MoreScreen from './src/screens/MoreScreen';
 import Onboarding from './src/screens/Onboarding';
 import { ensureRoutinePlan } from './src/plans';
 
-type Tab = 'week' | 'now' | 'plan' | 'more';
+type Tab = 'week' | 'today' | 'tomorrow' | 'plan' | 'more';
 const ALL_TABS: { v: Tab; l: string; icon: string }[] = [
   { v: 'week', l: 'Week', icon: '📈' },
-  { v: 'now', l: 'Nu', icon: '⚡' },
+  { v: 'today', l: 'Vandaag', icon: '⚡' },
+  { v: 'tomorrow', l: 'Morgen', icon: '🌅' },
   { v: 'plan', l: 'Laadplan', icon: '🔌' },
   { v: 'more', l: 'Meer', icon: '☰' },
 ];
@@ -53,7 +54,7 @@ function Shell() {
     if (r.entry && r.ledger !== ledger) setLedger(r.ledger);
   }, [data, s.routine, s.profile, s.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const tabs = ALL_TABS.filter((t) => t.v !== 'plan' || (s.level !== 'kijken' && s.hasEV));
+  const tabs = ALL_TABS.filter((t) => t.v !== 'plan' || s.hasEV);
   const activeTab: Tab = tabs.some((t) => t.v === tab) ? tab : 'week';
   const supplierName = s.profile.supplier === 'generic' ? 'gemiddeld tarief' : SUPPLIERS[s.profile.supplier]?.name ?? s.profile.supplier;
 
@@ -90,8 +91,9 @@ function Shell() {
             <Text style={styles.errS}>Controleer je internetverbinding en trek het scherm omlaag om opnieuw te proberen.</Text>
           </View>
         )}
-        {data && activeTab === 'week' && <WeekScreen data={data} transform={transform} unitLabel={unitLabel} onOpenPlanner={s.level !== 'kijken' ? () => setTab('plan') : undefined} />}
-        {data && activeTab === 'now' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} />}
+        {data && activeTab === 'week' && <WeekScreen data={data} transform={transform} unitLabel={unitLabel} onOpenPlanner={s.hasEV ? () => setTab('plan') : undefined} />}
+        {data && activeTab === 'today' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} offset={0} />}
+        {data && activeTab === 'tomorrow' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} offset={1} />}
         {data && activeTab === 'plan' && <PlanScreen data={data} />}
         {data && activeTab === 'more' && <MoreScreen data={data} transform={transform} />}
         <View style={{ height: 24 }} />
@@ -123,6 +125,6 @@ const styles = StyleSheet.create({
   tabbar: { flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingBottom: Platform.OS === 'ios' ? 14 : 6, paddingTop: 6 },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 4 },
   tabIcon: { fontSize: 18 },
-  tabText: { fontSize: 11, color: C.muted, marginTop: 2 },
+  tabText: { fontSize: 10, color: C.muted, marginTop: 2 },
   tabOn: { color: C.accent, fontWeight: '700' },
 });
