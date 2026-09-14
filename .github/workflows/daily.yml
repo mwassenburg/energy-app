@@ -2,8 +2,13 @@ name: Daily forecast
 
 on:
   schedule:
-    # 12:45 UTC = 13:45 CET / 14:45 CEST, after the EPEX day-ahead publication (~12:45 CET).
+    # Times in UTC (one hour later in winter, NL time):
+    #  05:00 UTC = 07:00 CEST  morning weather update (ECMWF/ICON 00z runs) for days 2-7
+    #  12:45 UTC = 14:45 CEST  after the EPEX day-ahead publication (~12:45 CET), the key run
+    #  18:00 UTC = 20:00 CEST  evening weather update (12z runs)
+    - cron: "0 5 * * *"
     - cron: "45 12 * * *"
+    - cron: "0 18 * * *"
   workflow_dispatch:
 
 permissions:
@@ -46,7 +51,7 @@ jobs:
           git config user.name "wattnu-bot"
           git config user.email "actions@github.com"
           git add model/data/*.parquet model/out/forecast.json model/out/records.json app/assets/forecast.json app/assets/records.json
-          git diff --cached --quiet || git commit -m "Daily forecast $(date -u +%F)"
+          git diff --cached --quiet || git commit -m "Forecast $(date -u +"%F %H:%M") UTC"
           git push
 
       - uses: actions/setup-node@v4
