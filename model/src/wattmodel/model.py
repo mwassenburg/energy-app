@@ -32,6 +32,8 @@ class TrainConfig:
     loss: str = "absolute_error"       # MAE objective matches how we are judged
     holdout_frac: float = 0.2
     train_start: str = "2018-01-01"    # earlier years add little and hurt with recency weighting anyway
+    anchor_context: bool = True        # anchor-day weather context (-5% MAE on day +1)
+    use_fundamentals: bool = False     # ENTSO-E load/wind/solar as features: measured no gain, kept for experiments
 
 
 @dataclass
@@ -40,6 +42,10 @@ class ForecastModel:
     models: dict[int, HistGradientBoostingRegressor] = field(default_factory=dict)
     feature_names: list[str] = field(default_factory=list)
     holdout_mae: dict[int, float] = field(default_factory=dict)
+    fundamentals: pd.DataFrame | None = None
+
+    def _fund(self) -> pd.DataFrame | None:
+        return self.fundamentals if self.cfg.use_fundamentals else None
 
     def _weights(self, index: pd.DatetimeIndex, end: pd.Timestamp) -> np.ndarray:
         age = (end - index).days.values
@@ -50,7 +56,7 @@ class ForecastModel:
         """Fit on all rows whose target hour is <= end (default: last known price)."""
         end = end or prices.index.max()
         for k in horizons:
-            X, y = build_matrix(prices, weather, k)
+            X, y = build_matrix(prices, weather, k, fundamentals=self._fund(), anchor_context=self.cfg.anchor_context)
             mask = (X.index >= pd.Timestamp(self.cfg.train_start, tz="UTC")) & (X.index <= end) & y.notna()
             X, y = X[mask], y[mask]
             X = X.dropna(thresh=int(0.8 * X.shape[1]))
@@ -73,7 +79,7 @@ class ForecastModel:
         """Predict the 24 local hours of anchor_day + k days."""
         target_day = (pd.Timestamp(anchor_day) + pd.Timedelta(days=k)).tz_localize("Europe/Amsterdam")
         index = pd.date_range(target_day, target_day + pd.Timedelta(days=1), freq="1h", inclusive="left").tz_convert("UTC")
-        X, _ = build_matrix(prices, weather, k, index=index)
+        X, _ = build_matrix(prices, weather, k, index=index, fundamentals=self._fund(), anchor_context=self.cfg.anchor_context)
         X = X[self.feature_names]
         return pd.Series(self.models[k].predict(X), index=index, name="forecast")
 

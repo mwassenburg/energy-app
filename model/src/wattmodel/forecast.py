@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+import os
 from pathlib import Path
 
 import numpy as np
@@ -65,7 +66,15 @@ def run(retrain: bool = True) -> dict:
     anchor = last_full_day(prices)
     log.info("anchor day (last fully known): %s", anchor.date())
 
-    model = ForecastModel(TrainConfig()).fit(prices, era5, end=prices.index.max(), evaluate=True)
+    model = ForecastModel(TrainConfig())
+    if os.environ.get("ENTSOE_TOKEN"):
+        from . import entsoe
+        try:
+            model.fundamentals = entsoe.load_fundamentals()
+            log.info("ENTSO-E fundamentals loaded through %s", model.fundamentals.index.max())
+        except Exception as e:  # noqa: BLE001
+            log.warning("ENTSO-E unavailable, continuing without: %s", e)
+    model.fit(prices, era5, end=prices.index.max(), evaluate=True)
     fc = model.forecast_week(prices, weather, anchor)
 
     bias = BiasCorrector(OUT / "forecast_history.parquet")

@@ -22,6 +22,20 @@ log = logging.getLogger(__name__)
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 DATA_DIR.mkdir(exist_ok=True)
 
+
+def load_env() -> None:
+    """Read model/.env (KEY=VALUE lines) into os.environ without overriding existing vars."""
+    import os
+    env = Path(__file__).resolve().parents[2] / ".env"
+    if env.exists():
+        for line in env.read_text().splitlines():
+            if "=" in line and not line.startswith("#"):
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+
+
+load_env()
+
 # Locations chosen to capture the drivers of the NL price: national demand
 # weather, North Sea offshore wind, and German wind/solar that moves the
 # interconnected price.
@@ -68,7 +82,15 @@ def load_prices(start: dt.date = dt.date(2015, 1, 1), refresh_days: int = 10) ->
     if path.exists():
         s = pd.read_parquet(path)["price"]
         last = s.index.max().date()
-        new = fetch_prices(last - dt.timedelta(days=refresh_days), today + dt.timedelta(days=2))
+        try:
+            new = fetch_prices(last - dt.timedelta(days=refresh_days), today + dt.timedelta(days=2))
+        except Exception as e:  # noqa: BLE001
+            import os
+            if not os.environ.get("ENTSOE_TOKEN"):
+                raise
+            log.warning("energy-charts failed (%s); falling back to ENTSO-E", e)
+            from .entsoe import fetch_prices as entsoe_prices
+            new = entsoe_prices("nl", last - dt.timedelta(days=refresh_days), today + dt.timedelta(days=2)).rename("price")
         s = pd.concat([s[s.index < new.index.min()], new])
     else:
         parts = []

@@ -39,7 +39,8 @@ def forecast_weather_for(prev: pd.DataFrame, era5: pd.DataFrame, anchor_day: pd.
     return pd.concat(parts)
 
 
-def run(start: str, end: str, retrain_every: int = 28, cfg: TrainConfig | None = None) -> pd.DataFrame:
+def run(start: str, end: str, retrain_every: int = 28, cfg: TrainConfig | None = None,
+        fundamentals: pd.DataFrame | None = None, horizons=HORIZONS) -> pd.DataFrame:
     cfg = cfg or TrainConfig()
     prices = data.load_prices()
     era5 = data.load_weather()
@@ -53,10 +54,12 @@ def run(start: str, end: str, retrain_every: int = 28, cfg: TrainConfig | None =
         known = prices[prices.index < anchor_end]
         if trained_until is None or (anchor - trained_until).days >= retrain_every:
             log.info("retraining with targets <= %s", anchor.date())
-            model = ForecastModel(cfg).fit(known, era5, end=known.index.max(), evaluate=False)
+            model = ForecastModel(cfg)
+            model.fundamentals = fundamentals
+            model.fit(known, era5, end=known.index.max(), evaluate=False, horizons=horizons)
             trained_until = anchor
         w = forecast_weather_for(prev, era5, anchor)
-        for k in HORIZONS:
+        for k in horizons:
             f = model.predict(known, w, anchor, k)
             a = prices.reindex(f.index)
             rows.append(pd.DataFrame({"origin": D, "horizon": k, "forecast": f.values, "actual": a.values}, index=f.index))

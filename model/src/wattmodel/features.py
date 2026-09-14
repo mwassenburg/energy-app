@@ -108,18 +108,57 @@ def lag_features(prices: pd.Series, index: pd.DatetimeIndex, k: int) -> pd.DataF
     return df.reindex(index).astype("float32")
 
 
-def build_matrix(prices: pd.Series, weather: pd.DataFrame, k: int, index: pd.DatetimeIndex | None = None):
+def anchor_context_features(weather: pd.DataFrame, index: pd.DatetimeIndex, k: int,
+                            fundamentals: pd.DataFrame | None = None) -> pd.DataFrame:
+    """What the anchor day looked like (weather and, if available, ENTSO-E day-ahead
+    load/wind/solar forecasts), so the model can judge whether the anchor price was
+    high because of low wind, high load, etc. All values are daily means of the
+    anchor day and are known at forecast time.
+    """
+    full = pd.date_range(index.min() - pd.Timedelta(days=9), index.max(), freq="1h", tz="UTC").union(index)
+    w = weather.reindex(full)
+    wind = w[[c for c in w.columns if c.endswith("wind_speed_100m")]].mean(axis=1)
+    rad = w[[c for c in w.columns if c.endswith("shortwave_radiation")]].mean(axis=1)
+    temp = w["nl_center_temperature_2m"]
+    daily = pd.DataFrame({"wind": wind, "rad": rad, "temp": temp})
+    if fundamentals is not None:
+        f = fundamentals.reindex(full)
+        for z in ("nl", "de"):
+            if f"load_fc_{z}" in f:
+                ren = f[[f"wind_on_fc_{z}", f"wind_off_fc_{z}", f"solar_fc_{z}"]].fillna(0).sum(axis=1)
+                daily[f"ren_{z}"] = ren
+                daily[f"load_{z}"] = f[f"load_fc_{z}"]
+                daily[f"resid_{z}"] = f[f"load_fc_{z}"] - ren
+    local_day = full.tz_convert(TZ).normalize().tz_localize(None)
+    dmean = daily.groupby(local_day).mean()
+    dmean.index = pd.DatetimeIndex(dmean.index)
+    tgt_day = index.tz_convert(TZ).normalize().tz_localize(None)
+    anchor_day = tgt_day - pd.Timedelta(days=k)
+    out = pd.DataFrame(index=index)
+    for c in dmean.columns:
+        out[f"anchor_{c}"] = dmean[c].reindex(anchor_day).values
+    # Target day relative to anchor day (from weather forecasts, always available).
+    for c in ("wind", "rad", "temp"):
+        out[f"delta_{c}"] = dmean[c].reindex(tgt_day).values - out[f"anchor_{c}"].values
+    return out.astype("float32")
+
+
+def build_matrix(prices: pd.Series, weather: pd.DataFrame, k: int, index: pd.DatetimeIndex | None = None,
+                 fundamentals: pd.DataFrame | None = None, anchor_context: bool = True):
     """Return (X, y) for horizon k. y is NaN where the target is unknown (future)."""
     if index is None:
         index = weather.index
     lat, lon = LOCATIONS["nl_center"]
     # Weather deltas need the 24h before the first target hour; compute on an extended window.
     ext = pd.date_range(index.min() - pd.Timedelta(hours=48), index.max(), freq="1h", tz="UTC").union(index)
-    X = pd.concat([
+    parts = [
         calendar_features(index),
         solar_position(index, lat, lon),
         weather_features(weather.reindex(ext)).reindex(index),
         lag_features(prices, index, k),
-    ], axis=1)
+    ]
+    if anchor_context:
+        parts.append(anchor_context_features(weather, index, k, fundamentals))
+    X = pd.concat(parts, axis=1)
     y = prices.reindex(index)
     return X, y
