@@ -40,7 +40,8 @@ def forecast_weather_for(prev: pd.DataFrame, era5: pd.DataFrame, anchor_day: pd.
 
 
 def run(start: str, end: str, retrain_every: int = 28, cfg: TrainConfig | None = None,
-        fundamentals: pd.DataFrame | None = None, horizons=HORIZONS) -> pd.DataFrame:
+        fundamentals: pd.DataFrame | None = None, horizons=HORIZONS,
+        fuels: pd.DataFrame | None = None) -> pd.DataFrame:
     cfg = cfg or TrainConfig()
     prices = data.load_prices()
     era5 = data.load_weather()
@@ -56,6 +57,7 @@ def run(start: str, end: str, retrain_every: int = 28, cfg: TrainConfig | None =
             log.info("retraining with targets <= %s", anchor.date())
             model = ForecastModel(cfg)
             model.fundamentals = fundamentals
+            model.fuels = fuels
             model.fit(known, era5, end=known.index.max(), evaluate=False, horizons=horizons)
             trained_until = anchor
         w = forecast_weather_for(prev, era5, anchor)
@@ -78,9 +80,16 @@ def summarize(bt: pd.DataFrame) -> pd.DataFrame:
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     start, end = sys.argv[1], sys.argv[2]
-    bt = run(start, end)
-    bt.to_parquet(data.DATA_DIR / f"backtest_{start}_{end}.parquet")
+    tag = ""
+    cfg, fuels = TrainConfig(), None
+    if "--fuels" in sys.argv:
+        from . import fuels as fuelmod
+        cfg = TrainConfig(use_fuels=True)
+        fuels = fuelmod.daily_features(fuelmod.load())
+        tag = "_fuels"
+    bt = run(start, end, cfg=cfg, fuels=fuels)
+    bt.to_parquet(data.DATA_DIR / f"backtest_{start}_{end}{tag}.parquet")
     summ = summarize(bt)
     pd.set_option("display.width", 200)
     print(summ.round(3))
-    summ.to_json(data.DATA_DIR / f"backtest_{start}_{end}_summary.json", indent=2)
+    summ.to_json(data.DATA_DIR / f"backtest_{start}_{end}{tag}_summary.json", indent=2)

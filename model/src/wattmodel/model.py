@@ -34,6 +34,7 @@ class TrainConfig:
     train_start: str = "2018-01-01"    # earlier years add little and hurt with recency weighting anyway
     anchor_context: bool = True        # anchor-day weather context (-5% MAE on day +1)
     use_fundamentals: bool = False     # ENTSO-E load/wind/solar as features: measured no gain, kept for experiments
+    use_fuels: bool = False            # TTF gas + EUA CO2 level on the anchor day (fuels.py)
 
 
 @dataclass
@@ -43,9 +44,13 @@ class ForecastModel:
     feature_names: list[str] = field(default_factory=list)
     holdout_mae: dict[int, float] = field(default_factory=dict)
     fundamentals: pd.DataFrame | None = None
+    fuels: pd.DataFrame | None = None  # daily_features() frame
 
     def _fund(self) -> pd.DataFrame | None:
         return self.fundamentals if self.cfg.use_fundamentals else None
+
+    def _fuels(self) -> pd.DataFrame | None:
+        return self.fuels if self.cfg.use_fuels else None
 
     def _weights(self, index: pd.DatetimeIndex, end: pd.Timestamp) -> np.ndarray:
         age = (end - index).days.values
@@ -56,7 +61,7 @@ class ForecastModel:
         """Fit on all rows whose target hour is <= end (default: last known price)."""
         end = end or prices.index.max()
         for k in horizons:
-            X, y = build_matrix(prices, weather, k, fundamentals=self._fund(), anchor_context=self.cfg.anchor_context)
+            X, y = build_matrix(prices, weather, k, fundamentals=self._fund(), anchor_context=self.cfg.anchor_context, fuels=self._fuels())
             mask = (X.index >= pd.Timestamp(self.cfg.train_start, tz="UTC")) & (X.index <= end) & y.notna()
             X, y = X[mask], y[mask]
             X = X.dropna(thresh=int(0.8 * X.shape[1]))
@@ -79,7 +84,7 @@ class ForecastModel:
         """Predict the 24 local hours of anchor_day + k days."""
         target_day = (pd.Timestamp(anchor_day) + pd.Timedelta(days=k)).tz_localize("Europe/Amsterdam")
         index = pd.date_range(target_day, target_day + pd.Timedelta(days=1), freq="1h", inclusive="left").tz_convert("UTC")
-        X, _ = build_matrix(prices, weather, k, index=index, fundamentals=self._fund(), anchor_context=self.cfg.anchor_context)
+        X, _ = build_matrix(prices, weather, k, index=index, fundamentals=self._fund(), anchor_context=self.cfg.anchor_context, fuels=self._fuels())
         X = X[self.feature_names]
         return pd.Series(self.models[k].predict(X), index=index, name="forecast")
 

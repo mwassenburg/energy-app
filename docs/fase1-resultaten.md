@@ -49,3 +49,16 @@ Records uit onze eigen data kloppen exact met die van WattWanneer (-€0,50 op 2
 - Open-Meteo's archief-API blokkeert het gedeelde cloud-IP; de downloaders `model/data/fetch_weather.py` en `fetch_prev_runs.py` draaien vanaf een laptop. De forecast-API zelf werkt wel vanuit de cloud.
 - Dagelijkse run: `python -m wattmodel.forecast` na 13:30 (na EPEX-publicatie). Kandidaat: GitHub Actions cron, artefact `forecast.json` naar een static host; API kan dan zelfs weg.
 - App-werknaam "WattNu"; API-URL via `EXPO_PUBLIC_API_URL`, zonder API valt de app terug op de gebundelde snapshot.
+
+## Experiment 14 sep: gas- en CO2-prijs als niveau-voorspellers (`fuels.py`, `use_fuels`)
+
+Idee (Joris): de marginale gascentrale zet de prijs, dus TTF-gas, EUA-CO2 (en kolen) als features. Bronnen: yfinance TTF=F (ICE Endex, sinds 2017) en CO2.L (WisdomTree Carbon ETC als EUA-proxy, sinds 2021); kolen (API2) heeft geen gratis dagelijkse reeks meer en is in NL zelden prijszettend. Features op ankerdag −2 (geen lookahead): ttf, eua, gas_cost = ttf/0,55 + eua×0,37, ttf_chg7, ttf_rel30.
+
+Zelfde backtest (1 jun–6 sep 2026, 98 dagen, hertrainen per 28 dagen). TTF liep in die periode op van 41 naar 82 EUR/MWh.
+
+| | MAE dag 1 | MAE dag 4–7 | bias dag 1–4 | MAE dag 4–7 september |
+|---|---|---|---|---|
+| basis | 1,97 ct | 2,92 ct | −0,2 tot −0,6 ct | 4,47 ct |
+| met fuels | 1,94 ct | 3,00 ct | ±0 | 3,84 ct |
+
+Conclusie: de systematische onderschatting verdwijnt en in de gasrally van september wordt dag 4–7 duidelijk beter, maar in juni–augustus juist slechter; netto geen winst. De anker-dagstatistieken (gemiddelde prijs laatste 7 dagen) dragen het prijsniveau al. Staat uit (`use_fuels=False`), code blijft als optie; opnieuw beoordelen na de winter, als er meer regimewisselingen in de data zitten.

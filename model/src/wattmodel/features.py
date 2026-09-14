@@ -109,7 +109,8 @@ def lag_features(prices: pd.Series, index: pd.DatetimeIndex, k: int) -> pd.DataF
 
 
 def anchor_context_features(weather: pd.DataFrame, index: pd.DatetimeIndex, k: int,
-                            fundamentals: pd.DataFrame | None = None) -> pd.DataFrame:
+                            fundamentals: pd.DataFrame | None = None,
+                            fuels: pd.DataFrame | None = None) -> pd.DataFrame:
     """What the anchor day looked like (weather and, if available, ENTSO-E day-ahead
     load/wind/solar forecasts), so the model can judge whether the anchor price was
     high because of low wind, high load, etc. All values are daily means of the
@@ -140,11 +141,18 @@ def anchor_context_features(weather: pd.DataFrame, index: pd.DatetimeIndex, k: i
     # Target day relative to anchor day (from weather forecasts, always available).
     for c in ("wind", "rad", "temp"):
         out[f"delta_{c}"] = dmean[c].reindex(tgt_day).values - out[f"anchor_{c}"].values
+    if fuels is not None:
+        # Gas/CO2 level (daily features, naive day index): sets the price level. We forecast on
+        # anchor-1 at 14:45, so the last close surely known is anchor-2: no lookahead.
+        fuel_day = anchor_day - pd.Timedelta(days=2)
+        for c in fuels.columns:
+            out[f"fuel_{c}"] = fuels[c].reindex(fuel_day).values
     return out.astype("float32")
 
 
 def build_matrix(prices: pd.Series, weather: pd.DataFrame, k: int, index: pd.DatetimeIndex | None = None,
-                 fundamentals: pd.DataFrame | None = None, anchor_context: bool = True):
+                 fundamentals: pd.DataFrame | None = None, anchor_context: bool = True,
+                 fuels: pd.DataFrame | None = None):
     """Return (X, y) for horizon k. y is NaN where the target is unknown (future)."""
     if index is None:
         index = weather.index
@@ -158,7 +166,7 @@ def build_matrix(prices: pd.Series, weather: pd.DataFrame, k: int, index: pd.Dat
         lag_features(prices, index, k),
     ]
     if anchor_context:
-        parts.append(anchor_context_features(weather, index, k, fundamentals))
+        parts.append(anchor_context_features(weather, index, k, fundamentals, fuels))
     X = pd.concat(parts, axis=1)
     y = prices.reindex(index)
     return X, y
