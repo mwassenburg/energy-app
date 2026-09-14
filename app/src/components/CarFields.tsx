@@ -71,6 +71,10 @@ export function CarFields({ p, setProfile }: { p: Profile; setProfile: (patch: P
         <NumField label="Accu (kWh)" value={p.batteryKwh} onChange={(v) => setProfile({ batteryKwh: v })} />
         <NumField label="Verbruik (kWh/100 km)" value={p.kwhPer100km} onChange={(v) => setProfile({ kwhPer100km: v })} />
       </View>
+      <Pills label="Accugezondheid" options={[100, 95, 90, 85, 80, 75].map((v) => ({ v, l: `${v}%` }))} value={p.sohPct ?? 100} onChange={(v) => setProfile({ sohPct: v })} />
+      <Small>Bruikbaar: {(p.batteryKwh * ((p.sohPct ?? 100) / 100)).toFixed(0)} kWh. Een accu verliest per jaar ongeveer 1 tot 2% capaciteit; de auto toont de gezondheid vaak onder Accu of Service.</Small>
+      <Pills label="Marge" options={[0, 5, 10, 15, 20].map((v) => ({ v, l: `${v}%` }))} value={p.marginPct ?? 10} onChange={(v) => setProfile({ marginPct: v })} />
+      <Small>Extra kWh bovenop de berekende behoefte. AC-laden verliest zelf al ±10% tussen stekker en accu; zet hoger als je liever wat ruimer laadt.</Small>
       <Pills label="Laadvermogen AC (kW)" options={CHARGE_KW} value={p.chargeKw} onChange={(v) => setProfile({ chargeKw: v })} />
       <Small>Het laagste van wat je auto en je laadpunt aankunnen. Thuis meestal 3,7 (1-fase 16 A), 7,4 (1-fase 32 A) of 11 kW (3-fase 16 A).</Small>
       <Pills label="Aansluiting thuis" options={[{ v: 1, l: '1-fase' }, { v: 3, l: '3-fase' }]} value={phases} onChange={(v) => setConn(v, amps)} />

@@ -13,21 +13,25 @@ export type Profile = {
   amps?: number; // aansluiting thuis, per fase
   householdKw: number; // gelijktijdig huishoudelijk verbruik (piekcheck)
   hasSolar: boolean;
+  sohPct?: number; // accugezondheid: bruikbaar = batteryKwh × soh
+  marginPct?: number; // extra kWh bovenop de behoefte (laadverlies ±10% + onzekerheid)
   plate?: string; // kenteken (RDW)
   make?: string; model?: string; year?: number | null; rangeKm?: number | null; // uit RDW, niet handmatig
   quarterPlanning?: boolean; // geavanceerd: plan op kwartierprijzen (vandaag/morgen), zinvol bij kwartierfacturering (Tibber, ANWB)
 };
 export function connectionKwFor(phases: number, amps: number): number { return Math.round(phases * amps * 0.23 * 10) / 10; }
-export const DEFAULT_PROFILE: Profile = { supplier: 'generic', batteryKwh: 60, kwhPer100km: 18, chargeKw: 11, connectionKw: 17.3, phases: 3, amps: 25, householdKw: 1, hasSolar: false, quarterPlanning: false };
+export const DEFAULT_PROFILE: Profile = { supplier: 'generic', batteryKwh: 60, kwhPer100km: 18, chargeKw: 11, connectionKw: 17.3, phases: 3, amps: 25, sohPct: 100, marginPct: 10, householdKw: 1, hasSolar: false, quarterPlanning: false };
 
 export type Mode = 'full' | 'target' | 'km' | 'kwh';
 export type Need = { mode: Mode; socNow: number; socTarget: number; km: number; kwh: number };
 
+export function usableKwh(p: Profile): number { return p.batteryKwh * ((p.sohPct ?? 100) / 100); }
 export function needKwh(n: Need, p: Profile): number {
-  if (n.mode === 'kwh') return Math.max(0, n.kwh);
-  if (n.mode === 'km') return (n.km * p.kwhPer100km) / 100 * 1.1; // 10% buffer
+  const margin = 1 + (p.marginPct ?? 10) / 100; // laadverlies + marge, ook op km en kWh
+  if (n.mode === 'kwh') return Math.max(0, n.kwh) * margin;
+  if (n.mode === 'km') return (n.km * p.kwhPer100km) / 100 * margin;
   const target = n.mode === 'full' ? 100 : n.socTarget;
-  return Math.max(0, (p.batteryKwh * (target - n.socNow)) / 100);
+  return Math.max(0, (usableKwh(p) * (target - n.socNow)) / 100) * margin;
 }
 
 export type PlanHour = Hour & { priceIn: number; kwh: number; dur: number }; // dur in hours (1 or 0.25)
