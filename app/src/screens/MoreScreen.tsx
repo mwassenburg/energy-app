@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import type { Forecast, Score } from '../types';
 import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
-import { fmt, labelDay, labelFull, hourOf } from '../lib';
+import { fmt, labelDay, labelFull, hourOf, SUPPLIERS } from '../lib';
+import { useSettings, QUARTER_SUPPLIERS, DEFAULT_ROUTINE, type Level } from '../settings';
+import { NumField } from './PlanScreen';
 import { C } from '../theme';
 
 const records = require('../../assets/records.json');
@@ -20,6 +22,7 @@ const FAQ: { q: string; a: string }[] = [
 export default function MoreScreen({ data, transform }: { data: Forecast; transform: (p: number) => number }) {
   const [tab, setTab] = useState<'hour' | 'day' | 'year'>('hour');
   const [open, setOpen] = useState<number | null>(null);
+  const [section, setSection] = useState<'settings' | 'records' | 'track' | 'faq' | null>('settings');
   const mae = data.meta.holdout_mae;
   const years = Object.entries(records.year as Record<string, number>);
   const neg = records.negative_hours_per_year as Record<string, number>;
@@ -27,11 +30,17 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
 
   return (
     <View>
-      <H1>Records en uitleg</H1>
-      <P muted>Kale stroomprijs (EPEX) sinds {records.since.slice(0, 4)}, bijgewerkt {labelDay(records.updated + 'T12:00:00')}.</P>
+      <H1>Meer</H1>
+      <P muted>Instellingen, records, hoe goed we voorspellen en uitleg.</P>
 
       <Card style={{ marginTop: 14 }}>
+        <Pressable onPress={() => setSection(section === 'settings' ? null : 'settings')} style={styles.secHead}><H2>Mijn instellingen</H2><Text style={styles.chev}>{section === 'settings' ? '▾' : '▸'}</Text></Pressable>
+        {section === 'settings' && <SettingsPanel />}
+      </Card>
+
+      <Card>
         <H2>Records</H2>
+        <Small>Beursprijs sinds {records.since.slice(0, 4)}, bijgewerkt {labelDay(records.updated + 'T12:00:00')}.</Small>
         <Pills options={[{ v: 'hour', l: 'Uur' }, { v: 'day', l: 'Dag' }, { v: 'year', l: 'Jaar' }]} value={tab} onChange={setTab} />
         {tab === 'hour' && (
           <View style={styles.grid}>
@@ -59,7 +68,7 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
                 <Text style={styles.yn}>{neg[y] ?? 0} u &lt; 0</Text>
               </View>
             ))}
-            <Small>Gemiddelde kale uurprijs per jaar en het aantal uren met een negatieve prijs.</Small>
+            <Small>Gemiddelde beursprijs per jaar en het aantal uren met een negatieve prijs.</Small>
           </View>
         )}
       </Card>
@@ -90,8 +99,56 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
         ))}
       </Card>
 
-      <Small>Kale marktprijs (EPEX), exclusief belastingen en leveringskosten. Aan deze voorspelling kunnen geen rechten worden ontleend. Data: EPEX via energy-charts.info (CC BY 4.0), weer via Open-Meteo.</Small>
+      <Small>Prijzen zijn de Nederlandse day-ahead beursprijs (EPEX). "Jouw prijs" telt energiebelasting, leveranciersopslag en btw erbij; vaste maandkosten niet. Aan de voorspelling kunnen geen rechten worden ontleend. Data: energy-charts.info (CC BY 4.0), EnergyZero, Open-Meteo.</Small>
       <View style={{ height: 30 }} />
+    </View>
+  );
+}
+
+const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+function SettingsPanel() {
+  const { s, set, setProfile } = useSettings();
+  const p = s.profile;
+  const r = s.routine;
+  return (
+    <View>
+      <Pills label="Gebruik" options={[{ v: 'kijken', l: 'Zelf regelen' }, { v: 'plannen', l: 'Met WattNu plannen' }, { v: 'vanzelf', l: 'Vanzelf' }]} value={s.level} onChange={(v) => set({ level: v as Level, hasEV: v !== 'kijken' ? true : s.hasEV, routine: { ...r, enabled: v === 'vanzelf' ? true : r.enabled && v !== 'kijken' } })} />
+      <Pills label="Leverancier" options={Object.entries(SUPPLIERS).map(([k, v]) => ({ v: k, l: k === 'generic' ? 'Anders' : v.name }))} value={p.supplier} onChange={(v) => setProfile({ supplier: v, quarterPlanning: QUARTER_SUPPLIERS.has(v) })} />
+      <Pills label="Prijsweergave" options={[{ v: 'allin', l: 'Jouw prijs' }, { v: 'kaal', l: 'Beursprijs (geavanceerd)' }]} value={s.priceBasis} onChange={(v) => set({ priceBasis: v as 'allin' | 'kaal' })} />
+      {s.level !== 'kijken' && (
+        <View>
+          <Text style={styles.subH}>Auto</Text>
+          <View style={styles.sgrid}>
+            <NumField label="Accu (kWh)" value={p.batteryKwh} onChange={(v) => setProfile({ batteryKwh: v })} />
+            <NumField label="Verbruik (kWh/100 km)" value={p.kwhPer100km} onChange={(v) => setProfile({ kwhPer100km: v })} />
+            <NumField label="Laadvermogen (kW)" value={p.chargeKw} onChange={(v) => setProfile({ chargeKw: v })} />
+            <NumField label="Aansluiting (kW)" value={p.connectionKw} onChange={(v) => setProfile({ connectionKw: v })} />
+          </View>
+          <Pills label="Kwartierplanning" options={[{ v: 'no', l: 'Uit' }, { v: 'yes', l: 'Aan' }]} value={p.quarterPlanning ? 'yes' : 'no'} onChange={(v) => setProfile({ quarterPlanning: v === 'yes' })} />
+          <Small>Staat automatisch aan bij Tibber en ANWB (kwartierfacturering). Geldt voor vandaag en morgen; latere dagen per uur.</Small>
+        </View>
+      )}
+      <Pills label="Zonnepanelen" options={[{ v: 'no', l: 'Nee' }, { v: 'yes', l: 'Ja' }]} value={p.hasSolar ? 'yes' : 'no'} onChange={(v) => setProfile({ hasSolar: v === 'yes' })} />
+      {p.hasSolar && <Small>Salderen geldt tot en met 2026. Vanaf 1 januari 2027 nemen we ook je terugleverprijs mee.</Small>}
+      {s.level === 'vanzelf' && (
+        <View>
+          <Text style={styles.subH}>Routine</Text>
+          <Pills label="Aan" options={[{ v: 'yes', l: 'Aan' }, { v: 'no', l: 'Uit' }]} value={r.enabled ? 'yes' : 'no'} onChange={(v) => set({ routine: { ...r, enabled: v === 'yes' } })} />
+          <View style={styles.dayRow}>
+            {DAYS.map((d, i) => (
+              <Pressable key={d} onPress={() => set({ routine: { ...r, days: r.days.map((x, j) => (j === i ? !x : x)) } })} style={[styles.day, r.days[i] && styles.dayOn]}>
+                <Text style={[styles.dayT, r.days[i] && { color: '#fff' }]}>{d}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Pills label="Klaar om" options={[5, 6, 7, 8, 9].map((h) => ({ v: h, l: `${h}:00` }))} value={r.hour} onChange={(v) => set({ routine: { ...r, hour: v } })} />
+          <Pills label="Laden tot" options={[{ v: 'full', l: 'Vol' }, { v: 'target', l: `${r.socTarget}%` }]} value={r.mode} onChange={(v) => set({ routine: { ...r, mode: v as 'full' | 'target' } })} />
+          <Pills label="Accu bij thuiskomst (aanname)" options={[20, 30, 40, 50, 60].map((v) => ({ v, l: `${v}%` }))} value={r.socAssumed} onChange={(v) => set({ routine: { ...r, socAssumed: v } })} />
+          <Small>WattNu plant elke dag het volgende routine-moment. Op Laadplan kun je de accustand van dat moment corrigeren.</Small>
+        </View>
+      )}
+      <Pressable onPress={() => set({ onboarded: false })} style={{ marginTop: 12 }}><Text style={styles.link}>Onboarding opnieuw doorlopen ›</Text></Pressable>
+      <Small>Instellingen worden alleen op dit apparaat bewaard. Laadvermogen: 1-fase 16A = 3,7 kW, 3-fase 16A = 11 kW, 3x25A aansluiting = 17,3 kW.</Small>
     </View>
   );
 }
@@ -142,6 +199,15 @@ function Rec({ title, v, when, tone }: { title: string; v: number; when: string;
 }
 
 const styles = StyleSheet.create({
+  secHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  chev: { color: C.muted, fontSize: 16 },
+  subH: { fontSize: 14, fontWeight: '700', color: C.ink, marginTop: 12 },
+  sgrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },
+  dayRow: { flexDirection: 'row', gap: 6, marginVertical: 6 },
+  day: { flex: 1, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, alignItems: 'center', backgroundColor: C.card },
+  dayOn: { backgroundColor: C.accent, borderColor: C.accent },
+  dayT: { fontSize: 12, fontWeight: '700', color: C.ink },
+  link: { color: C.accent, fontWeight: '700' },
   trow: { flexDirection: 'row', paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: C.line },
   tcell: { flex: 1, fontSize: 13, color: C.ink, textAlign: 'right' },
   thead: { color: C.muted, fontSize: 11, textTransform: 'uppercase' },

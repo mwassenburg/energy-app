@@ -23,7 +23,9 @@ export function save(key: string, value: unknown) { set(key, JSON.stringify(valu
 export type LedgerEntry = {
   id: string; createdAt: string; deadlineMs: number; needKwh: number; supplier: string;
   plannedCost: number; naiveCost: number; plannedSaving: number; containsForecast: boolean;
-  windows: { startMs: number; endMs: number; kwh: number }[];
+  windows: { startMs: number; endMs: number; kwh: number; forecast?: boolean }[];
   status: 'planned' | 'charged' | 'skipped';
   realisedSaving: number | null;
+  auto?: boolean; // made by the routine
+  need?: { mode: string; socNow: number; socTarget: number; km: number; kwh: number };
 };

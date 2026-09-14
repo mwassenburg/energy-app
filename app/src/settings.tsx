@@ -1,0 +1,60 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { load, loadList, save, type LedgerEntry } from './store';
+import { DEFAULT_PROFILE, type Profile } from './planner';
+import { SUPPLIERS, allIn } from './lib';
+
+export type Level = 'kijken' | 'plannen' | 'vanzelf';
+export type Routine = { enabled: boolean; days: boolean[]; hour: number; mode: 'full' | 'target'; socTarget: number; socAssumed: number }; // days: ma..zo
+export type Settings = {
+  onboarded: boolean;
+  level: Level;
+  hasEV: boolean;
+  priceBasis: 'allin' | 'kaal'; // 'kaal' = advanced (bare market price)
+  profile: Profile;
+  routine: Routine;
+};
+export const DEFAULT_ROUTINE: Routine = { enabled: false, days: [true, true, true, true, true, false, false], hour: 7, mode: 'full', socTarget: 80, socAssumed: 40 };
+export const DEFAULT_SETTINGS: Settings = { onboarded: false, level: 'plannen', hasEV: true, priceBasis: 'allin', profile: DEFAULT_PROFILE, routine: DEFAULT_ROUTINE };
+export const QUARTER_SUPPLIERS = new Set(['tibber', 'anwb']);
+
+type Ctx = {
+  s: Settings;
+  set: (patch: Partial<Settings>) => void;
+  setProfile: (patch: Partial<Profile>) => void;
+  ledger: LedgerEntry[];
+  setLedger: React.Dispatch<React.SetStateAction<LedgerEntry[]>>;
+  transform: (p: number) => number;
+  unitLabel: string;
+};
+const SettingsContext = createContext<Ctx | null>(null);
+
+export function SettingsProvider({ children }: { children: React.ReactNode }) {
+  const [s, setS] = useState<Settings>(() => {
+    const stored = load<Settings>('wattnu.settings', DEFAULT_SETTINGS);
+    // migrate the earlier profile-only storage
+    const oldProfile = load<Profile>('wattnu.profile', DEFAULT_PROFILE);
+    return { ...stored, profile: { ...DEFAULT_PROFILE, ...oldProfile, ...stored.profile }, routine: { ...DEFAULT_ROUTINE, ...stored.routine } };
+  });
+  const [ledger, setLedger] = useState<LedgerEntry[]>(() => loadList<LedgerEntry>('wattnu.ledger'));
+  useEffect(() => { save('wattnu.settings', s); }, [s]);
+  useEffect(() => { save('wattnu.ledger', ledger); }, [ledger]);
+
+  const value = useMemo<Ctx>(() => {
+    const supplier = s.profile.supplier;
+    const transform = s.priceBasis === 'allin' ? (p: number) => allIn(p, supplier) : (p: number) => p;
+    const unitLabel = s.priceBasis === 'allin' ? `jouw prijs, ${SUPPLIERS[supplier]?.name ?? supplier}` : 'beursprijs';
+    return {
+      s,
+      set: (patch) => setS((prev) => ({ ...prev, ...patch })),
+      setProfile: (patch) => setS((prev) => ({ ...prev, profile: { ...prev.profile, ...patch } })),
+      ledger, setLedger, transform, unitLabel,
+    };
+  }, [s, ledger]);
+  return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
+}
+
+export function useSettings(): Ctx {
+  const c = useContext(SettingsContext);
+  if (!c) throw new Error('SettingsProvider missing');
+  return c;
+}

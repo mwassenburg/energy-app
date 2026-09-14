@@ -82,7 +82,7 @@ export default function PriceChart({ hours, transform, highlight, highlights, no
           )}
         </Svg>
       )}
-      <Text style={styles.hint}>Tik op een balk voor tijd en prijs. Donkergroen = bekende EPEX-prijs, lichtgroen = voorspelling.</Text>
+      <Text style={styles.hint}>Tik op een balk voor tijd en prijs. Donkergroen = zeker, lichtgroen = verwacht.</Text>
     </View>
   );
 }

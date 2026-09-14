@@ -1,33 +1,39 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, ActivityIndicator, RefreshControl, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import type { Forecast } from './src/types';
-import { loadForecast, allIn, SUPPLIERS, stampLabel, hoursSince } from './src/lib';
+import { loadForecast, stampLabel, hoursSince, SUPPLIERS } from './src/lib';
 import { C } from './src/theme';
-import { Pills } from './src/components/ui';
+import { SettingsProvider, useSettings } from './src/settings';
 import WeekScreen from './src/screens/WeekScreen';
 import DayScreen from './src/screens/DayScreen';
-import DaysScreen from './src/screens/DaysScreen';
-import MoreScreen from './src/screens/MoreScreen';
 import PlanScreen from './src/screens/PlanScreen';
+import MoreScreen from './src/screens/MoreScreen';
+import Onboarding from './src/screens/Onboarding';
+import { ensureRoutinePlan } from './src/plans';
 
-type Tab = 'week' | 'today' | 'tomorrow' | 'days' | 'plan' | 'more';
-const TABS: { v: Tab; l: string; icon: string }[] = [
+type Tab = 'week' | 'now' | 'plan' | 'more';
+const ALL_TABS: { v: Tab; l: string; icon: string }[] = [
   { v: 'week', l: 'Week', icon: '📈' },
-  { v: 'today', l: 'Vandaag', icon: '⚡' },
-  { v: 'tomorrow', l: 'Morgen', icon: '🌅' },
-  { v: 'days', l: 'Per dag', icon: '📅' },
+  { v: 'now', l: 'Nu', icon: '⚡' },
   { v: 'plan', l: 'Laadplan', icon: '🔌' },
-  { v: 'more', l: 'Meer', icon: 'ℹ️' },
+  { v: 'more', l: 'Meer', icon: '☰' },
 ];
 
 export default function App() {
+  return (
+    <SettingsProvider>
+      <Shell />
+    </SettingsProvider>
+  );
+}
+
+function Shell() {
+  const { s, transform, unitLabel, ledger, setLedger } = useSettings();
   const [tab, setTab] = useState<Tab>('week');
   const [data, setData] = useState<Forecast | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [basis, setBasis] = useState<'epex' | 'allin'>('epex');
-  const [supplier, setSupplier] = useState('generic');
 
   const load = useCallback(async () => {
     try {
@@ -40,9 +46,25 @@ export default function App() {
     }
   }, []);
   useEffect(() => { load(); }, [load]);
+  // Niveau 3: keep the routine's next deadline planned, whichever tab is open.
+  useEffect(() => {
+    if (!data || !s.onboarded || !s.routine.enabled) return;
+    const r = ensureRoutinePlan(data, s.profile, s.routine, ledger);
+    if (r.entry && r.ledger !== ledger) setLedger(r.ledger);
+  }, [data, s.routine, s.profile, s.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const transform = useMemo(() => (basis === 'allin' ? (p: number) => allIn(p, supplier) : (p: number) => p), [basis, supplier]);
-  const unitLabel = basis === 'allin' ? 'all-in' : 'kaal';
+  const tabs = ALL_TABS.filter((t) => t.v !== 'plan' || (s.level !== 'kijken' && s.hasEV));
+  const activeTab: Tab = tabs.some((t) => t.v === tab) ? tab : 'week';
+  const supplierName = s.profile.supplier === 'generic' ? 'gemiddeld tarief' : SUPPLIERS[s.profile.supplier]?.name ?? s.profile.supplier;
+
+  if (!s.onboarded) {
+    return (
+      <SafeAreaView style={styles.root}>
+        <StatusBar style="dark" />
+        <Onboarding />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.root}>
@@ -56,35 +78,29 @@ export default function App() {
             </Text>
           )}
         </View>
-        <View style={styles.switch}>
-          {(['epex', 'allin'] as const).map((b) => (
-            <Pressable key={b} onPress={() => setBasis(b)} style={[styles.swBtn, basis === b && styles.swOn]}>
-              <Text style={[styles.swText, basis === b && styles.swTextOn]}>{b === 'epex' ? 'Beurs' : 'All-in'}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Pressable onPress={() => setTab('more')} style={styles.basis}>
+          <Text style={styles.basisT}>{s.priceBasis === 'allin' ? `Jouw prijs · ${supplierName}` : 'Beursprijs'}</Text>
+        </Pressable>
       </View>
-      {basis === 'allin' && (
-        <View style={styles.supplierRow}>
-          <Pills label="Leverancier" options={Object.entries(SUPPLIERS).map(([k, v]) => ({ v: k, l: v.name }))} value={supplier} onChange={setSupplier} />
-        </View>
-      )}
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}>
         {!data && !err && <ActivityIndicator color={C.accent} style={{ marginTop: 60 }} />}
-        {err && <Text style={styles.err}>Kon de voorspelling niet laden: {err}</Text>}
-        {data && tab === 'week' && <WeekScreen data={data} transform={transform} unitLabel={unitLabel} />}
-        {data && tab === 'today' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} offset={0} />}
-        {data && tab === 'tomorrow' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} offset={1} />}
-        {data && tab === 'days' && <DaysScreen data={data} transform={transform} />}
-        {data && tab === 'plan' && <PlanScreen data={data} />}
-        {data && tab === 'more' && <MoreScreen data={data} transform={transform} />}
+        {err && !data && (
+          <View style={styles.errBox}>
+            <Text style={styles.errT}>De prijzen laden even niet.</Text>
+            <Text style={styles.errS}>Controleer je internetverbinding en trek het scherm omlaag om opnieuw te proberen.</Text>
+          </View>
+        )}
+        {data && activeTab === 'week' && <WeekScreen data={data} transform={transform} unitLabel={unitLabel} onOpenPlanner={s.level !== 'kijken' ? () => setTab('plan') : undefined} />}
+        {data && activeTab === 'now' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} />}
+        {data && activeTab === 'plan' && <PlanScreen data={data} />}
+        {data && activeTab === 'more' && <MoreScreen data={data} transform={transform} />}
         <View style={{ height: 24 }} />
       </ScrollView>
       <View style={styles.tabbar}>
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <Pressable key={t.v} onPress={() => setTab(t.v)} style={styles.tab}>
             <Text style={styles.tabIcon}>{t.icon}</Text>
-            <Text style={[styles.tabText, tab === t.v && styles.tabOn]}>{t.l}</Text>
+            <Text style={[styles.tabText, activeTab === t.v && styles.tabOn]}>{t.l}</Text>
           </Pressable>
         ))}
       </View>
@@ -98,17 +114,15 @@ const styles = StyleSheet.create({
   brand: { fontSize: 20, fontWeight: '800', color: C.accent, letterSpacing: -0.3 },
   stamp: { fontSize: 11, color: C.muted, marginTop: 1 },
   stampStale: { color: C.warn, fontWeight: '700' },
-  switch: { flexDirection: 'row', backgroundColor: C.bg, borderRadius: 999, padding: 3 },
-  swBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
-  swOn: { backgroundColor: C.ink },
-  swText: { fontSize: 13, fontWeight: '600', color: C.ink },
-  swTextOn: { color: '#fff' },
-  supplierRow: { paddingHorizontal: 16, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.line },
+  basis: { backgroundColor: C.bg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: C.line },
+  basisT: { fontSize: 12, fontWeight: '600', color: C.ink },
   content: { padding: 16, maxWidth: 820, width: '100%', alignSelf: 'center' },
-  err: { color: C.warn, padding: 16 },
+  errBox: { marginTop: 40, alignItems: 'center', padding: 20 },
+  errT: { fontSize: 18, fontWeight: '700', color: C.ink },
+  errS: { color: C.muted, marginTop: 6, textAlign: 'center', lineHeight: 20 },
   tabbar: { flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingBottom: Platform.OS === 'ios' ? 14 : 6, paddingTop: 6 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 4, paddingHorizontal: 2 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 4 },
   tabIcon: { fontSize: 18 },
-  tabText: { fontSize: 10, color: C.muted, marginTop: 2 },
+  tabText: { fontSize: 11, color: C.muted, marginTop: 2 },
   tabOn: { color: C.accent, fontWeight: '700' },
 });

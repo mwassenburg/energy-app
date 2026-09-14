@@ -12,8 +12,10 @@ function endLabel(startIso: string, slots: number, res: 1 | 4): string {
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 }
 import { C } from '../theme';
+import Verdict from '../components/Verdict';
 
-export default function DayScreen({ data, transform, unitLabel, offset }: { data: Forecast; transform: (p: number) => number; unitLabel: string; offset: 0 | 1 }) {
+export default function DayScreen({ data, transform, unitLabel }: { data: Forecast; transform: (p: number) => number; unitLabel: string }) {
+  const [offset, setOffset] = useState<0 | 1>(0);
   const [win, setWin] = useState(3);
   const [pwin, setPwin] = useState(3);
   const [res, setRes] = useState<1 | 4>(1); // 1 = per uur, 4 = per kwartier
@@ -40,14 +42,12 @@ export default function DayScreen({ data, transform, unitLabel, offset }: { data
 
   return (
     <View>
-      <H1>{offset === 0 ? 'Stroomprijs vandaag' : 'Stroomprijs morgen'}</H1>
-      <P muted>
-        {offset === 0
-          ? 'De actuele stroomprijs van dit moment in Nederland, plus het goedkoopste laadvenster van vandaag.'
-          : isForecast
-            ? 'De EPEX-prijzen van morgen worden rond 13:00 gepubliceerd. Tot die tijd zie je onze voorspelling.'
-            : 'De definitieve EPEX-uurprijzen voor morgen, gepubliceerd rond 13:00.'}
-      </P>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <H1>Nu</H1>
+        <Pills options={[{ v: 0, l: 'Vandaag' }, { v: 1, l: 'Morgen' }]} value={offset} onChange={(v) => setOffset(v as 0 | 1)} />
+      </View>
+      {offset === 0 && <Verdict hours={data.hours} transform={transform} scope="today" />}
+      {offset === 1 && <P muted>{isForecast ? 'De prijzen van morgen zijn rond 13:00 bekend. Tot die tijd zie je de verwachting.' : 'De definitieve prijzen voor morgen.'}</P>}
 
       {hours.length === 0 ? (
         <Card style={{ marginTop: 14 }}><P>Geen prijzen voor {labelDay(key + 'T12:00:00', true)}.</P></Card>
@@ -55,7 +55,7 @@ export default function DayScreen({ data, transform, unitLabel, offset }: { data
         <>
           <Card style={{ marginTop: 14 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              {current && <Stat value={fmt(transform(current.price))} label={`nu · ${hhmm(current.time)} (${unitLabel})`} />}
+              {current && offset === 1 && <Stat value={fmt(transform(current.price))} label={`nu · ${hhmm(current.time)} (${unitLabel})`} />}
               {cw && cwStart && (
                 <Stat value={`${hhmm(cwStart.time)} – ${endLabel(cwStart.time, win * r, r)}`} label={`goedkoopste ${win}u · ${fmt(transform(cw.mean), 3)} gem.`} tone="good" />
               )}
@@ -74,7 +74,7 @@ export default function DayScreen({ data, transform, unitLabel, offset }: { data
             </View>
             <PriceChart hours={hours} transform={transform} nowIndex={nowIndex} mode={r === 4 ? 'quarter' : 'day'}
               highlight={cw ? { start: offsetIdx + cw.start, end: offsetIdx + cw.start + win * r } : null} />
-            <Small>Kale marktprijs (EPEX) tenzij All-in aan staat. {r === 4 ? 'Kwartierprijzen zijn de echte marktresolutie; de meeste leveranciers rekenen het uurgemiddelde af (Tibber en ANWB per kwartier). ' : ''}Aan deze prijzen kunnen geen rechten worden ontleend.</Small>
+            {r === 4 && <Small>Kwartierprijzen zijn de echte marktresolutie; de meeste leveranciers rekenen het uurgemiddelde af (Tibber en ANWB per kwartier).</Small>}
           </Card>
 
           <Card>

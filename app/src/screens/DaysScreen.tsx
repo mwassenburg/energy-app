@@ -5,12 +5,12 @@ import { Card, H1, P, Small } from '../components/ui';
 import { fmt, hourOf, labelDay } from '../lib';
 import { C } from '../theme';
 
-export default function DaysScreen({ data, transform }: { data: Forecast; transform: (p: number) => number }) {
+export default function DaysScreen({ data, transform, embedded }: { data: Forecast; transform: (p: number) => number; embedded?: boolean }) {
   const max = Math.max(...data.days.map((d) => transform(d.max)));
   return (
     <View>
-      <H1>Per dag, komende week</H1>
-      <P muted>Gemiddelde, laagste en hoogste uurprijs per dag, met het goedkoopste 3-uurs venster. Dagen zonder EPEX-publicatie zijn voorspeld.</P>
+      {!embedded && <H1>Per dag, komende week</H1>}
+      <P muted>Gemiddelde, laagste en hoogste prijs per dag, met het goedkoopste 3-uursvenster.</P>
       <View style={{ height: 14 }} />
       {data.days.map((d) => {
         const known = data.hours.filter((h) => h.time.startsWith(d.date));
@@ -20,7 +20,7 @@ export default function DaysScreen({ data, transform }: { data: Forecast; transf
           <Card key={d.date}>
             <View style={styles.head}>
               <Text style={styles.day}>{labelDay(d.date + 'T12:00:00', true)}</Text>
-              <Text style={[styles.badge, isForecast ? styles.badgeF : styles.badgeE]}>{isForecast ? 'voorspelling' : 'EPEX'}</Text>
+              <Text style={[styles.badge, isForecast ? styles.badgeF : styles.badgeE]}>{isForecast ? 'verwacht' : 'zeker'}</Text>
             </View>
             <View style={styles.barWrap}>
               <View style={[styles.bar, { left: `${Math.max(0, lo) / max * 100}%`, width: `${Math.max(2, (hi - Math.max(0, lo)) / max * 100)}%` }]} />

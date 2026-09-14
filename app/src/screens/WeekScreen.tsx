@@ -5,11 +5,17 @@ import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
 import PriceChart from '../components/PriceChart';
 import { cheapestWindow, fmt, hourOf, labelDay, agoLabel, nowIso, dateKey } from '../lib';
 import { C } from '../theme';
+import Verdict from '../components/Verdict';
+import ActivePlan from '../components/ActivePlan';
+import DaysScreen from './DaysScreen';
+import { Pressable } from 'react-native';
 
 const WINDOWS = [1, 2, 3, 5, 10, 24];
 
-export default function WeekScreen({ data, transform, unitLabel }: { data: Forecast; transform: (p: number) => number; unitLabel: string }) {
+export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }: { data: Forecast; transform: (p: number) => number; unitLabel: string; onOpenPlanner?: () => void }) {
   const [win, setWin] = useState(3);
+  const [showDays, setShowDays] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   const now = nowIso();
   const hours = useMemo(() => data.hours.filter((h) => h.time.slice(0, 13) >= now), [data, now]);
   const cw = useMemo(() => cheapestWindow(hours, win), [hours, win]);
@@ -23,20 +29,17 @@ export default function WeekScreen({ data, transform, unitLabel }: { data: Forec
 
   return (
     <View>
-      <H1>Stroomprijzen komende week</H1>
-      <P muted>Slim gebruikmaken van dynamische energieprijzen begint met langer dan een dag vooruitkijken. Deze voorspelling kijkt 7 dagen vooruit.</P>
-
-      <Card style={{ marginTop: 14 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          <Stat value={currentHour ? `${fmt(transform(currentHour.price))}` : '–'} label={`stroomprijs nu (${unitLabel})`} />
-          <Stat value={fmt(weekMean, 3)} label="gemiddeld komende week" />
-        </View>
-      </Card>
+      <H1>Deze week</H1>
+      <Verdict hours={data.hours} transform={transform} scope="week" />
+      <ActivePlan onOpenPlanner={onOpenPlanner} />
 
       <Card>
-        <H2>Weekvoorspelling</H2>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <H2>7 dagen vooruit</H2>
+          <Small>gem. {fmt(weekMean, 3)} · {unitLabel}</Small>
+        </View>
         <PriceChart hours={hours} transform={transform} nowIndex={nowIndex} highlight={cw ? { start: cw.start, end: cw.start + win } : null} mode="week" />
-        <Small>Bijgewerkt {agoLabel(data.meta.generated_at)}. Kale marktprijs (EPEX) tenzij All-in aan staat. Aan deze voorspelling kunnen geen rechten worden ontleend.</Small>
+        <Small>Bijgewerkt {agoLabel(data.meta.generated_at)}.</Small>
       </Card>
 
       <Card>
@@ -54,6 +57,11 @@ export default function WeekScreen({ data, transform, unitLabel }: { data: Forec
         )}
       </Card>
 
+      <Card>
+        <Pressable onPress={() => setShowDays(!showDays)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><H2>Per dag</H2><Text style={{ color: C.muted }}>{showDays ? '▾' : '▸'}</Text></Pressable>
+        {showDays && <DaysScreen data={data} transform={transform} embedded />}
+      </Card>
+
       <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
         <Card style={{ flex: 1, minWidth: 160 }}>
           <H2>5 goedkoopste uren</H2>
@@ -68,6 +76,11 @@ export default function WeekScreen({ data, transform, unitLabel }: { data: Forec
           ))}
         </Card>
       </View>
+
+      <Card>
+        <Pressable onPress={() => setShowInfo(!showInfo)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}><H2>Hoe werkt dit?</H2><Text style={{ color: C.muted }}>{showInfo ? '▾' : '▸'}</Text></Pressable>
+        {showInfo && <P muted>Met een dynamisch contract betaal je elk uur een andere prijs. De prijzen voor morgen zijn rond 13:00 bekend; de dagen daarna voorspelt WattNu op basis van wind, zon, temperatuur en het weekpatroon. Donkergroen is zeker, lichtgroen is verwacht. Onder Meer zie je hoe goed die verwachting uitkomt.</P>}
+      </Card>
     </View>
   );
 }
