@@ -6,7 +6,7 @@ import { Card, H1, H2, P, Small, Pills } from '../components/ui';
 import PriceChart from '../components/PriceChart';
 import ActivePlan from '../components/ActivePlan';
 import { nowIso, nowIsoMinute, todayKey, labelDay, SUPPLIERS, allIn } from '../lib';
-import { makePlan, type Need, type Plan, type Window } from '../planner';
+import { requestPlan, type Need, type Plan, type Window } from '../planner';
 import { useSettings } from '../settings';
 import { localToMs, toEntry, upsert, ensureRoutinePlan, nextRoutineDeadline, fmtDay, fmtTime, eur } from '../plans';
 import { C } from '../theme';
@@ -36,15 +36,23 @@ export default function PlanScreen({ data }: { data: Forecast }) {
   const totalRealised = ledger.reduce((sum, e) => sum + (e.realisedSaving ?? 0), 0);
   const routineDl = nextRoutineDeadline(s.routine);
 
-  const go = () => {
-    const p = makePlan(data.hours, nowIsoMinute(), dl, need, profile, data.quarters);
-    setPlan(p);
-    if (p.feasible) setLedger((l) => upsert(l, toEntry(p, dlMs, profile.supplier, false, need)));
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const go = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const p = await requestPlan(data.hours, nowIsoMinute(), dl, need, profile, data.quarters);
+      setPlan(p);
+      if (p.feasible) setLedger((l) => upsert(l, toEntry(p, dlMs, profile.supplier, false, need)));
+    } catch (e: any) { setErr(e?.message ?? 'Plannen mislukt.'); } finally { setBusy(false); }
   };
-  const replan = () => {
-    const r = ensureRoutinePlan(data, profile, s.routine, ledger, routineSoc);
-    if (r.entry) setLedger(r.ledger);
-    set({ routine: { ...s.routine, socAssumed: routineSoc } });
+  const replan = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const r = await ensureRoutinePlan(data, profile, s.routine, ledger, routineSoc);
+      if (r.entry) setLedger(r.ledger);
+      set({ routine: { ...s.routine, socAssumed: routineSoc } });
+    } catch (e: any) { setErr(e?.message ?? 'Plannen mislukt.'); } finally { setBusy(false); }
   };
 
   const chartHours = useMemo(() => data.hours.filter((h) => h.time.slice(0, 13) >= nowIso().slice(0, 13) && h.time < dl), [data, dl]);
@@ -99,7 +107,8 @@ export default function PlanScreen({ data }: { data: Forecast }) {
         {need.mode === 'target' && <SocSlider label="Laden tot" value={need.socTarget} min={10} onChange={(v) => setNeed({ ...need, socTarget: v })} />}
         {need.mode === 'km' && <NumField label="Kilometers nodig" value={need.km} onChange={(v) => setNeed({ ...need, km: v })} />}
         {need.mode === 'kwh' && <NumField label="kWh" value={need.kwh} onChange={(v) => setNeed({ ...need, kwh: v })} />}
-        <Pressable style={styles.cta} onPress={go}><Text style={styles.ctaText}>Maak mijn laadplan</Text></Pressable>
+        <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} onPress={go} disabled={busy}><Text style={styles.ctaText}>{busy ? 'Even rekenen…' : 'Maak mijn laadplan'}</Text></Pressable>
+        {err && <Text style={[styles.err, { marginTop: 10 }]}>{err}</Text>}
         <Small>{SUPPLIERS[profile.supplier]?.name ?? profile.supplier}{profile.make ? ` · ${profile.make} ${profile.model}` : ''} · {profile.batteryKwh} kWh accu · {profile.chargeKw} kW{profile.quarterPlanning ? ' · per kwartier' : ''}. Aanpassen onder Meer.</Small>
       </Card>
 

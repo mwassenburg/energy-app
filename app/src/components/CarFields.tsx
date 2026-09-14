@@ -29,7 +29,7 @@ export function PlateLookup({ plate, onResult, onClear }: { plate?: string; onRe
       if (!info.isElectric) setErr(`${info.make} ${info.model} staat bij de RDW niet als elektrisch of plug-in geregistreerd.`);
       else { onResult(info); setTxt(formatPlate(info.plate)); }
     } catch (e: any) {
-      setErr(e?.message?.includes('fetch') ? 'RDW is nu niet bereikbaar. Probeer het later of vul de velden zelf in.' : e?.message ?? 'Ophalen mislukt.');
+      setErr(e?.message ?? 'Ophalen mislukt.');
     } finally { setBusy(false); }
   };
   return (

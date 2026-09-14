@@ -1,6 +1,6 @@
 // Shared plan helpers: ledger entries, the active plan, and the automatic routine (niveau 3).
 import type { Forecast } from './types';
-import { makePlan, type Plan, type Profile, type Need } from './planner';
+import { requestPlan, type Plan, type Profile, type Need } from './planner';
 import type { LedgerEntry } from './store';
 import { nowIsoMinute, todayKey } from './lib';
 import type { Routine } from './settings';
@@ -57,14 +57,14 @@ export function nextRoutineDeadline(r: Routine): string | null {
 }
 
 /** Make sure the routine's next deadline has a plan; returns the (new or existing) entry. */
-export function ensureRoutinePlan(data: Forecast, profile: Profile, r: Routine, ledger: LedgerEntry[], socNow?: number): { entry: LedgerEntry | null; ledger: LedgerEntry[]; plan: Plan | null } {
+export async function ensureRoutinePlan(data: Forecast, profile: Profile, r: Routine, ledger: LedgerEntry[], socNow?: number): Promise<{ entry: LedgerEntry | null; ledger: LedgerEntry[]; plan: Plan | null }> {
   const dl = nextRoutineDeadline(r);
   if (!dl) return { entry: null, ledger, plan: null };
   const dlMs = localToMs(data, dl);
   const existing = ledger.find((e) => e.status === 'planned' && Math.abs(e.deadlineMs - dlMs) < 3600000);
   if (existing && socNow == null) return { entry: existing, ledger, plan: null };
   const need: Need = { mode: r.mode, socNow: socNow ?? existing?.need?.socNow ?? r.socAssumed, socTarget: r.socTarget, km: 0, kwh: 0 };
-  const plan = makePlan(data.hours, nowIsoMinute(), dl, need, profile, data.quarters);
+  const plan = await requestPlan(data.hours, nowIsoMinute(), dl, need, profile, data.quarters);
   if (!plan.feasible) return { entry: existing ?? null, ledger, plan };
   const entry = toEntry(plan, dlMs, profile.supplier, true, need);
   return { entry, ledger: upsert(ledger, entry), plan };

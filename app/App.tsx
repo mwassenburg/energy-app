@@ -50,8 +50,9 @@ function Shell() {
   // Niveau 3: keep the routine's next deadline planned, whichever tab is open.
   useEffect(() => {
     if (!data || !s.onboarded || !s.routine.enabled) return;
-    const r = ensureRoutinePlan(data, s.profile, s.routine, ledger);
-    if (r.entry && r.ledger !== ledger) setLedger(r.ledger);
+    ensureRoutinePlan(data, s.profile, s.routine, ledger)
+      .then((r) => { if (r.entry && r.ledger !== ledger) setLedger(r.ledger); })
+      .catch(() => {}); // planner offline: volgende keer opnieuw
   }, [data, s.routine, s.profile, s.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tabs = ALL_TABS.filter((t) => t.v !== 'plan' || s.hasEV);
