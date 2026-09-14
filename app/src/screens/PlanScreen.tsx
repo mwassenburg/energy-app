@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput } from 'react-native';
+import Slider from '@react-native-community/slider';
 import type { Forecast } from '../types';
 import { Card, H1, H2, P, Small, Pills } from '../components/ui';
 import PriceChart from '../components/PriceChart';
-import { nowIso, todayKey, labelDay, SUPPLIERS, allIn } from '../lib';
+import { nowIso, nowIsoMinute, todayKey, labelDay, SUPPLIERS, allIn } from '../lib';
 import { makePlan, DEFAULT_PROFILE, type Profile, type Need, type Plan, type Window } from '../planner';
 import { load, loadList, save, type LedgerEntry } from '../store';
 import { C } from '../theme';
@@ -51,7 +52,7 @@ export default function PlanScreen({ data }: { data: Forecast }) {
   const totalRealised = ledger.reduce((s, e) => s + (e.realisedSaving ?? 0), 0);
 
   const go = () => {
-    const p = makePlan(data.hours, nowIso(), dl, need, profile);
+    const p = makePlan(data.hours, nowIsoMinute(), dl, need, profile, data.quarters);
     setPlan(p);
     if (p.feasible) {
       const entry: LedgerEntry = {
@@ -71,7 +72,9 @@ export default function PlanScreen({ data }: { data: Forecast }) {
   const highlights = useMemo(() => {
     if (!plan?.feasible) return [];
     const idx = new Map(chartHours.map((h, i) => [h.time, i]));
-    return plan.hours.map((h) => idx.get(h.time)).filter((i): i is number => i != null).map((i) => ({ start: i, end: i + 1 }));
+    const seen = new Set<number>();
+    for (const h of plan.hours) { const i = idx.get(h.time.slice(0, 13) + h.time.slice(13).replace(/:\d\d:\d\d/, ':00:00')); if (i != null) seen.add(i); }
+    return [...seen].map((i) => ({ start: i, end: i + 1 }));
   }, [plan, chartHours]);
 
   return (
@@ -97,10 +100,10 @@ export default function PlanScreen({ data }: { data: Forecast }) {
         <H2>Hoeveel wil je laden?</H2>
         <Pills options={[{ v: 'full', l: 'Vol' }, { v: 'target', l: 'Tot 80%' }, { v: 'km', l: 'Aantal km' }, { v: 'kwh', l: 'kWh' }]} value={need.mode} onChange={(m) => setNeed({ ...need, mode: m })} />
         {(need.mode === 'full' || need.mode === 'target') && (
-          <Pills label="Accu nu" options={[10, 20, 30, 40, 50, 60, 70, 80, 90].map((v) => ({ v, l: `${v}%` }))} value={need.socNow} onChange={(v) => setNeed({ ...need, socNow: v })} />
+          <SocSlider label="Accu nu" value={need.socNow} onChange={(v) => setNeed({ ...need, socNow: v })} />
         )}
         {need.mode === 'target' && (
-          <Pills label="Laden tot" options={[60, 70, 80, 90].map((v) => ({ v, l: `${v}%` }))} value={need.socTarget} onChange={(v) => setNeed({ ...need, socTarget: v })} />
+          <SocSlider label="Laden tot" value={need.socTarget} min={10} onChange={(v) => setNeed({ ...need, socTarget: v })} />
         )}
         {need.mode === 'km' && <NumField label="Kilometers nodig" value={need.km} onChange={(v) => setNeed({ ...need, km: v })} />}
         {need.mode === 'kwh' && <NumField label="kWh" value={need.kwh} onChange={(v) => setNeed({ ...need, kwh: v })} />}
@@ -171,6 +174,8 @@ export default function PlanScreen({ data }: { data: Forecast }) {
               <NumField label="Laadvermogen (kW)" value={profile.chargeKw} onChange={(v) => setProfile({ ...profile, chargeKw: v })} />
               <NumField label="Aansluiting (kW)" value={profile.connectionKw} onChange={(v) => setProfile({ ...profile, connectionKw: v })} />
             </View>
+            <Pills label="Kwartierplanning (geavanceerd)" options={[{ v: 'no', l: 'Uit' }, { v: 'yes', l: 'Aan' }]} value={profile.quarterPlanning ? 'yes' : 'no'} onChange={(v) => setProfile({ ...profile, quarterPlanning: v === 'yes' })} />
+            {profile.quarterPlanning && <Small>Plant op de echte kwartierprijzen van vandaag en morgen; latere dagen blijven per uur. Alleen zinvol als je leverancier per kwartier afrekent (Tibber, ANWB Energie).</Small>}
             <Pills label="Zonnepanelen" options={[{ v: 'no', l: 'Nee' }, { v: 'yes', l: 'Ja' }]} value={profile.hasSolar ? 'yes' : 'no'} onChange={(v) => setProfile({ ...profile, hasSolar: v === 'yes' })} />
             {profile.hasSolar && <Small>Salderen geldt nog tot en met 2026. Vanaf 1 januari 2027 nemen we ook je terugleverprijs mee in het plan.</Small>}
             <Pressable style={[styles.cta, { marginTop: 12 }]} onPress={() => { save('wattnu.onboarded', { v: true }); setOnboarded(true); setShowProfile(false); }}><Text style={styles.ctaText}>Opslaan</Text></Pressable>
@@ -178,6 +183,19 @@ export default function PlanScreen({ data }: { data: Forecast }) {
           </View>
         )}
       </Card>
+    </View>
+  );
+}
+
+function SocSlider({ label, value, onChange, min = 0 }: { label: string; value: number; onChange: (v: number) => void; min?: number }) {
+  return (
+    <View style={{ marginVertical: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={{ color: C.muted, fontSize: 13, width: 70 }}>{label}</Text>
+        <Text style={{ fontSize: 26, fontWeight: '800', color: C.ink, width: 74 }}>{value}<Text style={{ fontSize: 14, color: C.muted }}>%</Text></Text>
+        <Slider style={{ flex: 1, height: 36 }} minimumValue={min} maximumValue={100} step={5} value={value}
+          minimumTrackTintColor={C.accent} maximumTrackTintColor={C.line} thumbTintColor={C.accent} onValueChange={(v) => onChange(Math.round(v))} />
+      </View>
     </View>
   );
 }

@@ -92,6 +92,27 @@ def fetch_prices_energyzero(start: dt.date, end: dt.date) -> pd.Series:
     return s[~s.index.duplicated(keep="last")].sort_index()
 
 
+def fetch_quarters(start: dt.date, end: dt.date) -> pd.Series:
+    """Raw 15-minute day-ahead prices (EUR/kWh) for the advanced quarter-hour planner; falls back to
+    EnergyZero's quarter interval when energy-charts is unavailable."""
+    try:
+        js = _get("https://api.energy-charts.info/price", {"bzn": "NL", "start": start.isoformat(), "end": end.isoformat()}, retries=3)
+        idx = pd.to_datetime(js["unix_seconds"], unit="s", utc=True)
+        s = pd.Series(js["price"], index=idx, dtype="float64") / 1000.0
+    except Exception as e:  # noqa: BLE001
+        log.warning("energy-charts quarters failed (%s); trying EnergyZero", e)
+        a = pd.Timestamp(start, tz="Europe/Amsterdam").tz_convert("UTC")
+        b = pd.Timestamp(end, tz="Europe/Amsterdam").tz_convert("UTC")
+        js = _get("https://api.energyzero.nl/v1/energyprices", {
+            "fromDate": a.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "tillDate": b.strftime("%Y-%m-%dT%H:%M:%S.999Z"),
+            "interval": 1, "usageType": 1, "inclBtw": "false"})
+        rows = js.get("Prices", [])
+        s = pd.Series([r["price"] for r in rows], index=pd.to_datetime([r["readingDate"] for r in rows], utc=True), dtype="float64")
+    s = s[~s.index.duplicated(keep="last")].sort_index()
+    # only keep true quarter-hour data (hourly-only days are excluded)
+    return s if len(s) and (s.index[1] - s.index[0]) <= pd.Timedelta(minutes=15) else pd.Series(dtype="float64")
+
+
 def load_prices(start: dt.date = dt.date(2015, 1, 1), refresh_days: int = 10) -> pd.Series:
     path = DATA_DIR / "prices_nl.parquet"
     today = dt.date.today()

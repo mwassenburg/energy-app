@@ -11,8 +11,9 @@ export type Profile = {
   connectionKw: number; // 3x25A = 17.3 kW
   householdKw: number; // gelijktijdig huishoudelijk verbruik (piekcheck)
   hasSolar: boolean;
+  quarterPlanning?: boolean; // geavanceerd: plan op kwartierprijzen (vandaag/morgen), zinvol bij kwartierfacturering (Tibber, ANWB)
 };
-export const DEFAULT_PROFILE: Profile = { supplier: 'generic', batteryKwh: 60, kwhPer100km: 18, chargeKw: 11, connectionKw: 17.3, householdKw: 1, hasSolar: false };
+export const DEFAULT_PROFILE: Profile = { supplier: 'generic', batteryKwh: 60, kwhPer100km: 18, chargeKw: 11, connectionKw: 17.3, householdKw: 1, hasSolar: false, quarterPlanning: false };
 
 export type Mode = 'full' | 'target' | 'km' | 'kwh';
 export type Need = { mode: Mode; socNow: number; socTarget: number; km: number; kwh: number };
@@ -24,7 +25,24 @@ export function needKwh(n: Need, p: Profile): number {
   return Math.max(0, (p.batteryKwh * (target - n.socNow)) / 100);
 }
 
-export type PlanHour = Hour & { priceIn: number; kwh: number };
+export type PlanHour = Hour & { priceIn: number; kwh: number; dur: number }; // dur in hours (1 or 0.25)
+
+/** Candidate slots: hourly by default; with quarter planning, known (EPEX) hours are replaced by
+ *  their four 15-minute prices where available. Forecast hours always stay hourly. */
+export function buildSlots(hours: Hour[], quarters: { time: string; price: number }[] | undefined, useQuarters: boolean, supplier: string): PlanHour[] {
+  const out: PlanHour[] = [];
+  const byHour = new Map<string, { time: string; price: number }[]>();
+  if (useQuarters && quarters) for (const q of quarters) { const k = q.time.slice(0, 13); (byHour.get(k) ?? byHour.set(k, []).get(k)!).push(q); }
+  for (const h of hours) {
+    const qs = h.source === 'epex' ? byHour.get(h.time.slice(0, 13)) : undefined;
+    if (qs && qs.length === 4) {
+      for (const q of qs) out.push({ ...h, time: q.time, price: q.price, priceIn: allIn(q.price, supplier), kwh: 0, dur: 0.25 });
+    } else {
+      out.push({ ...h, priceIn: allIn(h.price, supplier), kwh: 0, dur: 1 });
+    }
+  }
+  return out;
+}
 export type Window = { startMs: number; endMs: number; kwh: number; avgPrice: number; forecast: boolean; hours: PlanHour[] };
 export type Plan = {
   needKwh: number; chargeKw: number; nHours: number;
@@ -36,16 +54,17 @@ export type Plan = {
   peakWarning?: string | null;
 };
 
-function select(cands: PlanHour[], need: number, kwhPerHour: number): PlanHour[] | null {
-  const n = Math.ceil(need / kwhPerHour - 1e-9);
-  if (n > cands.length) return null;
-  const chosen = [...cands].sort((a, b) => a.priceIn - b.priceIn || a.time.localeCompare(b.time)).slice(0, n);
-  // energy per hour: fill cheapest first, last one may be partial
+function select(cands: PlanHour[], need: number, kw: number): PlanHour[] | null {
+  // cheapest slots first until the need is covered; the last slot may be partial
+  const sorted = [...cands].sort((a, b) => a.priceIn - b.priceIn || a.time.localeCompare(b.time));
+  const chosen: PlanHour[] = [];
   let rem = need;
-  for (const h of [...chosen].sort((a, b) => a.priceIn - b.priceIn)) {
-    h.kwh = Math.min(kwhPerHour, rem);
-    rem -= h.kwh;
+  for (const s of sorted) {
+    if (rem <= 1e-9) break;
+    const cap = kw * s.dur;
+    s.kwh = Math.min(cap, rem); rem -= s.kwh; chosen.push(s);
   }
+  if (rem > 1e-6) return null;
   return chosen.sort((a, b) => a.time.localeCompare(b.time));
 }
 const cost = (hs: PlanHour[]) => hs.reduce((s, h) => s + h.kwh * h.priceIn, 0);
@@ -55,28 +74,34 @@ export function mergeWindows(hs: PlanHour[]): Window[] {
   for (const h of hs) {
     const t = new Date(h.time).getTime();
     const last = out[out.length - 1];
+    const len = h.dur * 3600000;
     if (last && last.endMs === t) {
-      last.endMs = t + 3600000; last.kwh += h.kwh; last.hours.push(h); last.forecast ||= h.source === 'forecast';
+      last.endMs = t + len; last.kwh += h.kwh; last.hours.push(h); last.forecast ||= h.source === 'forecast';
     } else {
-      out.push({ startMs: t, endMs: t + 3600000, kwh: h.kwh, avgPrice: 0, forecast: h.source === 'forecast', hours: [h] });
+      out.push({ startMs: t, endMs: t + len, kwh: h.kwh, avgPrice: 0, forecast: h.source === 'forecast', hours: [h] });
     }
   }
   for (const w of out) w.avgPrice = w.hours.reduce((s, x) => s + x.priceIn * x.kwh, 0) / Math.max(w.kwh, 1e-9);
   return out;
 }
 
-export function makePlan(hours: Hour[], nowIso: string, deadlineIso: string, need: Need, p: Profile): Plan {
+export function makePlan(hours: Hour[], nowIso: string, deadlineIso: string, need: Need, p: Profile, quarters?: { time: string; price: number }[]): Plan {
   const kwhNeed = needKwh(need, p);
   const kw = p.chargeKw;
   const inRange = hours.filter((h) => h.time.slice(0, 13) >= nowIso.slice(0, 13) && h.time < deadlineIso);
-  const cands: PlanHour[] = inRange.map((h) => ({ ...h, priceIn: allIn(h.price, p.supplier), kwh: 0 }));
+  // quarter slots that already ended are dropped (hour slots keep the running hour)
+  const cands = buildSlots(inRange, quarters, !!p.quarterPlanning, p.supplier)
+    .filter((c) => c.dur === 1 || nowIso.length < 16 || c.time.slice(0, 16) >= nowIso.slice(0, 16));
+  const availH = cands.reduce((s, c) => s + c.dur, 0);
   const base = { needKwh: kwhNeed, chargeKw: kw, nHours: Math.ceil(kwhNeed / kw - 1e-9), hours: [], windows: [], cost: 0, naiveCost: 0, saving: 0, savingPct: 0, containsForecast: false, feasible: false, usedKnownInstead: false, knownAlternative: null };
   if (kwhNeed <= 0.05) return { ...base, feasible: false, reason: 'Er hoeft niets geladen te worden.' };
   const chosen = select(cands, kwhNeed, kw);
   if (!chosen) {
-    return { ...base, feasible: false, reason: `Niet haalbaar: ${kwhNeed.toFixed(0)} kWh vraagt ${base.nHours} uur laden op ${kw} kW, maar er zijn maar ${cands.length} uur tot de deadline. Verschuif de deadline of verhoog het laadvermogen.` };
+    return { ...base, feasible: false, reason: `Niet haalbaar: ${kwhNeed.toFixed(0)} kWh vraagt ${(kwhNeed / kw).toFixed(1)} uur laden op ${kw} kW, maar er is maar ${availH.toFixed(0)} uur tot de deadline. Verschuif de deadline of verhoog het laadvermogen.` };
   }
-  const naive = select([...cands].sort((a, b) => a.time.localeCompare(b.time)).slice(0, base.nHours).map((h) => ({ ...h })), kwhNeed, kw)!;
+  // naive = charge from plug-in onward: earliest slots first
+  const naiveCands = [...cands].sort((a, b) => a.time.localeCompare(b.time)).map((h) => ({ ...h }));
+  const naive = (() => { let rem = kwhNeed; const out: PlanHour[] = []; for (const c of naiveCands) { if (rem <= 1e-9) break; c.kwh = Math.min(kw * c.dur, rem); rem -= c.kwh; out.push(c); } return out; })();
   const c = cost(chosen), nc = cost(naive);
   let result: Plan = { ...base, hours: chosen, windows: mergeWindows(chosen), cost: c, naiveCost: nc, saving: nc - c, savingPct: nc > 0 ? (100 * (nc - c)) / nc : 0, containsForecast: chosen.some((h) => h.source === 'forecast'), feasible: true };
 

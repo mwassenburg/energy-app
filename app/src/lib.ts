@@ -82,6 +82,12 @@ export function nowIso(): string {
   return s.replace(' ', 'T');
 }
 
+export function nowIsoMinute(): string {
+  // "YYYY-MM-DDTHH:MM" Amsterdam wall-clock
+  const s = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+  return s.replace(' ', 'T');
+}
+
 export function todayKey(offsetDays = 0): string {
   const dt = new Date(Date.now() + offsetDays * 86400000);
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(dt);

@@ -35,6 +35,7 @@ export type Forecast = {
   track?: Track;
   health?: Health;
   hours: Hour[];
+  quarters?: { time: string; price: number }[];
   windows: Record<string, Window>;
   days: Day[];
   top_cheap: { time: string; price: number }[];

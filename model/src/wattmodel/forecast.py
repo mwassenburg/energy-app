@@ -131,11 +131,19 @@ def run(retrain: bool = True) -> dict:
         days.append({"date": day.date().isoformat(), "mean": round(float(g.mean()), 4), "min": round(float(g.min()), 4),
                      "max": round(float(g.max()), 4), "cheapest_3h_start": s3.isoformat() if not pd.isna(s3) else None,
                      "explanation": explain(g.tz_convert("UTC"), weather)})
+    # Quarter-hour prices for today and tomorrow (advanced planner); never fatal.
+    quarters = []
+    try:
+        q = data.fetch_quarters(pd.Timestamp.now(tz=TZ).date(), pd.Timestamp.now(tz=TZ).date() + dt.timedelta(days=2))
+        q = q[q.index >= now.tz_convert(TZ).normalize().tz_convert("UTC")]
+        quarters = [{"time": t.tz_convert(TZ).isoformat(), "price": round(float(v), 5)} for t, v in q.items()]
+    except Exception as e:  # noqa: BLE001
+        log.warning("quarters unavailable: %s", e)
     result = {
         "meta": {"generated_at": pd.Timestamp.now(tz=TZ).isoformat(), "anchor_day": anchor.date().isoformat(),
                  "holdout_mae": {str(k): round(v, 4) for k, v in model.holdout_mae.items()},
                  "unit": "EUR/kWh", "price_basis": "EPEX day-ahead NL, kaal (excl. belasting, opslag, btw)"},
-        "hours": hours, "windows": windows, "days": days,
+        "hours": hours, "quarters": quarters, "windows": windows, "days": days,
         "top_cheap": [{"time": t.isoformat(), "price": round(float(v), 4)} for t, v in series.nsmallest(5).items()],
         "top_expensive": [{"time": t.isoformat(), "price": round(float(v), 4)} for t, v in series.nlargest(5).items()],
         "week_mean": round(float(series.mean()), 4),
