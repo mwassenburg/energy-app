@@ -49,6 +49,6 @@ jobs:
         run: |
           git config user.name "wattnu-bot"
           git config user.email "actions@github.com"
-          git add model/data/*.parquet model/data/wattwanneer model/out/forecast.json model/out/track.json model/out/health.json model/out/records.json model/out/forecast_history.parquet app/assets/forecast.json app/assets/records.json
+          git add model/data/*.parquet model/data/track_log.csv model/data/wattwanneer model/out/forecast.json model/out/track.json model/out/health.json model/out/records.json model/out/forecast_history.parquet app/assets/forecast.json app/assets/records.json
           git diff --cached --quiet || git commit -m "Forecast $(date -u +"%F %H:%M") UTC"
           git push

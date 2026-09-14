@@ -120,11 +120,34 @@ def verdict(o: dict | None, t: dict | None) -> str | None:
     return "beter_of_gelijk" if wins >= 3 else ("gelijkwaardig" if wins == 2 else "slechter")
 
 
+LOG = DATA_DIR / "track_log.csv"
+KEYS = ("mae", "within5", "direction", "bullseye", "window_dh", "n_hours")
+
+
+def append_log(day: str, o: dict, t_self: dict | None, t_scored: dict) -> None:
+    """One row per day (last write of the day wins): our score, their self-reported score,
+    their score by our meetlat. Permanent time series for looking back."""
+    row = {"date": day}
+    for prefix, src in (("ours", o.get("headline")), ("ww_self", t_self), ("ww_scored", t_scored.get("headline"))):
+        for k in KEYS:
+            row[f"{prefix}_{k}"] = (src or {}).get(k)
+    new = pd.DataFrame([row])
+    if LOG.exists():
+        old = pd.read_csv(LOG)
+        old = old[old["date"] != day]
+        new = pd.concat([old, new])
+    new.sort_values("date").to_csv(LOG, index=False)
+
+
 def build(prices: pd.Series) -> dict:
     snapshot_wattwanneer()
     o = ours(prices)
     t_self = wattwanneer_self_reported()
     t_scored = wattwanneer_scored(prices)
+    try:
+        append_log(pd.Timestamp.now(tz=TZ).date().isoformat(), o, t_self, t_scored)
+    except Exception as e:  # noqa: BLE001
+        log.warning("track log append failed: %s", e)
     return {
         "generated_at": pd.Timestamp.now(tz=TZ).isoformat(),
         "ours": o,
