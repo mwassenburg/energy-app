@@ -4,7 +4,7 @@ import type { Forecast, Score } from '../types';
 import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
 import { fmt, labelDay, labelFull, hourOf, SUPPLIERS, SUPPLIER_OPTIONS, SUPPLIERS_UPDATED } from '../lib';
 import { useSettings, QUARTER_SUPPLIERS, DEFAULT_ROUTINE, type Level } from '../settings';
-import { NumField } from './PlanScreen';
+import { CarFields } from '../components/CarFields';
 import { C } from '../theme';
 
 const records = require('../../assets/records.json');
@@ -120,12 +120,7 @@ function SettingsPanel() {
       {s.hasEV && (
         <View>
           <Text style={styles.subH}>Auto</Text>
-          <View style={styles.sgrid}>
-            <NumField label="Accu (kWh)" value={p.batteryKwh} onChange={(v) => setProfile({ batteryKwh: v })} />
-            <NumField label="Verbruik (kWh/100 km)" value={p.kwhPer100km} onChange={(v) => setProfile({ kwhPer100km: v })} />
-            <NumField label="Laadvermogen (kW)" value={p.chargeKw} onChange={(v) => setProfile({ chargeKw: v })} />
-            <NumField label="Aansluiting (kW)" value={p.connectionKw} onChange={(v) => setProfile({ connectionKw: v })} />
-          </View>
+          <CarFields p={p} setProfile={setProfile} />
           <Pills label="Kwartierplanning" options={[{ v: 'no', l: 'Uit' }, { v: 'yes', l: 'Aan' }]} value={p.quarterPlanning ? 'yes' : 'no'} onChange={(v) => setProfile({ quarterPlanning: v === 'yes' })} />
           <Small>Staat automatisch aan bij Tibber en ANWB (kwartierfacturering). Geldt voor vandaag en morgen; latere dagen per uur.</Small>
         </View>
@@ -150,7 +145,7 @@ function SettingsPanel() {
         </View>
       )}
       <Pressable onPress={() => set({ onboarded: false })} style={{ marginTop: 12 }}><Text style={styles.link}>Onboarding opnieuw doorlopen ›</Text></Pressable>
-      <Small>Instellingen worden alleen op dit apparaat bewaard. Laadvermogen: 1-fase 16A = 3,7 kW, 3-fase 16A = 11 kW, 3x25A aansluiting = 17,3 kW.</Small>
+      <Small>Instellingen worden alleen op dit apparaat bewaard.</Small>
     </View>
   );
 }
@@ -204,7 +199,6 @@ const styles = StyleSheet.create({
   secHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   chev: { color: C.muted, fontSize: 16 },
   subH: { fontSize: 14, fontWeight: '700', color: C.ink, marginTop: 12 },
-  sgrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },
   dayRow: { flexDirection: 'row', gap: 6, marginVertical: 6 },
   day: { flex: 1, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, alignItems: 'center', backgroundColor: C.card },
   dayOn: { backgroundColor: C.accent, borderColor: C.accent },

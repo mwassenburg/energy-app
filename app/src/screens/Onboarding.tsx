@@ -4,6 +4,8 @@ import { Card, H1, P, Small, Pills } from '../components/ui';
 import { SUPPLIERS, SUPPLIER_OPTIONS } from '../lib';
 import { useSettings, QUARTER_SUPPLIERS, type Level } from '../settings';
 import { C } from '../theme';
+import { PlateLookup, applyPlate, CHARGE_KW } from '../components/CarFields';
+import type { PlateInfo } from '../rdw';
 
 const CARS: { l: string; kwh: number; kw: number }[] = [
   { l: 'Kleine EV (40 kWh)', kwh: 40, kw: 7.4 },
@@ -16,13 +18,16 @@ export default function Onboarding() {
   const { s, set, setProfile } = useSettings();
   const [step, setStep] = useState(0);
   const [supplier, setSupplier] = useState(s.profile.supplier);
-  const [car, setCar] = useState<number | 'none'>(1);
+  const [car, setCar] = useState<number | 'none' | 'plate'>(1);
+  const [info, setInfo] = useState<PlateInfo | null>(null);
+  const [chargeKw, setChargeKw] = useState(s.profile.chargeKw);
   const [level, setLevel] = useState<Level>('plannen');
 
   const finish = () => {
     const hasEV = car !== 'none';
-    const c = hasEV ? CARS[car as number] : null;
-    setProfile({ supplier, quarterPlanning: QUARTER_SUPPLIERS.has(supplier), ...(c ? { batteryKwh: c.kwh, chargeKw: c.kw } : {}) });
+    const c = hasEV && car !== 'plate' ? CARS[car as number] : null;
+    const fromPlate = car === 'plate' && info ? applyPlate(info) : {};
+    setProfile({ supplier, quarterPlanning: QUARTER_SUPPLIERS.has(supplier), ...(c ? { batteryKwh: c.kwh, chargeKw: c.kw } : {}), ...fromPlate, ...(car === 'plate' ? { chargeKw } : {}) });
     set({ onboarded: true, hasEV, level: hasEV ? level : 'kijken', priceBasis: 'allin', routine: { ...s.routine, enabled: level === 'vanzelf' && hasEV } });
   };
 
@@ -43,8 +48,17 @@ export default function Onboarding() {
       {step === 1 && (
         <Card>
           <H1>Heb je een elektrische auto?</H1>
-          <P muted>Dan kan WattNu je laadmomenten plannen. Je kunt dit later verfijnen.</P>
-          <Pills options={[...CARS.map((c, i) => ({ v: i as number | 'none', l: c.l })), { v: 'none' as const, l: 'Geen EV' }]} value={car} onChange={setCar} />
+          <P muted>Vul je kenteken in, dan halen we accu en verbruik op bij de RDW. Of kies een grootte.</P>
+          <PlateLookup onResult={(i) => { setInfo(i); setCar('plate'); }} onClear={() => { setInfo(null); if (car === 'plate') setCar(1); }} />
+          {car === 'plate' && info && (
+            <View style={styles.found}>
+              <Text style={styles.foundT}>{info.make} {info.model}{info.year ? ` (${info.year})` : ''}</Text>
+              <Text style={styles.foundX}>{info.batteryKwhEst ? `±${info.batteryKwhEst} kWh accu` : 'accu onbekend'} · {info.kwhPer100km ? `${String(info.kwhPer100km).replace('.', ',')} kWh/100 km` : 'verbruik onbekend'}{info.rangeKm ? ` · ${info.rangeKm} km` : ''}</Text>
+              <Pills label="Laadvermogen AC" options={CHARGE_KW} value={chargeKw} onChange={setChargeKw} />
+            </View>
+          )}
+          <Text style={styles.or}>{car === 'plate' ? 'Of kies toch een grootte:' : 'Zonder kenteken:'}</Text>
+          <Pills options={[...CARS.map((c, i) => ({ v: i as number | 'none' | 'plate', l: c.l })), { v: 'none' as const, l: 'Geen EV' }]} value={car} onChange={setCar} />
         </Card>
       )}
 
@@ -89,4 +103,8 @@ const styles = StyleSheet.create({
   optOn: { backgroundColor: C.accent, borderColor: C.accent },
   optT: { fontSize: 16, fontWeight: '700', color: C.ink },
   optX: { fontSize: 13, color: C.muted, marginTop: 3, lineHeight: 18 },
+  found: { backgroundColor: C.accentSoft, borderRadius: 12, padding: 12, marginTop: 10 },
+  foundT: { fontSize: 16, fontWeight: '700', color: C.ink },
+  foundX: { fontSize: 13, color: C.muted, marginTop: 2 },
+  or: { fontSize: 12, color: C.muted, marginTop: 14 },
 });

@@ -7,13 +7,18 @@ export type Profile = {
   supplier: string;
   batteryKwh: number;
   kwhPer100km: number;
-  chargeKw: number;
-  connectionKw: number; // 3x25A = 17.3 kW
+  chargeKw: number; // AC-laadvermogen van de auto/laadpaal
+  connectionKw: number; // afgeleid van phases × amps × 230 V (3x25A = 17.3 kW)
+  phases?: 1 | 3; // aansluiting thuis
+  amps?: number; // aansluiting thuis, per fase
   householdKw: number; // gelijktijdig huishoudelijk verbruik (piekcheck)
   hasSolar: boolean;
+  plate?: string; // kenteken (RDW)
+  make?: string; model?: string; year?: number | null; rangeKm?: number | null; // uit RDW, niet handmatig
   quarterPlanning?: boolean; // geavanceerd: plan op kwartierprijzen (vandaag/morgen), zinvol bij kwartierfacturering (Tibber, ANWB)
 };
-export const DEFAULT_PROFILE: Profile = { supplier: 'generic', batteryKwh: 60, kwhPer100km: 18, chargeKw: 11, connectionKw: 17.3, householdKw: 1, hasSolar: false, quarterPlanning: false };
+export function connectionKwFor(phases: number, amps: number): number { return Math.round(phases * amps * 0.23 * 10) / 10; }
+export const DEFAULT_PROFILE: Profile = { supplier: 'generic', batteryKwh: 60, kwhPer100km: 18, chargeKw: 11, connectionKw: 17.3, phases: 3, amps: 25, householdKw: 1, hasSolar: false, quarterPlanning: false };
 
 export type Mode = 'full' | 'target' | 'km' | 'kwh';
 export type Need = { mode: Mode; socNow: number; socTarget: number; km: number; kwh: number };
@@ -122,7 +127,8 @@ export function makePlan(hours: Hour[], nowIso: string, deadlineIso: string, nee
     }
   }
   if (kw + p.householdKw > p.connectionKw) {
-    result.peakWarning = `${kw} kW laden plus ~${p.householdKw} kW huishouden overschrijdt je aansluiting van ${p.connectionKw} kW.`;
+    const conn = p.phases && p.amps ? `${p.phases}-fase ${p.amps} A (${p.connectionKw.toFixed(1).replace('.', ',')} kW)` : `${p.connectionKw} kW`;
+    result.peakWarning = `${kw} kW laden plus ~${p.householdKw} kW huishouden overschrijdt je aansluiting van ${conn}.`;
   }
   return result;
 }

@@ -100,7 +100,7 @@ export default function PlanScreen({ data }: { data: Forecast }) {
         {need.mode === 'km' && <NumField label="Kilometers nodig" value={need.km} onChange={(v) => setNeed({ ...need, km: v })} />}
         {need.mode === 'kwh' && <NumField label="kWh" value={need.kwh} onChange={(v) => setNeed({ ...need, kwh: v })} />}
         <Pressable style={styles.cta} onPress={go}><Text style={styles.ctaText}>Maak mijn laadplan</Text></Pressable>
-        <Small>{SUPPLIERS[profile.supplier]?.name ?? profile.supplier} · {profile.batteryKwh} kWh accu · {profile.chargeKw} kW{profile.quarterPlanning ? ' · per kwartier' : ''}. Aanpassen onder Meer.</Small>
+        <Small>{SUPPLIERS[profile.supplier]?.name ?? profile.supplier}{profile.make ? ` · ${profile.make} ${profile.model}` : ''} · {profile.batteryKwh} kWh accu · {profile.chargeKw} kW{profile.quarterPlanning ? ' · per kwartier' : ''}. Aanpassen onder Meer.</Small>
       </Card>
 
       {plan && !plan.feasible && <Card><Text style={styles.err}>{plan.reason}</Text></Card>}
