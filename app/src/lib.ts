@@ -1,0 +1,104 @@
+import type { Forecast, Hour } from './types';
+
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+
+// 2026 NL components, EUR/kWh excl. VAT. Supplier markups are published typical values.
+export const ENERGY_TAX = 0.0916;
+export const VAT = 1.21;
+export const SUPPLIERS: Record<string, { name: string; markup: number }> = {
+  generic: { name: 'Gemiddeld', markup: 0.025 },
+  tibber: { name: 'Tibber', markup: 0.0212 },
+  frank: { name: 'Frank Energie', markup: 0.0248 },
+  zonneplan: { name: 'Zonneplan', markup: 0.02 },
+  energyzero: { name: 'EnergyZero', markup: 0.0177 },
+  anwb: { name: 'ANWB Energie', markup: 0.024 },
+  nextenergy: { name: 'NextEnergy', markup: 0.0202 },
+};
+
+export function allIn(price: number, supplier: string): number {
+  return (price + (SUPPLIERS[supplier]?.markup ?? 0.025) + ENERGY_TAX) * VAT;
+}
+
+export function fmt(p: number, digits = 2): string {
+  const sign = p < 0 ? '-' : '';
+  return `${sign}€${Math.abs(p).toFixed(digits).replace('.', ',')}`;
+}
+
+export function fmtCt(p: number): string {
+  return `${(p * 100).toFixed(1).replace('.', ',')} ct`;
+}
+
+const DAYS = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+const DAYS_LONG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+export function d(iso: string): Date {
+  return new Date(iso);
+}
+export function hourOf(iso: string): number {
+  // ISO carries the Amsterdam offset, so local wall-clock hour is in the string itself.
+  return parseInt(iso.slice(11, 13), 10);
+}
+export function dateKey(iso: string): string {
+  return iso.slice(0, 10);
+}
+export function labelDay(iso: string, long = false): string {
+  const dt = d(iso);
+  const dow = new Date(iso.slice(0, 10) + 'T12:00:00').getDay();
+  return `${(long ? DAYS_LONG : DAYS)[dow]} ${parseInt(iso.slice(8, 10), 10)} ${MONTHS[parseInt(iso.slice(5, 7), 10) - 1]}`;
+}
+export function labelFull(iso: string): string {
+  const dow = new Date(iso.slice(0, 10) + 'T12:00:00').getDay();
+  return `${DAYS_LONG[dow]} ${parseInt(iso.slice(8, 10), 10)} ${MONTHS[parseInt(iso.slice(5, 7), 10) - 1]} ${iso.slice(0, 4)}`;
+}
+export function labelShort(iso: string): string {
+  const dow = new Date(iso.slice(0, 10) + 'T12:00:00').getDay();
+  return `${DAYS[dow]} ${iso.slice(8, 10)}-${iso.slice(5, 7)}`;
+}
+
+export function cheapestWindow(hours: Hour[], n: number): { start: number; mean: number } | null {
+  if (hours.length < n) return null;
+  let best = -1;
+  let bestMean = Infinity;
+  for (let i = 0; i + n <= hours.length; i++) {
+    let s = 0;
+    for (let j = i; j < i + n; j++) s += hours[j].price;
+    if (s / n < bestMean) {
+      bestMean = s / n;
+      best = i;
+    }
+  }
+  return { start: best, mean: bestMean };
+}
+export function priciestWindow(hours: Hour[], n: number): { start: number; mean: number } | null {
+  const inv = hours.map((h) => ({ ...h, price: -h.price }));
+  const w = cheapestWindow(inv, n);
+  return w ? { start: w.start, mean: -w.mean } : null;
+}
+
+export function nowIso(): string {
+  // Amsterdam wall-clock as ISO prefix "YYYY-MM-DDTHH"
+  const s = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).format(new Date());
+  return s.replace(' ', 'T');
+}
+
+export function todayKey(offsetDays = 0): string {
+  const dt = new Date(Date.now() + offsetDays * 86400000);
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(dt);
+}
+
+export function agoLabel(iso: string): string {
+  const mins = Math.max(0, Math.round((Date.now() - d(iso).getTime()) / 60000));
+  if (mins < 60) return `${mins} min geleden`;
+  const h = Math.round(mins / 60);
+  return h < 48 ? `${h} uur geleden` : `${Math.round(h / 24)} dagen geleden`;
+}
+
+export async function loadForecast(): Promise<Forecast> {
+  if (API_URL) {
+    const r = await fetch(`${API_URL}/v1/forecast`);
+    if (r.ok) return (await r.json()) as Forecast;
+  }
+  // Bundled snapshot (from the last model run) so the app also works offline / without an API.
+  return require('../assets/forecast.json') as Forecast;
+}
