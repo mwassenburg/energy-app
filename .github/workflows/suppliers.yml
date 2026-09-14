@@ -1,0 +1,57 @@
+name: Suppliers
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # maandag 06:00 UTC (08:00 NL)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+
+      - name: Scrape overstappen.nl and update suppliers.json
+        id: scrape
+        working-directory: model
+        run: |
+          set +e
+          PYTHONPATH=src python -m wattmodel.suppliers | tee /tmp/supplier_log.txt
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Fail loudly if the page could not be parsed
+        if: steps.scrape.outputs.code == '1'
+        run: |
+          echo "::error::Leverancierspagina kon niet gelezen worden; controleer model/src/wattmodel/suppliers.py"
+          exit 1
+
+      - name: Open a pull request with the changes
+        if: steps.scrape.outputs.code == '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "wattnu-bot"
+          git config user.email "actions@github.com"
+          BR="suppliers/$(date -u +%Y-%m-%d)"
+          git checkout -b "$BR"
+          git add app/src/suppliers.json
+          git commit -m "Leverancierstarieven bijgewerkt $(date -u +%F)"
+          git push -u origin "$BR"
+          {
+            echo "Wekelijkse check van de dynamische leveranciers op overstappen.nl. Gevonden verschillen:"
+            echo
+            cat /tmp/supplier_changes.md
+            echo
+            echo "Opslag is ex btw (overstappen toont incl. btw, gedeeld door 1,21). Nieuwe leveranciers krijgen geen kwartier-vlag; zet die handmatig als ze per kwartier factureren."
+            echo
+            echo "Mergen deployt automatisch via Vercel."
+          } > /tmp/pr_body.md
+          gh pr create --title "Leverancierstarieven $(date -u +%F)" --body-file /tmp/pr_body.md --base main --head "$BR"

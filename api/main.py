@@ -14,11 +14,8 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], a
 
 # 2026 NL tariff components (EUR/kWh, excl. VAT). Supplier markups are typical published values.
 ENERGY_TAX = 0.0916
-# Opslag per kWh ex btw, indicatief juni 2026 (zelfde lijst als app/src/lib.ts)
-SUPPLIERS = {"generic": 0.018, "anwb": 0.0149, "budget": 0.0139, "coolblue": 0.0165, "delta": 0.0104, "easyenergy": 0.018, "eneco": 0.019,
-             "vanons": 0.024, "energyzero": 0.028, "frank": 0.015, "groenestroomlokaal": 0.028, "hallostroom": 0.0165, "hegg": 0.028,
-             "innova": 0.0103, "liveenergy": 0.028, "mega": 0.015, "nextenergy": 0.0181, "powerpeers": 0.0083, "pure": 0.0164,
-             "samsam": 0.028, "tibber": 0.0205, "vandebron": 0.0212, "vattenfall": 0.0211, "zonopnaam": 0.0165, "zonneplan": 0.0165}
+_SUP = json.loads((Path(__file__).resolve().parents[1] / "app" / "src" / "suppliers.json").read_text())["suppliers"]
+SUPPLIERS = {k: v["markup"] for k, v in _SUP.items()}
 VAT = 1.21
 
 
