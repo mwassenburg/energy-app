@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npx expo export --platform web && cp assets/forecast.json assets/records.json dist/",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "headers": [
+    { "source": "/forecast.json", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300" }] },
+    { "source": "/records.json", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }] }
+  ],
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

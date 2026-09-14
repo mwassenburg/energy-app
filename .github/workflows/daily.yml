@@ -40,6 +40,7 @@ jobs:
           cp out/forecast.json ../app/assets/forecast.json
           cp out/records.json ../app/assets/records.json
 
+      # Vercel is connected to the repo: this commit triggers the web deploy (see app/vercel.json).
       - name: Commit refreshed data and forecast
         run: |
           git config user.name "wattnu-bot"
