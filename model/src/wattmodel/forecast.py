@@ -1,0 +1,117 @@
+"""Daily production run: refresh data, (re)train, forecast 7 days, write JSON.
+
+Output: model/out/forecast.json with
+  - hours: known prices (today + tomorrow if published) and forecasts, one row
+    per hour with source = "epex" | "forecast", horizon, and a confidence band
+  - windows: cheapest contiguous windows of 1/2/3/5/10/24 hours over the horizon
+  - meta: anchor day, generated_at, training holdout MAE per horizon
+The same JSON drives the API and the app.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import logging
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from . import data, metrics
+from .bias import BiasCorrector
+from .model import HORIZONS, ForecastModel, TrainConfig, last_full_day
+
+log = logging.getLogger(__name__)
+TZ = "Europe/Amsterdam"
+OUT = Path(__file__).resolve().parents[2] / "out"
+WINDOWS = [1, 2, 3, 5, 10, 24]
+# Typical absolute error per horizon (EUR/kWh) used for the confidence band until
+# we have enough live track record to replace it with measured quantiles.
+DEFAULT_BAND = {1: 0.02, 2: 0.022, 3: 0.024, 4: 0.026, 5: 0.028, 6: 0.03, 7: 0.032}
+
+
+def live_weather(era5: pd.DataFrame) -> pd.DataFrame:
+    fc = data.fetch_weather_forecast(days=10, past_days=3)[era5.columns]
+    w = pd.concat([era5[era5.index < fc.index.min()], fc])
+    return w[~w.index.duplicated(keep="last")].sort_index()
+
+
+def explain(row_day: pd.DataFrame, weather: pd.DataFrame) -> str:
+    """One-line Dutch explanation of why a day is cheap/expensive, like WattWanneer's."""
+    idx = row_day.index
+    local = idx.tz_convert(TZ)
+    bits = []
+    if local[0].dayofweek >= 5:
+        bits.append("het is weekend, dus de vraag is lager")
+    w = weather.reindex(idx)
+    wind = w[[c for c in w.columns if c.endswith("wind_speed_100m")]].mean(axis=1).mean()
+    rad = w[[c for c in w.columns if c.endswith("shortwave_radiation")]].mean(axis=1).mean()
+    if wind > 35 and rad > 150:
+        bits.append("er is veel zon en wind")
+    elif wind > 35:
+        bits.append("er staat veel wind")
+    elif rad > 150:
+        bits.append("er is veel zon")
+    elif wind < 15 and rad < 60:
+        bits.append("het is windstil en bewolkt, dus weinig goedkope stroom")
+    return (", en ".join(bits).capitalize() + ".") if bits else "Een gemiddelde dag qua vraag en weer."
+
+
+def run(retrain: bool = True) -> dict:
+    OUT.mkdir(exist_ok=True)
+    prices = data.load_prices()
+    era5 = data.load_weather()
+    weather = live_weather(era5)
+    anchor = last_full_day(prices)
+    log.info("anchor day (last fully known): %s", anchor.date())
+
+    model = ForecastModel(TrainConfig()).fit(prices, era5, end=prices.index.max(), evaluate=True)
+    fc = model.forecast_week(prices, weather, anchor)
+
+    bias = BiasCorrector(OUT / "forecast_history.parquet")
+    fc["raw"] = fc["forecast"]
+    fc["forecast"] = bias.apply(fc["forecast"], prices)
+    bias.record(fc, anchor)
+
+    now = pd.Timestamp.now(tz="UTC").floor("h")
+    known = prices[prices.index >= now.tz_convert(TZ).normalize().tz_convert("UTC")]
+    hours = []
+    for t, v in known.items():
+        hours.append({"time": t.tz_convert(TZ).isoformat(), "price": round(float(v), 5), "source": "epex", "horizon": 0})
+    for t, r in fc.iterrows():
+        if t in known.index:
+            continue
+        band = DEFAULT_BAND[int(r["horizon"])]
+        hours.append({"time": t.tz_convert(TZ).isoformat(), "price": round(float(r["forecast"]), 5), "source": "forecast",
+                      "horizon": int(r["horizon"]), "low": round(float(r["forecast"] - band), 5), "high": round(float(r["forecast"] + band), 5)})
+    series = pd.Series({pd.Timestamp(h["time"]): h["price"] for h in hours}).sort_index()
+    series = series[series.index >= now.tz_convert(TZ)]
+    windows = {}
+    for n in WINDOWS:
+        start, mean = metrics.cheapest_window(series, n)
+        if pd.isna(start):
+            continue
+        windows[str(n)] = {"start": start.isoformat(), "end": (start + pd.Timedelta(hours=n)).isoformat(), "mean_price": round(mean, 4)}
+    days = []
+    for day, g in series.groupby(series.index.normalize()):
+        s3, m3 = metrics.cheapest_window(g, 3)
+        days.append({"date": day.date().isoformat(), "mean": round(float(g.mean()), 4), "min": round(float(g.min()), 4),
+                     "max": round(float(g.max()), 4), "cheapest_3h_start": s3.isoformat() if not pd.isna(s3) else None,
+                     "explanation": explain(g.tz_convert("UTC"), weather)})
+    result = {
+        "meta": {"generated_at": pd.Timestamp.now(tz=TZ).isoformat(), "anchor_day": anchor.date().isoformat(),
+                 "holdout_mae": {str(k): round(v, 4) for k, v in model.holdout_mae.items()},
+                 "unit": "EUR/kWh", "price_basis": "EPEX day-ahead NL, kaal (excl. belasting, opslag, btw)"},
+        "hours": hours, "windows": windows, "days": days,
+        "top_cheap": [{"time": t.isoformat(), "price": round(float(v), 4)} for t, v in series.nsmallest(5).items()],
+        "top_expensive": [{"time": t.isoformat(), "price": round(float(v), 4)} for t, v in series.nlargest(5).items()],
+        "week_mean": round(float(series.mean()), 4),
+    }
+    (OUT / "forecast.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
+    log.info("wrote %s (%d hours, cheapest 3h: %s)", OUT / "forecast.json", len(hours), windows.get("3"))
+    return result
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    run()

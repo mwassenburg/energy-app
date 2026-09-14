@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+model/data/*.parquet
+model/data/*.csv.gz
+model/data/*.log
+model/out/forecast_history.parquet
+node_modules/
+.expo/
+dist/
+.env

@@ -1,0 +1,146 @@
+"""Data loaders: EPEX NL day-ahead prices, Open-Meteo weather, holidays.
+
+All data is public and key-less:
+  * energy-charts.info (Fraunhofer ISE) -> EPEX day-ahead NL, EUR/MWh
+  * open-meteo.com archive (ERA5) + forecast API -> weather
+  * `holidays` package -> NL/DE/BE/FR public holidays
+Everything is cached as parquet under model/data/.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import logging
+import time
+from pathlib import Path
+
+import holidays
+import numpy as np
+import pandas as pd
+import requests
+
+log = logging.getLogger(__name__)
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+DATA_DIR.mkdir(exist_ok=True)
+
+# Locations chosen to capture the drivers of the NL price: national demand
+# weather, North Sea offshore wind, and German wind/solar that moves the
+# interconnected price.
+LOCATIONS = {
+    "nl_center": (52.10, 5.30),   # De Bilt, national temperature/solar proxy
+    "nl_coast": (52.90, 4.70),    # Den Helder, onshore/near-shore wind
+    "northsea": (54.00, 4.00),    # offshore wind parks
+    "de_north": (53.50, 9.00),    # North German wind
+    "de_south": (48.80, 11.50),   # Bavarian solar
+}
+HOURLY_VARS = ["temperature_2m", "wind_speed_100m", "shortwave_radiation", "cloud_cover"]
+
+
+def _get(url: str, params: dict, retries: int = 6, backoff: float = 3.0) -> dict:
+    for attempt in range(retries):
+        try:
+            r = requests.get(url, params=params, timeout=60)
+            if r.status_code == 200:
+                js = r.json()
+                if isinstance(js, dict) and js.get("error"):
+                    raise RuntimeError(js.get("reason"))
+                return js
+            raise RuntimeError(f"HTTP {r.status_code}: {r.text[:200]}")
+        except Exception as e:  # noqa: BLE001
+            wait = backoff * (2 ** attempt)
+            log.warning("request failed (%s), retry in %.0fs: %s", e, wait, url)
+            time.sleep(wait)
+    raise RuntimeError(f"giving up on {url}")
+
+
+# --------------------------------------------------------------------------- prices
+def fetch_prices(start: dt.date, end: dt.date) -> pd.Series:
+    """EPEX day-ahead NL as hourly EUR/kWh, UTC index. Quarter-hour data (since
+    Oct 2025) is averaged to hours, which is also how NL suppliers bill."""
+    js = _get("https://api.energy-charts.info/price", {"bzn": "NL", "start": start.isoformat(), "end": end.isoformat()})
+    idx = pd.to_datetime(js["unix_seconds"], unit="s", utc=True)
+    s = pd.Series(js["price"], index=idx, name="price", dtype="float64") / 1000.0
+    return s.resample("1h").mean().dropna()
+
+
+def load_prices(start: dt.date = dt.date(2015, 1, 1), refresh_days: int = 10) -> pd.Series:
+    path = DATA_DIR / "prices_nl.parquet"
+    today = dt.date.today()
+    if path.exists():
+        s = pd.read_parquet(path)["price"]
+        last = s.index.max().date()
+        new = fetch_prices(last - dt.timedelta(days=refresh_days), today + dt.timedelta(days=2))
+        s = pd.concat([s[s.index < new.index.min()], new])
+    else:
+        parts = []
+        y = start.year
+        while y <= today.year:
+            a, b = dt.date(y, 1, 1), min(dt.date(y, 12, 31), today + dt.timedelta(days=2))
+            log.info("prices %s..%s", a, b)
+            parts.append(fetch_prices(a, b))
+            y += 1
+        s = pd.concat(parts)
+    s = s[~s.index.duplicated(keep="last")].sort_index()
+    s.to_frame().to_parquet(path)
+    return s
+
+
+# --------------------------------------------------------------------------- weather
+def _weather_frame(js: dict, prefix: str) -> pd.DataFrame:
+    h = js["hourly"]
+    df = pd.DataFrame({k: v for k, v in h.items() if k != "time"}, index=pd.to_datetime(h["time"], utc=True))
+    df.columns = [f"{prefix}_{c}" for c in df.columns]
+    return df.astype("float32")
+
+
+def fetch_weather_archive(start: dt.date, end: dt.date) -> pd.DataFrame:
+    frames = []
+    for name, (lat, lon) in LOCATIONS.items():
+        js = _get("https://archive-api.open-meteo.com/v1/archive", {
+            "latitude": lat, "longitude": lon, "start_date": start.isoformat(), "end_date": end.isoformat(),
+            "hourly": ",".join(HOURLY_VARS), "timezone": "UTC"})
+        frames.append(_weather_frame(js, name))
+        time.sleep(0.5)
+    return pd.concat(frames, axis=1)
+
+
+def fetch_weather_forecast(days: int = 10, past_days: int = 3) -> pd.DataFrame:
+    frames = []
+    for name, (lat, lon) in LOCATIONS.items():
+        js = _get("https://api.open-meteo.com/v1/forecast", {
+            "latitude": lat, "longitude": lon, "forecast_days": days, "past_days": past_days,
+            "hourly": ",".join(HOURLY_VARS), "timezone": "UTC"})
+        frames.append(_weather_frame(js, name))
+    return pd.concat(frames, axis=1)
+
+
+def load_weather(start: dt.date = dt.date(2015, 1, 1)) -> pd.DataFrame:
+    """Archive weather (ERA5), fetched in yearly chunks and cached per year.
+    ERA5 lags ~5 days behind real time; the forecast API's past_days fills
+    the gap at feature-build time."""
+    today = dt.date.today()
+    parts = []
+    for y in range(start.year, today.year + 1):
+        path = DATA_DIR / f"weather_{y}.parquet"
+        a, b = dt.date(y, 1, 1), min(dt.date(y, 12, 31), today)
+        if path.exists():
+            df = pd.read_parquet(path)
+            if y < today.year or df.index.max().date() >= today - dt.timedelta(days=7):
+                parts.append(df)
+                continue
+        log.info("weather %s", y)
+        df = fetch_weather_archive(a, b)
+        df.to_parquet(path)
+        parts.append(df)
+    w = pd.concat(parts).sort_index()
+    return w[~w.index.duplicated(keep="last")]
+
+
+# --------------------------------------------------------------------------- calendar
+def holiday_flags(index: pd.DatetimeIndex) -> pd.DataFrame:
+    years = range(index.min().year, index.max().year + 2)
+    local_days = index.tz_convert("Europe/Amsterdam").date
+    out = {}
+    for code in ["NL", "DE", "BE", "FR"]:
+        h = holidays.country_holidays(code, years=years)
+        out[f"hol_{code.lower()}"] = np.fromiter((d in h for d in local_days), dtype="int8", count=len(index))
+    return pd.DataFrame(out, index=index)
