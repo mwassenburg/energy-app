@@ -13,12 +13,26 @@ export type Profile = {
   amps?: number; // aansluiting thuis, per fase
   householdKw: number; // gelijktijdig huishoudelijk verbruik (piekcheck)
   hasSolar: boolean;
+  solarMode?: 'panels' | 'wp'; // eenvoudig: aantal panelen per richting; geavanceerd: Wp per richting
+  solarPanels?: SolarByDir; // aantal panelen
+  solarWp?: SolarByDir; // vermogen in Wp
   sohPct?: number; // accugezondheid: bruikbaar = batteryKwh × soh
   marginPct?: number; // extra kWh bovenop de behoefte (laadverlies ±10% + onzekerheid)
   plate?: string; // kenteken (RDW)
   make?: string; model?: string; year?: number | null; rangeKm?: number | null; // uit RDW, niet handmatig
   quarterPlanning?: boolean; // geavanceerd: plan op kwartierprijzen (vandaag/morgen), zinvol bij kwartierfacturering (Tibber, ANWB)
 };
+export type SolarByDir = { zuid: number; oost: number; west: number; noord: number };
+export const SOLAR_DIRS: (keyof SolarByDir)[] = ['zuid', 'oost', 'west', 'noord'];
+export const WP_PER_PANEL = 430; // gangbaar paneel 2024-2026
+export const EMPTY_SOLAR: SolarByDir = { zuid: 0, oost: 0, west: 0, noord: 0 };
+/** Wp per richting zoals de planner het gaat gebruiken, ongeacht de invoermodus. */
+export function solarWp(p: Profile): SolarByDir {
+  if (!p.hasSolar) return EMPTY_SOLAR;
+  if (p.solarMode === 'wp') return { ...EMPTY_SOLAR, ...(p.solarWp ?? {}) };
+  const n = { ...EMPTY_SOLAR, ...(p.solarPanels ?? {}) };
+  return { zuid: n.zuid * WP_PER_PANEL, oost: n.oost * WP_PER_PANEL, west: n.west * WP_PER_PANEL, noord: n.noord * WP_PER_PANEL };
+}
 export function connectionKwFor(phases: number, amps: number): number { return Math.round(phases * amps * 0.23 * 10) / 10; }
 export const DEFAULT_PROFILE: Profile = { supplier: 'generic', batteryKwh: 60, kwhPer100km: 18, chargeKw: 11, connectionKw: 17.3, phases: 3, amps: 25, sohPct: 100, marginPct: 10, householdKw: 1, hasSolar: false, quarterPlanning: false };
 

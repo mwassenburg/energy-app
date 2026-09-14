@@ -3,7 +3,7 @@ import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 
 import { Pills, Small } from './ui';
 import { NumField } from '../screens/PlanScreen';
 import { lookupPlate, formatPlate, type PlateInfo } from '../rdw';
-import { connectionKwFor, type Profile } from '../planner';
+import { connectionKwFor, solarWp, SOLAR_DIRS, EMPTY_SOLAR, WP_PER_PANEL, type Profile, type SolarByDir } from '../planner';
 import { C } from '../theme';
 
 export const CHARGE_KW = [{ v: 3.7, l: '3,7 kW' }, { v: 7.4, l: '7,4 kW' }, { v: 11, l: '11 kW' }, { v: 22, l: '22 kW' }];
@@ -80,6 +80,25 @@ export function CarFields({ p, setProfile }: { p: Profile; setProfile: (patch: P
       <Pills label="Aansluiting thuis" options={[{ v: 1, l: '1-fase' }, { v: 3, l: '3-fase' }]} value={phases} onChange={(v) => setConn(v, amps)} />
       <Pills options={AMPS.map((a) => ({ v: a, l: `${a} A` }))} value={amps} onChange={(v) => setConn(phases, v)} />
       <Small>= {p.connectionKw.toFixed(1).replace('.', ',')} kW beschikbaar. Staat op je meterkast of de factuur van je netbeheerder; de meeste woningen hebben 1x35 A of 3x25 A.</Small>
+    </View>
+  );
+}
+
+export function SolarFields({ p, setProfile }: { p: Profile; setProfile: (patch: Partial<Profile>) => void }) {
+  const mode = p.solarMode ?? 'panels';
+  const vals: SolarByDir = mode === 'wp' ? { ...EMPTY_SOLAR, ...(p.solarWp ?? {}) } : { ...EMPTY_SOLAR, ...(p.solarPanels ?? {}) };
+  const setDir = (d: keyof SolarByDir, v: number) => setProfile(mode === 'wp' ? { solarWp: { ...vals, [d]: v } } : { solarPanels: { ...vals, [d]: v } });
+  const total = Object.values(solarWp(p)).reduce((a, b) => a + b, 0);
+  const label = (d: string) => d.charAt(0).toUpperCase() + d.slice(1);
+  return (
+    <View>
+      <Pills label="Invoer" options={[{ v: 'panels', l: 'Aantal panelen' }, { v: 'wp', l: 'Vermogen (Wp, geavanceerd)' }]} value={mode} onChange={(v) => setProfile({ solarMode: v as 'panels' | 'wp' })} />
+      <View style={styles.grid}>
+        {SOLAR_DIRS.map((d) => (
+          <NumField key={d} label={`${label(d)} (${mode === 'wp' ? 'Wp' : 'panelen'})`} value={vals[d]} onChange={(v) => setDir(d, v)} />
+        ))}
+      </View>
+      <Small>Totaal {(total / 1000).toFixed(1).replace('.', ',')} kWp{mode === 'panels' ? ` (${WP_PER_PANEL} Wp per paneel)` : ''}. Zuid levert het meest, oost vooral 's ochtends, west 's middags en avonds. Vanaf 1 januari 2027 (einde salderen) plant WattNu hiermee het laden op je eigen zon.</Small>
     </View>
   );
 }

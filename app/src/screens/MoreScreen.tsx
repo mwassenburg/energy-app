@@ -4,7 +4,7 @@ import type { Forecast, Score } from '../types';
 import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
 import { fmt, labelDay, labelFull, hourOf, SUPPLIERS, SUPPLIER_OPTIONS, SUPPLIERS_UPDATED } from '../lib';
 import { useSettings, QUARTER_SUPPLIERS, DEFAULT_ROUTINE, type Level } from '../settings';
-import { CarFields } from '../components/CarFields';
+import { CarFields, SolarFields } from '../components/CarFields';
 import { C } from '../theme';
 
 const records = require('../../assets/records.json');
@@ -126,7 +126,7 @@ function SettingsPanel() {
         </View>
       )}
       <Pills label="Zonnepanelen" options={[{ v: 'no', l: 'Nee' }, { v: 'yes', l: 'Ja' }]} value={p.hasSolar ? 'yes' : 'no'} onChange={(v) => setProfile({ hasSolar: v === 'yes' })} />
-      {p.hasSolar && <Small>Salderen geldt tot en met 2026. Vanaf 1 januari 2027 nemen we ook je terugleverprijs mee.</Small>}
+      {p.hasSolar && <SolarFields p={p} setProfile={setProfile} />}
       {s.level === 'vanzelf' && (
         <View>
           <Text style={styles.subH}>Routine</Text>
