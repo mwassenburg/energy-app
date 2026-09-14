@@ -1,13 +1,11 @@
 __pycache__/
 *.pyc
-model/data/*.parquet
+model/data/backtest_*.parquet
+model/data/prev_runs_*.parquet
 model/data/*.csv.gz
 model/data/*.log
-model/out/forecast_history.parquet
+
 node_modules/
 .expo/
 dist/
 .env
-_to_delete_repo.tgz
-_to_delete/
-.DS_Store

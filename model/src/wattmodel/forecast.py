@@ -74,7 +74,11 @@ def run(retrain: bool = True) -> dict:
             log.info("ENTSO-E fundamentals loaded through %s", model.fundamentals.index.max())
         except Exception as e:  # noqa: BLE001
             log.warning("ENTSO-E unavailable, continuing without: %s", e)
-    model.fit(prices, era5, end=prices.index.max(), evaluate=True)
+    evaluate = os.environ.get("WATT_EVALUATE", "1") != "0"
+    model.fit(prices, era5, end=prices.index.max(), evaluate=evaluate)
+    if not evaluate and (OUT / "metrics.json").exists():
+        # Use the last full backtest for the accuracy figures instead of a per-run holdout.
+        model.holdout_mae = {int(k): v["mae"] for k, v in json.loads((OUT / "metrics.json").read_text())["by_horizon"].items()}
     fc = model.forecast_week(prices, weather, anchor)
 
     bias = BiasCorrector(OUT / "forecast_history.parquet")

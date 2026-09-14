@@ -1,0 +1,74 @@
+name: Daily forecast
+
+on:
+  schedule:
+    # 12:45 UTC = 13:45 CET / 14:45 CEST, after the EPEX day-ahead publication (~12:45 CET).
+    - cron: "45 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-forecast
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install model
+        run: pip install -e model
+
+      - name: Run forecast and records
+        working-directory: model
+        env:
+          WATT_EVALUATE: "0"
+        run: |
+          python -m wattmodel.forecast
+          python -m wattmodel.records
+          cp out/forecast.json ../app/assets/forecast.json
+          cp out/records.json ../app/assets/records.json
+
+      - name: Commit refreshed data and forecast
+        run: |
+          git config user.name "wattnu-bot"
+          git config user.email "actions@github.com"
+          git add model/data/*.parquet model/out/forecast.json model/out/records.json app/assets/forecast.json app/assets/records.json
+          git diff --cached --quiet || git commit -m "Daily forecast $(date -u +%F)"
+          git push
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Build web app
+        working-directory: app
+        run: |
+          npm ci
+          npx expo export --platform web
+          cp assets/forecast.json dist/forecast.json
+          cp assets/records.json dist/records.json
+          cp ../model/out/forecast_history.parquet dist/ 2>/dev/null || true
+
+      - name: Deploy to Cloudflare Pages
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        working-directory: app
+        run: |
+          npx wrangler@3 pages project create wattnu --production-branch=main 2>/dev/null || true
+          npx wrangler@3 pages deploy dist --project-name=wattnu --branch=main --commit-dirty=true

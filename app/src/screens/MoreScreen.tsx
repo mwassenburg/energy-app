@@ -66,7 +66,7 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
 
       <Card>
         <H2>Trefzekerheid</H2>
-        <P muted>Chronologische holdout (laatste 20% van de trainingsdata), gemiddelde absolute fout per dag vooruit.</P>
+        <P muted>Gemiddelde absolute fout per dag vooruit, gemeten in een eerlijke backtest van 98 dagen (juni t/m september 2026) met de weersverwachting van dat moment.</P>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {Object.entries(mae).map(([k, v]) => (
             <Stat key={k} value={`${(v * 100).toFixed(1).replace('.', ',')} ct`} label={`dag +${k}`} />

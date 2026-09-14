@@ -95,10 +95,16 @@ export function agoLabel(iso: string): string {
 }
 
 export async function loadForecast(): Promise<Forecast> {
-  if (API_URL) {
-    const r = await fetch(`${API_URL}/v1/forecast`);
-    if (r.ok) return (await r.json()) as Forecast;
+  // 1) API if configured, 2) static forecast.json next to the deployed web app (Cloudflare Pages),
+  // 3) bundled snapshot from the last model run so the app also works offline.
+  const candidates: string[] = [];
+  if (API_URL) candidates.push(`${API_URL}/v1/forecast`, `${API_URL}/forecast.json`);
+  if (typeof window !== 'undefined' && window.location?.protocol?.startsWith('http')) candidates.push('/forecast.json');
+  for (const url of candidates) {
+    try {
+      const r = await fetch(url, { cache: 'no-store' });
+      if (r.ok) return (await r.json()) as Forecast;
+    } catch {}
   }
-  // Bundled snapshot (from the last model run) so the app also works offline / without an API.
   return require('../assets/forecast.json') as Forecast;
 }

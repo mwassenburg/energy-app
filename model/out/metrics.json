@@ -1,0 +1,63 @@
+{
+ "window": "2026-06-01..2026-09-06",
+ "days": 98,
+ "method": "rolling-origin backtest, archived weather forecasts, retrain every 28 days",
+ "by_horizon": {
+  "1": {
+   "mae": 0.0197,
+   "bias": -0.0019,
+   "within5": 0.9375,
+   "direction": 0.8584,
+   "bullseye": 0.5204,
+   "window_dh": 0.551
+  },
+  "2": {
+   "mae": 0.0219,
+   "bias": -0.0048,
+   "within5": 0.9235,
+   "direction": 0.8435,
+   "bullseye": 0.5306,
+   "window_dh": 0.5816
+  },
+  "3": {
+   "mae": 0.0244,
+   "bias": -0.0046,
+   "within5": 0.9014,
+   "direction": 0.8499,
+   "bullseye": 0.4694,
+   "window_dh": 0.7245
+  },
+  "4": {
+   "mae": 0.0267,
+   "bias": -0.0062,
+   "within5": 0.8733,
+   "direction": 0.8584,
+   "bullseye": 0.4388,
+   "window_dh": 0.6531
+  },
+  "5": {
+   "mae": 0.0285,
+   "bias": -0.0032,
+   "within5": 0.8338,
+   "direction": 0.8426,
+   "bullseye": 0.4184,
+   "window_dh": 0.6837
+  },
+  "6": {
+   "mae": 0.0291,
+   "bias": -0.0008,
+   "within5": 0.8213,
+   "direction": 0.8552,
+   "bullseye": 0.4433,
+   "window_dh": 0.6495
+  },
+  "7": {
+   "mae": 0.0298,
+   "bias": -0.0014,
+   "within5": 0.8157,
+   "direction": 0.8513,
+   "bullseye": 0.4536,
+   "window_dh": 0.6495
+  }
+ }
+}
