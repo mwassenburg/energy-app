@@ -12,7 +12,7 @@ type Props = {
   highlights?: { start: number; end: number }[]; // multiple ranges (laadplan)
   nowIndex?: number;
   height?: number;
-  mode: 'week' | 'day';
+  mode: 'week' | 'day' | 'quarter';
 };
 
 export default function PriceChart({ hours, transform, highlight, highlights, nowIndex, height = 220, mode }: Props) {
@@ -72,12 +72,12 @@ export default function PriceChart({ hours, transform, highlight, highlights, no
                 </G>
               );
             })
-            : hours.filter((_, i) => i % 3 === 0).map((h, j) => (
-              <SvgText key={h.time} x={padL + j * 3 * bw + bw / 2} y={height - 8} fontSize={10} fill={C.muted} textAnchor="middle">{hourOf(h.time)}u</SvgText>
+            : hours.map((h, i) => ({ h, i })).filter(({ i }) => i % (mode === 'quarter' ? 12 : 3) === 0).map(({ h, i }) => (
+              <SvgText key={h.time} x={padL + i * bw + bw / 2} y={height - 8} fontSize={10} fill={C.muted} textAnchor="middle">{hourOf(h.time)}u</SvgText>
             ))}
           {selected && (
             <SvgText x={padL + Math.min(Math.max(sel! * bw, 60), w - 60)} y={16} fontSize={12} fontWeight="600" fill={C.ink} textAnchor="middle">
-              {`${labelShort(selected.time)} ${hourOf(selected.time)}u · ${fmt(vals[sel!], 3)}/kWh${selected.source === 'forecast' ? ' (verwacht)' : ''}`}
+              {`${labelShort(selected.time)} ${mode === 'quarter' ? selected.time.slice(11, 16) : hourOf(selected.time) + 'u'} · ${fmt(vals[sel!], 3)}/kWh${selected.source === 'forecast' ? ' (verwacht)' : ''}`}
             </SvgText>
           )}
         </Svg>
