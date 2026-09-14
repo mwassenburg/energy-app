@@ -9,13 +9,15 @@ import WeekScreen from './src/screens/WeekScreen';
 import DayScreen from './src/screens/DayScreen';
 import DaysScreen from './src/screens/DaysScreen';
 import MoreScreen from './src/screens/MoreScreen';
+import PlanScreen from './src/screens/PlanScreen';
 
-type Tab = 'week' | 'today' | 'tomorrow' | 'days' | 'more';
+type Tab = 'week' | 'today' | 'tomorrow' | 'days' | 'plan' | 'more';
 const TABS: { v: Tab; l: string; icon: string }[] = [
   { v: 'week', l: 'Week', icon: '📈' },
   { v: 'today', l: 'Vandaag', icon: '⚡' },
   { v: 'tomorrow', l: 'Morgen', icon: '🌅' },
   { v: 'days', l: 'Per dag', icon: '📅' },
+  { v: 'plan', l: 'Laadplan', icon: '🔌' },
   { v: 'more', l: 'Meer', icon: 'ℹ️' },
 ];
 
@@ -74,6 +76,7 @@ export default function App() {
         {data && tab === 'today' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} offset={0} />}
         {data && tab === 'tomorrow' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} offset={1} />}
         {data && tab === 'days' && <DaysScreen data={data} transform={transform} />}
+        {data && tab === 'plan' && <PlanScreen data={data} />}
         {data && tab === 'more' && <MoreScreen data={data} transform={transform} />}
         <View style={{ height: 24 }} />
       </ScrollView>
@@ -104,8 +107,8 @@ const styles = StyleSheet.create({
   content: { padding: 16, maxWidth: 820, width: '100%', alignSelf: 'center' },
   err: { color: C.warn, padding: 16 },
   tabbar: { flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingBottom: Platform.OS === 'ios' ? 14 : 6, paddingTop: 6 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 4 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 4, paddingHorizontal: 2 },
   tabIcon: { fontSize: 18 },
-  tabText: { fontSize: 11, color: C.muted, marginTop: 2 },
+  tabText: { fontSize: 10, color: C.muted, marginTop: 2 },
   tabOn: { color: C.accent, fontWeight: '700' },
 });

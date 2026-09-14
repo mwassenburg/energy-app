@@ -9,12 +9,13 @@ type Props = {
   hours: Hour[];
   transform: (p: number) => number; // bare -> displayed price
   highlight?: { start: number; end: number } | null; // index range [start, end)
+  highlights?: { start: number; end: number }[]; // multiple ranges (laadplan)
   nowIndex?: number;
   height?: number;
   mode: 'week' | 'day';
 };
 
-export default function PriceChart({ hours, transform, highlight, nowIndex, height = 220, mode }: Props) {
+export default function PriceChart({ hours, transform, highlight, highlights, nowIndex, height = 220, mode }: Props) {
   const [width, setWidth] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   const vals = useMemo(() => hours.map((h) => transform(h.price)), [hours, transform]);
@@ -46,9 +47,9 @@ export default function PriceChart({ hours, transform, highlight, nowIndex, heig
               <SvgText x={padL - 6} y={y(t) + 4} fontSize={10} fill={C.muted} textAnchor="end">{fmt(t)}</SvgText>
             </G>
           ))}
-          {highlight && (
-            <Rect x={padL + highlight.start * bw} y={padT} width={(highlight.end - highlight.start) * bw} height={hgt} fill={C.accentSoft} opacity={0.9} />
-          )}
+          {[...(highlight ? [highlight] : []), ...(highlights ?? [])].map((r, i) => (
+            <Rect key={`hl${i}`} x={padL + r.start * bw} y={padT} width={(r.end - r.start) * bw} height={hgt} fill={C.accentSoft} opacity={0.9} />
+          ))}
           {hours.map((h, i) => {
             const v = vals[i];
             const isNow = i === nowIndex;
