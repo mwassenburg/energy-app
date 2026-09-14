@@ -62,12 +62,15 @@ export default function PriceChart({ hours, transform, highlight, nowIndex, heig
           })}
           <Line x1={padL} x2={width - padR} y1={y(0)} y2={y(0)} stroke={C.muted} strokeWidth={1} />
           {mode === 'week'
-            ? dayStarts.map((i) => (
-              <G key={i}>
-                {i > 0 && <Line x1={padL + i * bw} x2={padL + i * bw} y1={padT} y2={padT + hgt} stroke={C.line} strokeDasharray="2 3" />}
-                <SvgText x={padL + i * bw + 2} y={height - 8} fontSize={10} fill={C.muted}>{labelShort(hours[i].time)}</SvgText>
-              </G>
-            ))
+            ? dayStarts.map((i, j) => {
+              const next = dayStarts[j + 1] ?? hours.length;
+              return (
+                <G key={i}>
+                  {i > 0 && <Line x1={padL + i * bw} x2={padL + i * bw} y1={padT} y2={padT + hgt} stroke={C.line} strokeDasharray="2 3" />}
+                  {(next - i) * bw >= 44 && <SvgText x={padL + i * bw + 2} y={height - 8} fontSize={10} fill={C.muted}>{labelShort(hours[i].time)}</SvgText>}
+                </G>
+              );
+            })
             : hours.filter((_, i) => i % 3 === 0).map((h, j) => (
               <SvgText key={h.time} x={padL + j * 3 * bw + bw / 2} y={height - 8} fontSize={10} fill={C.muted} textAnchor="middle">{hourOf(h.time)}u</SvgText>
             ))}
