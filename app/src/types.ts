@@ -18,8 +18,22 @@ export type Day = {
   explanation: string;
 };
 
+export type Score = { n_hours?: number; mae?: number; bias?: number; within5?: number; direction?: number; bullseye?: number; window_dh?: number };
+export type TrackSide = { days: number; n_hours: number; by_horizon: Record<string, Score>; headline: Score | null };
+export type Track = {
+  generated_at: string;
+  ours: TrackSide;
+  wattwanneer_self_reported: (Score & { generated_at?: string }) | null;
+  wattwanneer_scored_by_us: TrackSide;
+  verdict_vs_self_reported: string | null;
+  verdict_apples_to_apples: string | null;
+};
+export type Health = { ok: boolean; generated_at?: string; anchor_day?: string; tomorrow_published?: boolean; duration_s?: number; checks: Record<string, { ok: boolean; info?: string; error?: string }> };
+
 export type Forecast = {
   meta: { generated_at: string; anchor_day: string; holdout_mae: Record<string, number>; unit: string; price_basis: string };
+  track?: Track;
+  health?: Health;
   hours: Hour[];
   windows: Record<string, Window>;
   days: Day[];

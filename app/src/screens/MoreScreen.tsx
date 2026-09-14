@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import type { Forecast } from '../types';
+import type { Forecast, Score } from '../types';
 import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
 import { fmt, labelDay, labelFull, hourOf } from '../lib';
 import { C } from '../theme';
@@ -65,6 +65,11 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
       </Card>
 
       <Card>
+        <H2>Live: WattNu tegenover WattWanneer</H2>
+        <TrackTable data={data} />
+      </Card>
+
+      <Card>
         <H2>Trefzekerheid</H2>
         <P muted>Gemiddelde absolute fout per dag vooruit, gemeten in een eerlijke backtest van 98 dagen (juni t/m september 2026) met de weersverwachting van dat moment.</P>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -91,6 +96,41 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
   );
 }
 
+function pct(v?: number) { return v == null ? '–' : `${Math.round(v * 100)}%`; }
+function ct(v?: number) { return v == null ? '–' : `${(v * 100).toFixed(1).replace('.', ',')} ct`; }
+function hrs(v?: number) { return v == null ? '–' : `${v.toFixed(1).replace('.', ',')} u`; }
+
+function TrackTable({ data }: { data: Forecast }) {
+  const t = data.track;
+  if (!t) return <P muted>Nog geen live meting.</P>;
+  const o = t.ours.headline, w = t.wattwanneer_self_reported, s = t.wattwanneer_scored_by_us.headline;
+  const rows: { l: string; f: (x?: Score | null) => string; k: keyof Score }[] = [
+    { l: 'Gem. fout (MAE)', k: 'mae', f: (x) => ct(x?.mae) },
+    { l: 'Binnen 5 cent', k: 'within5', f: (x) => pct(x?.within5) },
+    { l: 'Richting correct', k: 'direction', f: (x) => pct(x?.direction) },
+    { l: 'Bullseye 3u-venster', k: 'bullseye', f: (x) => pct(x?.bullseye) },
+    { l: 'Naast optimaal', k: 'window_dh', f: (x) => hrs(x?.window_dh) },
+  ];
+  const verdict = t.verdict_apples_to_apples ?? t.verdict_vs_self_reported;
+  const label = verdict === 'beter_of_gelijk' ? 'WattNu is beter of gelijk' : verdict === 'gelijkwaardig' ? 'Gelijkwaardig' : verdict === 'slechter' ? 'WattWanneer is beter' : `Meting vult zich: ${t.ours.n_hours}/120 uur`;
+  return (
+    <View>
+      <P muted>Laatste 7 dagen, gemeten tegen de echte EPEX-prijzen. Kolom "WW (ons)" is hun voorspelling, door ons gescoord met dezelfde meetlat.</P>
+      <View style={styles.trow}><Text style={[styles.tcell, styles.thead, { flex: 2 }]}></Text><Text style={[styles.tcell, styles.thead]}>WattNu</Text><Text style={[styles.tcell, styles.thead]}>WW (zelf)</Text><Text style={[styles.tcell, styles.thead]}>WW (ons)</Text></View>
+      {rows.map((r) => (
+        <View key={r.l} style={styles.trow}>
+          <Text style={[styles.tcell, { flex: 2 }]}>{r.l}</Text>
+          <Text style={[styles.tcell, styles.tbold]}>{r.f(o)}</Text>
+          <Text style={styles.tcell}>{r.f(w)}</Text>
+          <Text style={styles.tcell}>{r.f(s)}</Text>
+        </View>
+      ))}
+      <Text style={[styles.verdict, verdict === 'slechter' && { color: C.warn }]}>{label}</Text>
+      <Small>Bijgewerkt {labelDay(t.generated_at)} {t.generated_at.slice(11, 16)}. WattWanneer-cijfers van wattwanneer.nl{w?.generated_at ? ` (${w.generated_at.slice(0, 16).replace('T', ' ')})` : ''}.</Small>
+    </View>
+  );
+}
+
 function Rec({ title, v, when, tone }: { title: string; v: number; when: string; tone: 'good' | 'bad' }) {
   return (
     <View style={styles.rec}>
@@ -102,6 +142,11 @@ function Rec({ title, v, when, tone }: { title: string; v: number; when: string;
 }
 
 const styles = StyleSheet.create({
+  trow: { flexDirection: 'row', paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: C.line },
+  tcell: { flex: 1, fontSize: 13, color: C.ink, textAlign: 'right' },
+  thead: { color: C.muted, fontSize: 11, textTransform: 'uppercase' },
+  tbold: { fontWeight: '700', color: C.accent },
+  verdict: { marginTop: 10, fontSize: 15, fontWeight: '700', color: C.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   rec: { flexBasis: '47%', flexGrow: 1, backgroundColor: C.bg, borderRadius: 10, padding: 12 },
   recT: { fontSize: 12, color: C.muted },

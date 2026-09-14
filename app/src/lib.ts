@@ -87,6 +87,13 @@ export function todayKey(offsetDays = 0): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(dt);
 }
 
+export function stampLabel(iso: string): string {
+  // "ma 14 sep 12:33"
+  return `${labelDay(iso)} ${iso.slice(11, 16)}`;
+}
+export function hoursSince(iso: string): number {
+  return (Date.now() - d(iso).getTime()) / 3600000;
+}
 export function agoLabel(iso: string): string {
   const mins = Math.max(0, Math.round((Date.now() - d(iso).getTime()) / 60000));
   if (mins < 60) return `${mins} min geleden`;

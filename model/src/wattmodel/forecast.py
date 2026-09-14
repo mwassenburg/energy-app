@@ -60,11 +60,31 @@ def explain(row_day: pd.DataFrame, weather: pd.DataFrame) -> str:
 
 def run(retrain: bool = True) -> dict:
     OUT.mkdir(exist_ok=True)
+    t0 = pd.Timestamp.now(tz="UTC")
+    health = {"checks": {}, "ok": True}
+
+    def check(name, fn, required=True):
+        try:
+            v = fn()
+            health["checks"][name] = {"ok": True, "info": v}
+            return True
+        except Exception as e:  # noqa: BLE001
+            health["checks"][name] = {"ok": False, "error": str(e)[:300]}
+            if required:
+                health["ok"] = False
+                raise
+            return False
+
     prices = data.load_prices()
+    check("prices_epex", lambda: f"laatste uur {prices.index.max().tz_convert(TZ).isoformat()}")
     era5 = data.load_weather()
+    check("weather_archive", lambda: f"tot {era5.index.max().date().isoformat()}")
     weather = live_weather(era5)
+    check("weather_forecast", lambda: f"tot {weather.index.max().tz_convert(TZ).date().isoformat()}")
     anchor = last_full_day(prices)
     log.info("anchor day (last fully known): %s", anchor.date())
+    tomorrow = (pd.Timestamp.now(tz=TZ).normalize() + pd.Timedelta(days=1)).date()
+    health["tomorrow_published"] = bool(anchor.date() >= tomorrow)
 
     model = ForecastModel(TrainConfig())
     if os.environ.get("ENTSOE_TOKEN"):
@@ -120,6 +140,21 @@ def run(retrain: bool = True) -> dict:
         "top_expensive": [{"time": t.isoformat(), "price": round(float(v), 4)} for t, v in series.nlargest(5).items()],
         "week_mean": round(float(series.mean()), 4),
     }
+    # Live track record vs WattWanneer (never fatal) and health summary.
+    from . import track
+    try:
+        result["track"] = track.build(prices)
+        (OUT / "track.json").write_text(json.dumps(result["track"], indent=1, ensure_ascii=False))
+        health["checks"]["track"] = {"ok": True, "info": f"{result['track']['ours']['n_hours']} live uren gescoord"}
+    except Exception as e:  # noqa: BLE001
+        health["checks"]["track"] = {"ok": False, "error": str(e)[:300]}
+    health["checks"]["entsoe"] = {"ok": model.fundamentals is not None, "info": "geladen" if model.fundamentals is not None else "geen token of niet bereikbaar (optioneel)"}
+    health["generated_at"] = result["meta"]["generated_at"]
+    health["anchor_day"] = anchor.date().isoformat()
+    health["duration_s"] = round((pd.Timestamp.now(tz="UTC") - t0).total_seconds())
+    health["forecast_hours"] = len(hours)
+    result["health"] = health
+    (OUT / "health.json").write_text(json.dumps(health, indent=1, ensure_ascii=False))
     (OUT / "forecast.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
     log.info("wrote %s (%d hours, cheapest 3h: %s)", OUT / "forecast.json", len(hours), windows.get("3"))
     return result

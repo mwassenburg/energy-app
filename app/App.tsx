@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, ActivityIndicator, RefreshControl, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import type { Forecast } from './src/types';
-import { loadForecast, allIn, SUPPLIERS } from './src/lib';
+import { loadForecast, allIn, SUPPLIERS, stampLabel, hoursSince } from './src/lib';
 import { C } from './src/theme';
 import { Pills } from './src/components/ui';
 import WeekScreen from './src/screens/WeekScreen';
@@ -46,7 +46,14 @@ export default function App() {
     <SafeAreaView style={styles.root}>
       <StatusBar style="dark" />
       <View style={styles.header}>
-        <Text style={styles.brand}>⚡ WattNu</Text>
+        <View>
+          <Text style={styles.brand}>⚡ WattNu</Text>
+          {data && (
+            <Text style={[styles.stamp, hoursSince(data.meta.generated_at) > 26 && styles.stampStale]}>
+              {hoursSince(data.meta.generated_at) > 26 ? '⚠ Verouderd · ' : 'Bijgewerkt '}{stampLabel(data.meta.generated_at)}
+            </Text>
+          )}
+        </View>
         <View style={styles.switch}>
           {(['epex', 'allin'] as const).map((b) => (
             <Pressable key={b} onPress={() => setBasis(b)} style={[styles.swBtn, basis === b && styles.swOn]}>
@@ -86,6 +93,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? 28 : 0 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.line },
   brand: { fontSize: 20, fontWeight: '800', color: C.accent, letterSpacing: -0.3 },
+  stamp: { fontSize: 11, color: C.muted, marginTop: 1 },
+  stampStale: { color: C.warn, fontWeight: '700' },
   switch: { flexDirection: 'row', backgroundColor: C.bg, borderRadius: 999, padding: 3 },
   swBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999 },
   swOn: { backgroundColor: C.ink },

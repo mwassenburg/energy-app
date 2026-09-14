@@ -1,0 +1,145 @@
+"""Live track record: our stored forecasts vs the EPEX prices that came in since,
+side by side with WattWanneer.
+
+Two comparisons:
+  1. Self-reported: their public /public/accuracy.json (last 7 days) next to our
+     own 7-day metrics for horizon 1, using the same four metrics.
+  2. Apples to apples: every run we snapshot their /public/week_forecast.json.
+     A snapshot made on day D contains day-ahead prices for D+1 and model
+     forecasts for D+2..D+7, so their "D+1+k" equals our horizon k with the same
+     information set. Both are scored with metrics.score against actual prices.
+Writes out/track.json.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import logging
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+from . import metrics
+from .data import DATA_DIR
+
+log = logging.getLogger(__name__)
+OUT = Path(__file__).resolve().parents[2] / "out"
+WW_DIR = DATA_DIR / "wattwanneer"
+TZ = "Europe/Amsterdam"
+UA = {"User-Agent": "wattnu-track/1.0 (+https://wattnu.vercel.app)"}
+
+
+def _round(d: dict) -> dict:
+    return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in d.items()}
+
+
+def ours(prices: pd.Series, history_path: Path = OUT / "forecast_history.parquet", days: int = 7) -> dict:
+    out = {"days": days, "by_horizon": {}, "n_hours": 0, "headline": None}
+    if not history_path.exists():
+        return out
+    h = pd.read_parquet(history_path)
+    h["actual"] = prices.reindex(h.index).values
+    h = h.dropna(subset=["actual"])
+    h = h[h.index > prices.index.max() - pd.Timedelta(days=days)]
+    for k, g in h.groupby("horizon"):
+        s = metrics.score(g["forecast"], g["actual"])
+        if s:
+            out["by_horizon"][str(int(k))] = _round(s)
+    out["headline"] = out["by_horizon"].get("1")
+    out["n_hours"] = int(out["headline"]["n_hours"]) if out["headline"] else 0
+    return out
+
+
+def snapshot_wattwanneer(today: dt.date | None = None) -> Path | None:
+    """Store today's WattWanneer forecast so we can score it later (one file per day)."""
+    today = today or dt.date.today()
+    WW_DIR.mkdir(exist_ok=True)
+    path = WW_DIR / f"{today.isoformat()}.json"
+    try:
+        rows = requests.get("https://wattwanneer.nl/public/week_forecast.json", timeout=30, headers=UA).json()
+        slim = [{"t": r["datetime"], "p": r.get("corrected_price_eur_kwh", r.get("predicted_price_eur_kwh")),
+                 "src": r.get("source"), "gen": r.get("generated_at")} for r in rows]
+        path.write_text(json.dumps(slim, separators=(",", ":")))
+        return path
+    except Exception as e:  # noqa: BLE001
+        log.warning("wattwanneer snapshot failed: %s", e)
+        return None
+
+
+def wattwanneer_self_reported() -> dict | None:
+    try:
+        a = requests.get("https://wattwanneer.nl/public/accuracy.json", timeout=30, headers=UA).json()
+        u, w = a.get("user_accuracy", {}), a.get("window_metrics", {})
+        return {
+            "generated_at": a.get("generated_at"), "n_hours": u.get("entries"),
+            "mae": a.get("mean_absolute_error_eur_kwh"),
+            "within5": (u.get("within_5c_pct") or 0) / 100, "direction": (u.get("direction_accuracy_pct") or 0) / 100,
+            "bullseye": w.get("window_hit_rate"), "window_dh": w.get("window_start_error_hours"),
+        }
+    except Exception as e:  # noqa: BLE001
+        log.warning("wattwanneer accuracy fetch failed: %s", e)
+        return None
+
+
+def wattwanneer_scored(prices: pd.Series, days: int = 7) -> dict:
+    """Score their stored snapshots with our own metric code, per horizon."""
+    frames = []
+    for f in sorted(WW_DIR.glob("*.json")):
+        D = pd.Timestamp(f.stem)
+        for r in json.loads(f.read_text()):
+            if r["src"] != "model" or r["p"] is None:
+                continue
+            t = pd.Timestamp(r["t"]).tz_localize(TZ, ambiguous="NaT", nonexistent="shift_forward")
+            if pd.isna(t):
+                continue
+            k = (t.normalize().tz_localize(None) - D).days - 1  # D+1+k -> horizon k
+            frames.append((t.tz_convert("UTC"), int(k), float(r["p"])))
+    out = {"days": days, "by_horizon": {}, "n_hours": 0, "headline": None}
+    if not frames:
+        return out
+    df = pd.DataFrame(frames, columns=["time", "horizon", "forecast"]).drop_duplicates(["time", "horizon"], keep="last").set_index("time")
+    df["actual"] = prices.reindex(df.index).values
+    df = df.dropna(subset=["actual"])
+    df = df[df.index > prices.index.max() - pd.Timedelta(days=days)]
+    for k, g in df.groupby("horizon"):
+        if 1 <= k <= 7:
+            s = metrics.score(g["forecast"], g["actual"])
+            if s:
+                out["by_horizon"][str(int(k))] = _round(s)
+    out["headline"] = out["by_horizon"].get("1")
+    out["n_hours"] = int(out["headline"]["n_hours"]) if out["headline"] else 0
+    return out
+
+
+def verdict(o: dict | None, t: dict | None) -> str | None:
+    if not o or not t or (o.get("n_hours") or 0) < 120:
+        return None
+    wins = sum([o["mae"] <= (t.get("mae") or 9), o["within5"] >= (t.get("within5") or 0),
+                o["direction"] >= (t.get("direction") or 0), o["bullseye"] >= (t.get("bullseye") or 0)])
+    return "beter_of_gelijk" if wins >= 3 else ("gelijkwaardig" if wins == 2 else "slechter")
+
+
+def build(prices: pd.Series) -> dict:
+    snapshot_wattwanneer()
+    o = ours(prices)
+    t_self = wattwanneer_self_reported()
+    t_scored = wattwanneer_scored(prices)
+    return {
+        "generated_at": pd.Timestamp.now(tz=TZ).isoformat(),
+        "ours": o,
+        "wattwanneer_self_reported": t_self,
+        "wattwanneer_scored_by_us": t_scored,
+        "verdict_vs_self_reported": verdict(o.get("headline"), t_self),
+        "verdict_apples_to_apples": verdict(o.get("headline"), t_scored.get("headline")),
+        "note": "Verdict needs >= 5 days of live history (120 hours). Horizon 1 = forecast made the day before day-ahead publication.",
+    }
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    from . import data
+    rec = build(data.load_prices())
+    OUT.mkdir(exist_ok=True)
+    (OUT / "track.json").write_text(json.dumps(rec, indent=1, ensure_ascii=False))
+    print(json.dumps(rec, indent=1, ensure_ascii=False))

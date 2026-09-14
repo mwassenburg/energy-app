@@ -76,6 +76,22 @@ def fetch_prices(start: dt.date, end: dt.date) -> pd.Series:
     return s.resample("1h").mean().dropna()
 
 
+def fetch_prices_energyzero(start: dt.date, end: dt.date) -> pd.Series:
+    """Hourly day-ahead NL prices from EnergyZero (bare market price, excl. VAT).
+    Publishes tomorrow's prices within minutes of the EPEX auction, well before
+    energy-charts/ENTSO-E, so it is used to top up the most recent days only."""
+    a = pd.Timestamp(start, tz="Europe/Amsterdam").tz_convert("UTC")
+    b = pd.Timestamp(end, tz="Europe/Amsterdam").tz_convert("UTC")
+    js = _get("https://api.energyzero.nl/v1/energyprices", {
+        "fromDate": a.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "tillDate": b.strftime("%Y-%m-%dT%H:%M:%S.999Z"),
+        "interval": 4, "usageType": 1, "inclBtw": "false"})
+    rows = js.get("Prices", [])
+    if not rows:
+        return pd.Series(dtype="float64", name="price")
+    s = pd.Series([r["price"] for r in rows], index=pd.to_datetime([r["readingDate"] for r in rows], utc=True), name="price", dtype="float64")
+    return s[~s.index.duplicated(keep="last")].sort_index()
+
+
 def load_prices(start: dt.date = dt.date(2015, 1, 1), refresh_days: int = 10) -> pd.Series:
     path = DATA_DIR / "prices_nl.parquet"
     today = dt.date.today()
@@ -102,6 +118,15 @@ def load_prices(start: dt.date = dt.date(2015, 1, 1), refresh_days: int = 10) ->
             y += 1
         s = pd.concat(parts)
     s = s[~s.index.duplicated(keep="last")].sort_index()
+    # Top up with EnergyZero when it already has hours beyond energy-charts (tomorrow after ~13:00).
+    try:
+        ez = fetch_prices_energyzero(today - dt.timedelta(days=1), today + dt.timedelta(days=2))
+        extra = ez[ez.index > s.index.max()]
+        if len(extra):
+            log.info("EnergyZero adds %d hours through %s", len(extra), extra.index.max())
+            s = pd.concat([s, extra])
+    except Exception as e:  # noqa: BLE001
+        log.warning("EnergyZero top-up failed: %s", e)
     s.to_frame().to_parquet(path)
     return s
 
