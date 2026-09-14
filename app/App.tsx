@@ -11,6 +11,7 @@ import PlanScreen from './src/screens/PlanScreen';
 import MoreScreen from './src/screens/MoreScreen';
 import Onboarding from './src/screens/Onboarding';
 import { ensureRoutinePlan } from './src/plans';
+import { syncPush } from './src/push';
 
 type Tab = 'week' | 'today' | 'tomorrow' | 'plan' | 'more';
 const ALL_TABS: { v: Tab; l: string; icon: string }[] = [
@@ -31,7 +32,10 @@ export default function App() {
 
 function Shell() {
   const { s, transform, unitLabel, ledger, setLedger } = useSettings();
-  const [tab, setTab] = useState<Tab>('week');
+  const [tab, setTab] = useState<Tab>(() => {
+    // Deep link vanuit een pushmelding: /?tab=plan
+    try { const t = new URLSearchParams(window.location.search).get('tab') as Tab | null; return t && ['week', 'today', 'tomorrow', 'plan', 'more'].includes(t) ? t : 'week'; } catch { return 'week'; }
+  });
   const [data, setData] = useState<Forecast | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -54,6 +58,13 @@ function Shell() {
       .then((r) => { if (r.entry && r.ledger !== ledger) setLedger(r.ledger); })
       .catch(() => {}); // planner offline: volgende keer opnieuw
   }, [data, s.routine, s.profile, s.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Meldingen aan: server op de hoogte houden van routine en profiel (bepaalt de inhoud van het dagelijkse bericht)
+  useEffect(() => {
+    if (!s.onboarded || !s.push) return;
+    const t = setTimeout(() => { syncPush(s).catch(() => {}); }, 1500);
+    return () => clearTimeout(t);
+  }, [s.push, s.hasEV, s.routine, s.profile, s.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tabs = ALL_TABS.filter((t) => t.v !== 'plan' || s.hasEV);
   const activeTab: Tab = tabs.some((t) => t.v === tab) ? tab : 'week';

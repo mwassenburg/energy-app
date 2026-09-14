@@ -5,16 +5,19 @@
   "dependencies": {
     "@expo/metro-runtime": "~57.0.15",
     "@react-native-community/slider": "5.2.0",
+    "@vercel/blob": "^2.8.0",
     "expo": "~57.0.22",
     "expo-status-bar": "~57.0.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
     "react-native-svg": "15.15.4",
-    "react-native-web": "^0.21.2"
+    "react-native-web": "^0.21.2",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
+    "@types/web-push": "^3.6.4",
     "@vercel/node": "^13.0.1",
     "typescript": "~6.0.3"
   },

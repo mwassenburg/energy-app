@@ -10,6 +10,11 @@ on:
     - cron: "45 12 * * *"
     - cron: "0 18 * * *"
   workflow_dispatch:
+    inputs:
+      send_push:
+        description: "Ook pushmeldingen versturen (normaal alleen in de 14:45-run)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -52,3 +57,21 @@ jobs:
           git add model/data/*.parquet model/data/track_log.csv model/data/wattwanneer model/out/forecast.json model/out/track.json model/out/health.json model/out/records.json model/out/forecast_history.parquet app/assets/forecast.json app/assets/records.json
           git diff --cached --quiet || git commit -m "Forecast $(date -u +"%F %H:%M") UTC"
           git push
+
+      # Pushmeldingen: één per abonnee per dag, na de EPEX-publicatie. Wacht tot Vercel de nieuwe
+      # forecast live heeft (409 = nog niet vers), dan api/push/send met PUSH_SECRET (GitHub secret).
+      - name: Pushmeldingen (na EPEX-publicatie)
+        if: github.event.schedule == '45 12 * * *' || inputs.send_push == true
+        env:
+          PUSH_SECRET: ${{ secrets.PUSH_SECRET }}
+        run: |
+          if [ -z "$PUSH_SECRET" ]; then echo "PUSH_SECRET ontbreekt; meldingen overgeslagen"; exit 0; fi
+          sleep 240
+          for i in 1 2 3 4; do
+            code=$(curl -s -o /tmp/push.json -w '%{http_code}' -X POST -H "Authorization: Bearer $PUSH_SECRET" https://wattnu.vercel.app/api/push/send)
+            echo "poging $i: HTTP $code $(cat /tmp/push.json)"
+            [ "$code" = "200" ] && exit 0
+            [ "$code" = "409" ] && sleep 120 && continue
+            exit 1
+          done
+          echo "::warning::Pushmeldingen niet verstuurd: forecast was nog niet live"

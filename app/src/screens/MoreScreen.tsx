@@ -5,6 +5,7 @@ import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
 import { fmt, labelDay, labelFull, hourOf, SUPPLIERS, SUPPLIER_OPTIONS, SUPPLIERS_UPDATED } from '../lib';
 import { useSettings, QUARTER_SUPPLIERS, DEFAULT_ROUTINE, type Level } from '../settings';
 import { CarFields, SolarFields } from '../components/CarFields';
+import { pushSupported, isIosNotInstalled, enablePush, disablePush } from '../push';
 import { C } from '../theme';
 
 const records = require('../../assets/records.json');
@@ -116,6 +117,7 @@ function SettingsPanel() {
       <Pills label="Elektrische auto" options={[{ v: 'yes', l: 'Ja' }, { v: 'no', l: 'Nee' }]} value={s.hasEV ? 'yes' : 'no'} onChange={(v) => set({ hasEV: v === 'yes' })} />
       <Pills label="Leverancier" options={[{ v: 'generic', l: 'Anders' }, ...SUPPLIER_OPTIONS]} value={p.supplier} onChange={(v) => setProfile({ supplier: v, quarterPlanning: QUARTER_SUPPLIERS.has(v) })} />
       <Small>Opslag {((SUPPLIERS[p.supplier]?.markup ?? 0) * 100).toFixed(2).replace('.', ',')} ct/kWh ex btw{SUPPLIERS[p.supplier]?.fixed ? `, vast € ${SUPPLIERS[p.supplier].fixed!.toFixed(2).replace('.', ',')} per maand` : ''} (bron overstappen.nl, bijgewerkt {SUPPLIERS_UPDATED}; check je contract).</Small>
+      <PushToggle />
       <Pills label="Prijsweergave" options={[{ v: 'allin', l: 'Jouw prijs' }, { v: 'kaal', l: 'Beursprijs (geavanceerd)' }]} value={s.priceBasis} onChange={(v) => set({ priceBasis: v as 'allin' | 'kaal' })} />
       {s.hasEV && (
         <View>
@@ -146,6 +148,29 @@ function SettingsPanel() {
       )}
       <Pressable onPress={() => set({ onboarded: false })} style={{ marginTop: 12 }}><Text style={styles.link}>Onboarding opnieuw doorlopen ›</Text></Pressable>
       <Small>Instellingen worden alleen op dit apparaat bewaard.</Small>
+    </View>
+  );
+}
+
+function PushToggle() {
+  const { s, set } = useSettings();
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const supported = pushSupported();
+  const toggle = async (v: string) => {
+    setBusy(true); setMsg(null);
+    try {
+      if (v === 'yes') { await enablePush(s); set({ push: true }); setMsg('Aan. Elke dag rond 15:00, na de publicatie van de prijzen van morgen, krijg je één melding.'); }
+      else { await disablePush(); set({ push: false }); }
+    } catch (e: any) { setMsg(e?.message ?? 'Mislukt.'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <View>
+      <Pills label="Meldingen" options={[{ v: 'yes', l: busy ? 'Even…' : 'Aan' }, { v: 'no', l: 'Uit' }]} value={s.push ? 'yes' : 'no'} onChange={toggle} />
+      {!supported && <Small>Meldingen werken in deze browser niet. {isIosNotInstalled() ? 'Op iPhone: zet WattNu eerst op je beginscherm (Delen › Zet op beginscherm) en open hem van daaruit.' : 'Gebruik Chrome of Edge, of installeer de app op je beginscherm.'}</Small>}
+      {supported && !msg && <Small>{s.hasEV && s.routine.enabled ? 'Eén melding per dag met je laadplan voor de routine en de tijd voor je autotimer.' : 'Eén melding per dag met het goedkoopste en duurste venster van morgen, in jouw prijs.'}</Small>}
+      {msg && <Small>{msg}</Small>}
     </View>
   );
 }
