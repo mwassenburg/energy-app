@@ -2,17 +2,18 @@ name: Daily forecast
 
 on:
   schedule:
-    # Times in UTC (one hour later in winter, NL time):
-    #  05:00 UTC = 07:00 CEST  morning weather update (ECMWF/ICON 00z runs) for days 2-7
-    #  12:45 UTC = 14:45 CEST  after the EPEX day-ahead publication (~12:45 CET), the key run
-    #  18:00 UTC = 20:00 CEST  evening weather update (12z runs)
-    - cron: "0 5 * * *"
-    - cron: "45 12 * * *"
-    - cron: "0 18 * * *"
+    # Times in UTC (one hour later in winter, NL time). Odd minutes on purpose:
+    # GitHub delays cron runs on round times (:00, :45) by hours under load.
+    # 05:07 UTC = 07:07 CEST morning weather update (ECMWF/ICON 00z runs) for days 2-7
+    # 12:53 UTC = 14:53 CEST after the EPEX day-ahead publication (~12:45 CET), the key run
+    # 18:11 UTC = 20:11 CEST evening weather update (12z runs)
+    - cron: "7 5 * * *"
+    - cron: "53 12 * * *"
+    - cron: "11 18 * * *"
   workflow_dispatch:
     inputs:
       send_push:
-        description: "Ook pushmeldingen versturen (normaal alleen in de 14:45-run)"
+        description: "Ook pushmeldingen versturen (normaal alleen in de 14:53-run)"
         type: boolean
         default: false
 
@@ -61,7 +62,7 @@ jobs:
       # Pushmeldingen: één per abonnee per dag, na de EPEX-publicatie. Wacht tot Vercel de nieuwe
       # forecast live heeft (409 = nog niet vers), dan api/push/send met PUSH_SECRET (GitHub secret).
       - name: Pushmeldingen (na EPEX-publicatie)
-        if: github.event.schedule == '45 12 * * *' || inputs.send_push == true
+        if: github.event.schedule == '53 12 * * *' || inputs.send_push == true
         env:
           PUSH_SECRET: ${{ secrets.PUSH_SECRET }}
         run: |

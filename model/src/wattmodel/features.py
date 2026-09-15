@@ -143,7 +143,7 @@ def anchor_context_features(weather: pd.DataFrame, index: pd.DatetimeIndex, k: i
         out[f"delta_{c}"] = dmean[c].reindex(tgt_day).values - out[f"anchor_{c}"].values
     if fuels is not None:
         # Gas/CO2 level (daily features, naive day index): sets the price level. We forecast on
-        # anchor-1 at 14:45, so the last close surely known is anchor-2: no lookahead.
+        # anchor-1 at 14:53, so the last close surely known is anchor-2: no lookahead.
         fuel_day = anchor_day - pd.Timedelta(days=2)
         for c in fuels.columns:
             out[f"fuel_{c}"] = fuels[c].reindex(fuel_day).values
