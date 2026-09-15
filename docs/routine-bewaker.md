@@ -1,13 +1,13 @@
 # Routine: WattNu dagelijkse gezondheidscheck
 
-Cloud-routine (Claude, draait ook als je computer uit staat). Aangemaakt 14 september 2026, elke dag 21:30 NL-tijd (19:30 UTC).
+Cloud-routine in Claude Code (routine-id trig_01YJTETa9Vt7LRRspSQeBFWQ, repo energy-app gekoppeld, draait ook als je computer uit staat). Aangemaakt 14 september 2026 als Cowork-taak, 15 september omgezet; elke dag 21:30 NL-tijd (19:30 UTC).
 Mailt naar mattijs@wassenburg.com: "WattNu OK · datum" of "WattNu ALERT · datum · wat faalt".
 
 ## Prompt
 
 Je bent de dagelijkse bewaker van WattNu, de stroomprijs-app van Mattijs (https://wattnu.vercel.app, repo github.com/mwassenburg/energy-app, GitHub Action "Daily forecast" draait 07:07, 14:53 en 20:11 NL-tijd). Voer deze check uit en mail het resultaat naar mattijs@wassenburg.com via de Gmail-tool. Vraag niets aan de gebruiker; er is niemand aanwezig.
 
-Stap 1, ophalen (bij een mislukte fetch één keer opnieuw proberen):
+Stap 1, ophalen met Bash en curl (bij een mislukte fetch één keer opnieuw proberen):
 - https://wattnu.vercel.app/forecast.json?t=<unix-timestamp> (bevat meta.generated_at, meta.anchor_day, health, track, hours). Haal hem altijd vers op met een nieuwe ?t= en de request-headers `Cache-Control: no-cache` en `Pragma: no-cache`, bijvoorbeeld `curl -sS -D headers.txt -H "Cache-Control: no-cache" -H "Pragma: no-cache" "https://wattnu.vercel.app/forecast.json?t=$(date +%s)"`. Gebruik nooit een eerder opgehaalde versie. Lees de response-headers `age`, `x-vercel-cache`, `last-modified` en `x-vercel-id` uit; die komen in elk rapport, naast generated_at en anchor_day.
 - https://wattnu.vercel.app/ (moet HTML met "WattNu" teruggeven)
 - https://wattwanneer.nl/public/accuracy.json (referentie van de concurrent, optioneel)
@@ -24,7 +24,7 @@ Stap 2b, tweede meting en cachekopieën:
 - Faalt controle 2 (vers) of controle 3 (morgen aanwezig), wacht dan 30 seconden en haal forecast.json opnieuw op met een nieuwe ?t= en dezelfde no-cache-headers. Beoordeel controles 2 en 3 alleen op die tweede meting en noteer opnieuw age, x-vercel-cache, last-modified en x-vercel-id.
 - Is `age` bij de tweede meting groter dan 600 seconden, dan is het een cachekopie: rapporteer "onzeker: cachekopie gezien (age N s, last-modified ...)" en stuur geen ALERT.
 - Stuur alleen een ALERT als ook de tweede meting faalt én age kleiner is dan 600.
-- Controleer vóór de conclusie "pipeline of deploy mislukt" de laatste commit op main van mwassenburg/energy-app (https://api.github.com/repos/mwassenburg/energy-app/commits/main, bericht "Forecast <datum> <tijd> UTC"). Is die commit jonger dan de geziene generated_at, dan is de verdachte de deploy of de cache, niet de GitHub Action. Benoem in de mail welke van de drie het is: geen run (geen verse Forecast-commit en geen run in Actions), geen commit (run gedraaid maar niets gecommit) of geen deploy (commit staat er, site serveert oudere data).
+- Controleer vóór de conclusie "pipeline of deploy mislukt" de laatste commit op main van mwassenburg/energy-app (de repo staat als kopie in je werkmap: `git fetch origin main` en dan `git log -1 --format="%cI %s" origin/main`, bericht "Forecast <datum> <tijd> UTC"). Is die commit jonger dan de geziene generated_at, dan is de verdachte de deploy of de cache, niet de GitHub Action. Benoem in de mail welke van de drie het is: geen run (geen verse Forecast-commit en geen run in Actions), geen commit (run gedraaid maar niets gecommit) of geen deploy (commit staat er, site serveert oudere data). Lukt het ophalen van de commit niet, schrijf dan "laatste commit niet te controleren" met de foutmelding en noem run, commit en deploy alle drie als mogelijke oorzaak, zonder er een te kiezen.
 
 Stap 3, mail via Gmail send_message aan mattijs@wassenburg.com:
 - In elk rapport (OK, onzeker of ALERT): generated_at, anchor_day en de response-headers age, x-vercel-cache, last-modified en x-vercel-id (bij een tweede meting die van de tweede meting).
