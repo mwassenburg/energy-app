@@ -1,15 +1,63 @@
 {
- "generated_at": "2026-09-15T12:04:52.600872+02:00",
+ "generated_at": "2026-09-15T19:24:48.908686+02:00",
  "ours": {
   "days": 7,
   "by_horizon": {
    "1": {
+    "n_hours": 48,
+    "mae": 0.0261,
+    "bias": 0.0202,
+    "rmse": 0.0414,
+    "within5": 0.875,
+    "direction": 0.8936,
+    "bullseye": 1.0,
+    "window_dh": 0.0,
+    "n_days": 2
+   },
+   "2": {
     "n_hours": 24,
-    "mae": 0.0379,
-    "bias": 0.0374,
-    "rmse": 0.0561,
-    "within5": 0.75,
+    "mae": 0.0577,
+    "bias": -0.0572,
+    "rmse": 0.0669,
+    "within5": 0.375,
     "direction": 0.8261,
+    "bullseye": 1.0,
+    "window_dh": 0.0,
+    "n_days": 1
+   }
+  },
+  "n_hours": 48,
+  "headline": {
+   "n_hours": 48,
+   "mae": 0.0261,
+   "bias": 0.0202,
+   "rmse": 0.0414,
+   "within5": 0.875,
+   "direction": 0.8936,
+   "bullseye": 1.0,
+   "window_dh": 0.0,
+   "n_days": 2
+  }
+ },
+ "wattwanneer_self_reported": {
+  "generated_at": "2026-09-15T13:19:58.293696+02:00",
+  "n_hours": 144,
+  "mae": 0.03,
+  "within5": 0.833,
+  "direction": 0.888,
+  "bullseye": 0.5714285714285714,
+  "window_dh": 0.42857142857142855
+ },
+ "wattwanneer_scored_by_us": {
+  "days": 7,
+  "by_horizon": {
+   "1": {
+    "n_hours": 24,
+    "mae": 0.0327,
+    "bias": 0.0325,
+    "rmse": 0.0387,
+    "within5": 0.75,
+    "direction": 0.8696,
     "bullseye": 1.0,
     "window_dh": 0.0,
     "n_days": 1
@@ -18,30 +66,15 @@
   "n_hours": 24,
   "headline": {
    "n_hours": 24,
-   "mae": 0.0379,
-   "bias": 0.0374,
-   "rmse": 0.0561,
+   "mae": 0.0327,
+   "bias": 0.0325,
+   "rmse": 0.0387,
    "within5": 0.75,
-   "direction": 0.8261,
+   "direction": 0.8696,
    "bullseye": 1.0,
    "window_dh": 0.0,
    "n_days": 1
   }
- },
- "wattwanneer_self_reported": {
-  "generated_at": "2026-09-14T13:19:58.567240+02:00",
-  "n_hours": 144,
-  "mae": 0.0262,
-  "within5": 0.8959999999999999,
-  "direction": 0.888,
-  "bullseye": 0.5714285714285714,
-  "window_dh": 0.42857142857142855
- },
- "wattwanneer_scored_by_us": {
-  "days": 7,
-  "by_horizon": {},
-  "n_hours": 0,
-  "headline": null
  },
  "verdict_vs_self_reported": null,
  "verdict_apples_to_apples": null,
