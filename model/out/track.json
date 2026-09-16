@@ -1,79 +1,101 @@
 {
- "generated_at": "2026-09-16T11:58:19.866762+02:00",
+ "generated_at": "2026-09-16T17:48:53.521270+02:00",
  "ours": {
   "days": 7,
   "by_horizon": {
    "1": {
-    "n_hours": 48,
-    "mae": 0.0261,
-    "bias": 0.0202,
-    "rmse": 0.0414,
+    "n_hours": 72,
+    "mae": 0.0244,
+    "bias": 0.0166,
+    "rmse": 0.0383,
     "within5": 0.875,
-    "direction": 0.8936,
-    "bullseye": 1.0,
-    "window_dh": 0.0,
+    "direction": 0.9014,
+    "bullseye": 0.6667,
+    "window_dh": 0.3333,
+    "n_days": 3
+   },
+   "2": {
+    "n_hours": 48,
+    "mae": 0.0425,
+    "bias": -0.015,
+    "rmse": 0.0532,
+    "within5": 0.6042,
+    "direction": 0.8511,
+    "bullseye": 0.5,
+    "window_dh": 0.5,
+    "n_days": 2
+   },
+   "3": {
+    "n_hours": 24,
+    "mae": 0.085,
+    "bias": -0.0755,
+    "rmse": 0.094,
+    "within5": 0.25,
+    "direction": 0.6522,
+    "bullseye": 0.0,
+    "window_dh": 3.0,
+    "n_days": 1
+   }
+  },
+  "n_hours": 72,
+  "headline": {
+   "n_hours": 72,
+   "mae": 0.0244,
+   "bias": 0.0166,
+   "rmse": 0.0383,
+   "within5": 0.875,
+   "direction": 0.9014,
+   "bullseye": 0.6667,
+   "window_dh": 0.3333,
+   "n_days": 3
+  }
+ },
+ "wattwanneer_self_reported": {
+  "generated_at": "2026-09-16T13:19:44.152376+02:00",
+  "n_hours": 144,
+  "mae": 0.0299,
+  "within5": 0.833,
+  "direction": 0.888,
+  "bullseye": 0.42857142857142855,
+  "window_dh": 0.5714285714285714
+ },
+ "wattwanneer_scored_by_us": {
+  "days": 7,
+  "by_horizon": {
+   "1": {
+    "n_hours": 48,
+    "mae": 0.0327,
+    "bias": 0.0325,
+    "rmse": 0.0416,
+    "within5": 0.75,
+    "direction": 0.8723,
+    "bullseye": 0.5,
+    "window_dh": 0.5,
     "n_days": 2
    },
    "2": {
     "n_hours": 24,
-    "mae": 0.0577,
-    "bias": -0.0572,
-    "rmse": 0.0669,
-    "within5": 0.375,
+    "mae": 0.0483,
+    "bias": 0.0483,
+    "rmse": 0.0595,
+    "within5": 0.625,
     "direction": 0.8261,
-    "bullseye": 1.0,
-    "window_dh": 0.0,
+    "bullseye": 0.0,
+    "window_dh": 2.0,
     "n_days": 1
    }
   },
   "n_hours": 48,
   "headline": {
    "n_hours": 48,
-   "mae": 0.0261,
-   "bias": 0.0202,
-   "rmse": 0.0414,
-   "within5": 0.875,
-   "direction": 0.8936,
-   "bullseye": 1.0,
-   "window_dh": 0.0,
-   "n_days": 2
-  }
- },
- "wattwanneer_self_reported": {
-  "generated_at": "2026-09-15T13:19:58.293696+02:00",
-  "n_hours": 144,
-  "mae": 0.03,
-  "within5": 0.833,
-  "direction": 0.888,
-  "bullseye": 0.5714285714285714,
-  "window_dh": 0.42857142857142855
- },
- "wattwanneer_scored_by_us": {
-  "days": 7,
-  "by_horizon": {
-   "1": {
-    "n_hours": 24,
-    "mae": 0.0327,
-    "bias": 0.0325,
-    "rmse": 0.0387,
-    "within5": 0.75,
-    "direction": 0.8696,
-    "bullseye": 1.0,
-    "window_dh": 0.0,
-    "n_days": 1
-   }
-  },
-  "n_hours": 24,
-  "headline": {
-   "n_hours": 24,
    "mae": 0.0327,
    "bias": 0.0325,
-   "rmse": 0.0387,
+   "rmse": 0.0416,
    "within5": 0.75,
-   "direction": 0.8696,
-   "bullseye": 1.0,
-   "window_dh": 0.0,
-   "n_days": 1
+   "direction": 0.8723,
+   "bullseye": 0.5,
+   "window_dh": 0.5,
+   "n_days": 2
   }
  },
  "verdict_vs_self_reported": null,
