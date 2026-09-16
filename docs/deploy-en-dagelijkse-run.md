@@ -10,3 +10,9 @@ Web push via de service worker (`app/public/sw.js`), abonnees als privé-JSON in
 Bericht: met routine en EV het laadplan voor de eerstvolgende routine-deadline plus "zet je autotimer op HH:MM"; zonder routine het goedkoopste en duurste 3-uursvenster van morgen in de prijs van de gekozen leverancier. Eén melding per abonnee per dag (`lastSent`).
 
 Eenmalige inrichting: Vercel → Storage → Create Blob store (koppelt `BLOB_READ_WRITE_TOKEN` automatisch); Vercel env vars `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_SECRET` (sleutels staan lokaal in `~/Documents/GitHub/energy-app/.env.push`, niet in git); GitHub secret `PUSH_SECRET` met dezelfde waarde. iOS: alleen als de PWA op het beginscherm staat (iOS 16.4+).
+
+## Vangnet voor late runs (sinds 16 sep)
+
+GitHub voert cron-runs onder load uren te laat uit; op 15 sep liep de 05:00 UTC-run om 09:57 en de 12:45 UTC-run om 17:17, en op 16 sep was de 05:07 UTC-run om 06:50 nog niet gestart. De tijden in `daily.yml` staan daarom op oneven minuten, en `app/api/cron/refresh.ts` is het vangnet: een Vercel-cron (`crons` in `app/vercel.json`, elke dag 14:00 UTC, op het Hobby-plan maximaal een keer per dag en met tot 59 minuten speling) haalt de live `forecast.json` op en start `Daily forecast` via de GitHub API zodra `meta.generated_at` ouder is dan 6 uur of `meta.anchor_day` niet de dag van morgen is. Pushmeldingen blijven daarbij uit; die horen bij de eigen 12:53-run.
+
+Env vars in Vercel: `CRON_SECRET` (Vercel stuurt die automatisch mee als `Authorization: Bearer`; zonder deze variabele is de route onbeschermd) en `GH_WORKFLOW_TOKEN`, een fine-grained token op mwassenburg/energy-app met alleen `Actions: read and write`. Handmatig testen: `curl -s -H "Authorization: Bearer $CRON_SECRET" https://wattnu.vercel.app/api/cron/refresh`.

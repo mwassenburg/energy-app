@@ -43,6 +43,12 @@
       ]
     }
   ],
+  "crons": [
+    {
+      "path": "/api/cron/refresh",
+      "schedule": "0 14 * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!api/).*)",
