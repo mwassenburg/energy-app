@@ -1,48 +1,129 @@
 {
- "generated_at": "2026-09-18T11:46:48.099086+02:00",
+ "generated_at": "2026-09-18T16:21:39.298554+02:00",
  "ours": {
   "days": 7,
   "by_horizon": {
    "1": {
+    "n_hours": 120,
+    "mae": 0.0325,
+    "bias": 0.026,
+    "rmse": 0.0443,
+    "within5": 0.75,
+    "direction": 0.8151,
+    "bullseye": 0.4,
+    "window_dh": 0.6,
+    "n_days": 5
+   },
+   "2": {
     "n_hours": 96,
-    "mae": 0.0262,
-    "bias": 0.0181,
-    "rmse": 0.0388,
-    "within5": 0.8438,
+    "mae": 0.054,
+    "bias": 0.0247,
+    "rmse": 0.0656,
+    "within5": 0.5208,
     "direction": 0.8316,
+    "bullseye": 0.5,
+    "window_dh": 0.5,
+    "n_days": 4
+   },
+   "3": {
+    "n_hours": 72,
+    "mae": 0.0595,
+    "bias": -0.0463,
+    "rmse": 0.0716,
+    "within5": 0.4306,
+    "direction": 0.662,
+    "bullseye": 0.3333,
+    "window_dh": 1.3333,
+    "n_days": 3
+   },
+   "4": {
+    "n_hours": 48,
+    "mae": 0.0416,
+    "bias": -0.0134,
+    "rmse": 0.0485,
+    "within5": 0.6042,
+    "direction": 0.7872,
+    "bullseye": 0.0,
+    "window_dh": 1.0,
+    "n_days": 2
+   },
+   "5": {
+    "n_hours": 24,
+    "mae": 0.0227,
+    "bias": -0.0067,
+    "rmse": 0.0279,
+    "within5": 0.9167,
+    "direction": 0.7391,
+    "bullseye": 1.0,
+    "window_dh": 0.0,
+    "n_days": 1
+   }
+  },
+  "n_hours": 120,
+  "headline": {
+   "n_hours": 120,
+   "mae": 0.0325,
+   "bias": 0.026,
+   "rmse": 0.0443,
+   "within5": 0.75,
+   "direction": 0.8151,
+   "bullseye": 0.4,
+   "window_dh": 0.6,
+   "n_days": 5
+  }
+ },
+ "wattwanneer_self_reported": {
+  "generated_at": "2026-09-18T13:20:28.982443+02:00",
+  "n_hours": 168,
+  "mae": 0.0329,
+  "within5": 0.768,
+  "direction": 0.898,
+  "bullseye": 0.5,
+  "window_dh": 0.5
+ },
+ "wattwanneer_scored_by_us": {
+  "days": 7,
+  "by_horizon": {
+   "1": {
+    "n_hours": 96,
+    "mae": 0.0501,
+    "bias": 0.0492,
+    "rmse": 0.0639,
+    "within5": 0.5729,
+    "direction": 0.8421,
     "bullseye": 0.5,
     "window_dh": 0.5,
     "n_days": 4
    },
    "2": {
     "n_hours": 72,
-    "mae": 0.0468,
-    "bias": 0.0076,
-    "rmse": 0.0603,
-    "within5": 0.625,
+    "mae": 0.0636,
+    "bias": 0.0636,
+    "rmse": 0.0769,
+    "within5": 0.4861,
     "direction": 0.8592,
     "bullseye": 0.3333,
-    "window_dh": 0.6667,
+    "window_dh": 1.0,
     "n_days": 3
    },
    "3": {
     "n_hours": 48,
-    "mae": 0.0729,
-    "bias": -0.065,
-    "rmse": 0.0829,
-    "within5": 0.2917,
-    "direction": 0.6383,
-    "bullseye": 0.0,
-    "window_dh": 2.0,
+    "mae": 0.08,
+    "bias": 0.08,
+    "rmse": 0.0872,
+    "within5": 0.2292,
+    "direction": 0.8511,
+    "bullseye": 0.5,
+    "window_dh": 0.5,
     "n_days": 2
    },
    "4": {
     "n_hours": 24,
-    "mae": 0.0571,
-    "bias": -0.0279,
-    "rmse": 0.0615,
-    "within5": 0.3333,
-    "direction": 0.8696,
+    "mae": 0.1206,
+    "bias": 0.1206,
+    "rmse": 0.1236,
+    "within5": 0.0,
+    "direction": 0.7391,
     "bullseye": 0.0,
     "window_dh": 1.0,
     "n_days": 1
@@ -51,76 +132,17 @@
   "n_hours": 96,
   "headline": {
    "n_hours": 96,
-   "mae": 0.0262,
-   "bias": 0.0181,
-   "rmse": 0.0388,
-   "within5": 0.8438,
-   "direction": 0.8316,
+   "mae": 0.0501,
+   "bias": 0.0492,
+   "rmse": 0.0639,
+   "within5": 0.5729,
+   "direction": 0.8421,
    "bullseye": 0.5,
    "window_dh": 0.5,
    "n_days": 4
   }
  },
- "wattwanneer_self_reported": {
-  "generated_at": "2026-09-17T13:19:46.722273+02:00",
-  "n_hours": 168,
-  "mae": 0.0334,
-  "within5": 0.78,
-  "direction": 0.8859999999999999,
-  "bullseye": 0.625,
-  "window_dh": 0.375
- },
- "wattwanneer_scored_by_us": {
-  "days": 7,
-  "by_horizon": {
-   "1": {
-    "n_hours": 72,
-    "mae": 0.0428,
-    "bias": 0.0427,
-    "rmse": 0.0565,
-    "within5": 0.6944,
-    "direction": 0.8592,
-    "bullseye": 0.3333,
-    "window_dh": 0.6667,
-    "n_days": 3
-   },
-   "2": {
-    "n_hours": 48,
-    "mae": 0.0616,
-    "bias": 0.0616,
-    "rmse": 0.0762,
-    "within5": 0.5208,
-    "direction": 0.8511,
-    "bullseye": 0.0,
-    "window_dh": 1.5,
-    "n_days": 2
-   },
-   "3": {
-    "n_hours": 24,
-    "mae": 0.0778,
-    "bias": 0.0778,
-    "rmse": 0.0878,
-    "within5": 0.375,
-    "direction": 0.913,
-    "bullseye": 0.0,
-    "window_dh": 1.0,
-    "n_days": 1
-   }
-  },
-  "n_hours": 72,
-  "headline": {
-   "n_hours": 72,
-   "mae": 0.0428,
-   "bias": 0.0427,
-   "rmse": 0.0565,
-   "within5": 0.6944,
-   "direction": 0.8592,
-   "bullseye": 0.3333,
-   "window_dh": 0.6667,
-   "n_days": 3
-  }
- },
- "verdict_vs_self_reported": null,
- "verdict_apples_to_apples": null,
+ "verdict_vs_self_reported": "slechter",
+ "verdict_apples_to_apples": "gelijkwaardig",
  "note": "Verdict needs >= 5 days of live history (120 hours). Horizon 1 = forecast made the day before day-ahead publication."
 }
