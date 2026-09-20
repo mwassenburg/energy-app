@@ -1,0 +1,61 @@
+name: Sitecheck
+
+# De bewaker draait in een sandbox die wattnu.vercel.app niet mag bereiken (egress proxy, 403),
+# dus kijkt hij nooit naar wat bezoekers echt zien. Deze workflow doet dat wel en zet het
+# resultaat als sitecheck.json op de tak "sitecheck", die de bewaker via de GitHub API leest.
+# De bewaker start hem zelf met workflow_dispatch; de cron is alleen een reservemoment.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 19:19 UTC = 21:19 NL, vlak voor de bewaker. GitHub kan dit uren vertragen, daarom start
+    # de bewaker de run liever zelf.
+    - cron: "19 19 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sitecheck
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+
+      - name: Live site ophalen en beoordelen
+        id: probe
+        run: |
+          url="https://wattnu.vercel.app/forecast.json?t=$(date +%s)"
+          code=$(curl -sS -D headers.txt -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' -o live.json -w '%{http_code}' "$url" || echo 000)
+          home=$(curl -sS -o home.html -w '%{http_code}' https://wattnu.vercel.app/ || echo 000)
+          commit=$(git log -1 --format='%cI %s' --grep '^Forecast' HEAD || true)
+          python3 .github/scripts/sitecheck.py "$code" "$home" "$commit"
+
+      - name: Resultaat op de tak sitecheck zetten
+        if: always()
+        run: |
+          [ -f sitecheck.json ] || exit 0
+          cp sitecheck.json /tmp/sitecheck.json
+          git config user.name "wattnu-bot"
+          git config user.email "actions@github.com"
+          git checkout --orphan sitecheck-new
+          git rm -rf --cached . -q
+          git clean -fdq
+          cp /tmp/sitecheck.json sitecheck.json
+          git add sitecheck.json
+          git commit -q -m "Sitecheck $(date -u +'%F %H:%M') UTC"
+          git push -f origin HEAD:sitecheck
+
+      - name: Uitkomst als stap laten falen bij een probleem
+        if: always()
+        run: |
+          verdict=$(python3 -c "import json;print(json.load(open('/tmp/sitecheck.json'))['verdict'])")
+          echo "verdict=$verdict" >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/sitecheck.json >> "$GITHUB_STEP_SUMMARY"
+          [ "$verdict" = "ok" ] || { echo "::error::sitecheck: $verdict"; exit 1; }
