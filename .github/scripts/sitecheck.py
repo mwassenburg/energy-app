@@ -7,12 +7,18 @@ De bewaker leest het resultaat van de tak sitecheck; zie docs/routine-bewaker.md
 
 import json
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 NL = ZoneInfo("Europe/Amsterdam")
 MAX_AGE_HOURS = 9  # zelfde grens als de bewaker: de middag- of avondrun moet erin zitten
 DEPLOY_LAG_MINUTES = 20  # commit ouder dan dit en nog niet live: de deploy hangt
+
+# De day-ahead-prijzen voor morgen verschijnen rond 13:00 NL. Een forecast die daarna is gemaakt
+# moet morgen bevatten; daarvoor is vandaag de laatste volle dag en dus de juiste anchor_day.
+PUBLISHED_NL = time(14, 0)
+# Uiterlijk om dit uur NL moet morgen live staan, ook als de middagrun uitblijft of te laat draait.
+TOMORROW_DEADLINE_NL = time(17, 0)
 
 HEADERS = ("age", "x-vercel-cache", "last-modified", "x-vercel-id")
 
@@ -51,12 +57,18 @@ def main():
     generated_at = meta.get("generated_at")
     gen = datetime.fromisoformat(generated_at)
     age_h = (now - gen).total_seconds() / 3600
-    tomorrow = (now.astimezone(NL) + timedelta(days=1)).date().isoformat()
+    now_nl = now.astimezone(NL)
+    today = now_nl.date()
+    must_have_tomorrow = (
+        gen >= datetime.combine(today, PUBLISHED_NL, NL) or now_nl.time() >= TOMORROW_DEADLINE_NL
+    )
+    expected = (today + timedelta(days=1) if must_have_tomorrow else today).isoformat()
     res.update({
         "generated_at": generated_at,
         "age_hours": round(age_h, 2),
         "anchor_day": meta.get("anchor_day"),
-        "expected_anchor_day": tomorrow,
+        "expected_anchor_day": expected,
+        "must_have_tomorrow": must_have_tomorrow,
         "tomorrow_published": health.get("tomorrow_published"),
         "health_ok": health.get("ok"),
         "failing_checks": sorted(k for k, v in (health.get("checks") or {}).items() if not v.get("ok")),
@@ -79,9 +91,9 @@ def main():
     elif age_h > MAX_AGE_HOURS:
         res["verdict"] = "verouderd"
         res["detail"] = f"live forecast is {age_h:.1f} uur oud"
-    elif res["anchor_day"] != tomorrow or not health.get("tomorrow_published"):
+    elif (res["anchor_day"] or "") < expected or (must_have_tomorrow and not health.get("tomorrow_published")):
         res["verdict"] = "morgen_ontbreekt"
-        res["detail"] = f"anchor_day {res['anchor_day']}, verwacht {tomorrow}"
+        res["detail"] = f"anchor_day {res['anchor_day']}, verwacht {expected}"
     elif not res["homepage_has_wattnu"] or home != "200":
         res["verdict"] = "homepage_kapot"
         res["detail"] = f"homepage gaf HTTP {home}"
