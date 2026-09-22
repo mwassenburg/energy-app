@@ -57,7 +57,11 @@ jobs:
           git rm -rf --cached . -q
           git clean -fdq
           cp /tmp/sitecheck.json sitecheck.json
-          git add sitecheck.json
+          # Deze tak bevat geen app. Zonder dit bestand probeert Vercel er bij elke push een preview
+          # van te bouwen, die faalt en een mail stuurt. deploymentEnabled=false zet dat uit.
+          printf '{"git":{"deploymentEnabled":false}}\n' > vercel.json
+          mkdir -p app && cp vercel.json app/vercel.json
+          git add sitecheck.json vercel.json app/vercel.json
           git commit -q -m "Sitecheck $(date -u +'%F %H:%M') UTC"
           git push -f origin HEAD:sitecheck
 
