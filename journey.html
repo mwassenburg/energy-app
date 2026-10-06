@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WattNu gebruikservaring</title>
+<script>
+// =====================================================================
+//  WATTNU GEBRUIKSERVARING: MATRIX + BACKLOG
+//  Dit is de enige plek om bij te werken. Alles hieronder wordt uit
+//  deze gegevens opgebouwd. Bronnen: voice-gesprek 15 september 2026,
+//  ideeën van Joris via WhatsApp (oktober 2026).
+//
+//  Velden per item:
+//    id        nummer zoals het in matrix en backlog verschijnt
+//    cat       "ux" | "app" | "verdien" | "next"
+//    titel     korte titel (verschijnt bij hover op het bolletje)
+//    fase      "onboarding" | "dagelijks" | "plannen" | "terug" | "alle" | null
+//              (null = buiten de gebruikersreis, alleen in de backlog)
+//    niveau    lijst uit "zelf" | "plannen" | "vanzelf", of "alle", of null
+//    door      wie het meldde
+//    ernst     "hoog" | "midden" | "laag" | "nnb" (nog bepalen)
+//    status    "open" | "bezig" | "klaar"
+//    notitie   vrije tekst
+// =====================================================================
+
+const FASES = [
+  { key: "onboarding", label: "Onboarding / eerste keer" },
+  { key: "dagelijks",  label: "Dagelijkse blik" },
+  { key: "plannen",    label: "Plannen of routine instellen" },
+  { key: "terug",      label: "Terugkoppeling achteraf" },
+];
+
+const NIVEAUS = [
+  { key: "zelf",    label: "Zelf regelen",       uitleg: "Je kijkt naar de prijzen en beslist zelf." },
+  { key: "plannen", label: "Met WattNu plannen", uitleg: "Je geeft deadline en behoefte op, de app kiest de uren." },
+  { key: "vanzelf", label: "Vanzelf",            uitleg: "Je zet een routine, de app maakt elke dag het plan." },
+];
+
+// Namen van echte testpersonen per niveau. Kan ook direct in de pagina
+// worden ingevuld; dat wordt dan in de browser bewaard.
+const TESTPERSONEN = {
+  zelf: "",
+  plannen: "",
+  vanzelf: "",
+};
+
+const CATEGORIEEN = {
+  ux:      { label: "Gebruikservaring",       prefix: "" },
+  app:     { label: "Publicatie / App Store", prefix: "A" },
+  verdien: { label: "Verdienmodel",           prefix: "V" },
+  next:    { label: "Geleend van NextEnergy", prefix: "N" },
+};
+
+const ITEMS = [
+  // ---------- Gebruikservaring (1, 2, 3, ...) ----------
+  { id: "1", cat: "ux", titel: "Eerst waarde laten zien, dan pas leverancier en kenteken vragen",
+    fase: "onboarding", niveau: "alle", door: "Gesprek 15 sep", ernst: "hoog", status: "open",
+    notitie: "Leverancier en kenteken worden gevraagd voordat de gebruiker iets van waarde heeft gezien. Laat eerst het stoplicht zien, vraag pas daarna." },
+  { id: "2", cat: "ux", titel: "Bovenste kaart is één zin in euro's, geen grafiek",
+    fase: "dagelijks", niveau: "alle", door: "Gesprek 15 sep", ernst: "hoog", status: "open",
+    notitie: "De dagelijkse blik is het sterkste stuk van de app, mits de bovenste kaart één zin in euro's is en geen grafiek." },
+  { id: "3", cat: "ux", titel: "Accu-percentage, laadverlies en SOH zijn te technisch",
+    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Gesprek 15 sep", ernst: "hoog", status: "open",
+    notitie: "Dit is waar de doorsnee gebruiker afhaakt bij het instellen van een plan." },
+  { id: "4", cat: "ux", titel: "\"Heb je geladen?\" direct belonen met het bespaarde bedrag",
+    fase: "terug", niveau: ["plannen", "vanzelf"], door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "\"Heb je geladen?\" is een vraag zonder beloning. Laat direct het bedrag zien." },
+  { id: "5", cat: "ux", titel: "Jargon dat niet op een energierekening staat, weren",
+    fase: "alle", niveau: "alle", door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "Geldt voor elke fase en elk niveau. Toets: staat het woord op een energierekening? Zo niet, vertalen." },
+  { id: "6", cat: "ux", titel: "Meer-tab opsplitsen in twee blokken",
+    fase: "plannen", niveau: "alle", door: "Gesprek 15 sep", ernst: "laag", status: "open",
+    notitie: "Bovenaan de instellingen (raak je zelden aan), daaronder \"weten en uitzoeken\" (uitleg, records, trefzekerheid). Geen vijfde tab. Instellingen wijzigen hangt losjes onder de fase plannen of routine instellen." },
+  { id: "7", cat: "ux", titel: "Nieuwe tab \"Besparen\": apparaten met bedrag per jaar",
+    fase: "alle", niveau: "alle", door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "Wasmachine, vaatwasser, warmtepomp en elektrische auto met het bedrag per jaar erbij: een rekensom, geen verkooppraatje. Altijd zichtbaar. Met EV staat Laadplan bovenaan; zonder EV is Besparen de hoofdtab. Naam \"Besparen\" gekozen boven \"Tips\" en \"Verschuiven\"." },
+  { id: "8", cat: "ux", titel: "Drie vragen voor eigen verbruik",
+    fase: "onboarding", niveau: "alle", door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "Jaarverbruik in kWh, zonnepanelen ja/nee, laadt thuis een auto ja/nee. Staat op de jaarafrekening. Bij een dynamisch contract bestaan dag- en nachttarief niet meer, maar op de oude jaarafrekening staat het vaak nog gesplitst: vraag om beide of om het totaal. Nodig voor V3." },
+
+  // ---------- Input Joris (WhatsApp, oktober 2026) ----------
+  { id: "9", cat: "ux", titel: "Dag en tijd \"klaar om\" kiezen met een draaiwiel",
+    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Joris: \"Draaitoggel dagen en uren gereed\". Bedoeld is een draaiwiel, zoals bij een wekker, om de dag en het uur te kiezen waarop de auto klaar moet zijn (bevestigd door Joris)." },
+  { id: "10", cat: "ux", titel: "Voorspelling zonnepanelen in de grafiek, met knop aan of uit",
+    fase: "dagelijks", niveau: "alle", door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Zonnepanelen per richting invoeren kan al, maar de app gebruikt dat nu nog niet. Alleen tonen als iemand zonnepanelen heeft (N8). Hangt samen met 17." },
+  { id: "11", cat: "ux", titel: "Kilometers of kWh invullen in de planner",
+    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Joris: \"Vul km in of kWh als je weet\". Kilometers zijn voor de meeste mensen makkelijker dan een accupercentage; sluit aan op 3 (accu-percentage, laadverlies en SOH zijn te technisch)." },
+  { id: "12", cat: "ux", titel: "Prijzen van morgen verversen om 13:00",
+    fase: "dagelijks", niveau: "alle", door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "De beursprijzen voor morgen komen rond 13:00 beschikbaar. Nu stuurt de app de dagelijkse melding na de run van 14:45. Uitzoeken hoe vroeg de app de nieuwe prijzen kan tonen." },
+  { id: "13", cat: "ux", titel: "Koppeling met de MID-meter van de laadpaal",
+    fase: "terug", niveau: ["plannen", "vanzelf"], door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Joris: \"Koppelen met MID-meter? Want dan weet je hoeveel je hebt geladen en tegen welke kosten.\" Zou \"Heb je geladen?\" (4) vervangen door echte meetdata. Meetdata uitlezen is iets anders dan de laadpaal aansturen (dat staat onder Bewust niet doen); bespreken of dit binnen die afspraak past. Raakt aan het onderzoek naar slimme-meterdata via P1 en P4." },
+  { id: "14", cat: "ux", titel: "Weekgrafiek met de namen van de dagen",
+    fase: "dagelijks", niveau: "alle", door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Joris: \"7 dagen grafiek dagen van week\". Maandag, dinsdag enzovoort onder de staven in plaats van alleen datums." },
+  { id: "15", cat: "ux", titel: "Uitklapvenster onder Meer: heel jaar en hoe goed de voorspelling is",
+    fase: "dagelijks", niveau: "alle", door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Past in het blok \"weten en uitzoeken\" (6). Trefzekerheid in gewone taal laten zien, niet als vakterm (5)." },
+  { id: "16", cat: "ux", titel: "Schakelaar in de grafiek op het startscherm: vandaag, morgen, week",
+    fase: "dagelijks", niveau: "alle", door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Vandaag en Morgen zitten nu samen in tab Nu, met een schakelaar bovenin; de week staat op een eigen tab. Joris wil alle drie in één grafiek kunnen kiezen. Samen bekijken met N6 (dag-navigatie)." },
+  { id: "17", cat: "ux", titel: "Opbrengst van de zonnepanelen tonen",
+    fase: "dagelijks", niveau: "alle", door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Hangt samen met 10 en 18. Alleen tonen als iemand zonnepanelen heeft (N8)." },
+  { id: "18", cat: "ux", titel: "Variant voor zonnepanelen: kosten van terugleveren",
+    fase: null, niveau: null, door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Joris: \"Variant van de app. Saldeerkosten zonnepanelen\". Salderen stopt op 1 januari 2027; daarna gaat terugleveren geld kosten of minder opleveren. Te bespreken: een aparte variant of een onderdeel van dezelfde app dat alleen verschijnt met zonnepanelen (N8)." },
+  { id: "19", cat: "ux", titel: "Profiel in het menu",
+    fase: "plannen", niveau: "alle", door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Botst met \"Geen accounts of profielen nu\" onder Bewust niet doen. Bedoelt Joris één plek met al je instellingen, zonder inloggen? Dan past het bij 6. Navragen." },
+  { id: "20", cat: "ux", titel: "Meer dan één auto",
+    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Joris: \"Extra auto\". Tweede auto toevoegen met een eigen laadplan." },
+  { id: "21", cat: "ux", titel: "Tijdsafhankelijke nettarieven vanaf 2029 meenemen",
+    fase: ["dagelijks", "plannen"], niveau: "alle", door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Toelichting Joris: vanaf 2029 worden de nettarieven ook dynamisch, dus in de ochtend en avond betaal je nog meer voor stroom. Status: de netbeheerders hebben een voorstel bij de ACM ingediend voor tijds- en volumeafhankelijke transporttarieven voor huishoudens vanaf 2029; dat is nog niet definitief. Gevolg voor WattNu: de prijs per uur wordt beursprijs plus opslag plus belasting plus nettarief per tijdvak, en de goedkoopste uren kunnen daardoor verschuiven. Raakt jouw prijs (dagelijkse blik) en de planner." },
+
+  // ---------- Publicatie / App Store (A1, A2, ...) ----------
+  { id: "A1", cat: "app", titel: "Publieke webpagina met privacyverklaring en supportadres",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "hoog", status: "open",
+    notitie: "Verplicht voor de App Store: privacyverklaring op een publieke URL. Simpele pagina naast de app op Vercel, met supportadres." },
+  { id: "A2", cat: "app", titel: "Apple Developer-account en betaling",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "hoog", status: "open",
+    notitie: "99 dollar per jaar." },
+  { id: "A3", cat: "app", titel: "App Store Connect aanmaken",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "hoog", status: "open",
+    notitie: "" },
+  { id: "A4", cat: "app", titel: "EAS Build opzetten",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "hoog", status: "open",
+    notitie: "Native build vanuit Expo. Route: EAS Build, dan TestFlight, dan review." },
+  { id: "A5", cat: "app", titel: "App-icoon en splashscreen",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "" },
+  { id: "A6", cat: "app", titel: "Schermafbeeldingen per iPhone-formaat",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "Onderdeel van de store-pagina." },
+  { id: "A7", cat: "app", titel: "Naam, subtitel en beschrijving",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "Onderdeel van de store-pagina, samen met een supportlink." },
+  { id: "A8", cat: "app", titel: "Privacy-labels invullen",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "In App Store Connect verklaren wat je verzamelt: weinig, maar pushabonnementen en kenteken tellen mee." },
+  { id: "A9", cat: "app", titel: "Leeftijdsclassificatie",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "laag", status: "open",
+    notitie: "" },
+  { id: "A10", cat: "app", titel: "TestFlight met Joris",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "" },
+  { id: "A11", cat: "app", titel: "Push-certificaat voor native iOS",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "" },
+  { id: "A12", cat: "app", titel: "Naamideeën",
+    fase: null, niveau: null, door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Laadplanner, Laadmaat, Cheapcharge, Homecheapcharge, Goedkoop laden en waarschijnlijk ook Thuistanken. Input voor A7; de app heet nu WattNu." },
+
+  // ---------- Verdienmodel (V1, V2, ...) ----------
+  { id: "V1", cat: "verdien", titel: "Contextuele tips op de plek waar ze relevant zijn, met affiliate-link",
+    fase: "alle", niveau: "alle", door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "In plaats van een vergelijkertabblad: één blok per onderwerp op de plek waar het relevant is. Bij het laadplan bijvoorbeeld \"je kunt hier geld terugkrijgen\". Affiliate loopt in Nederland meestal via netwerken als Daisycon of TradeTracker; energie betaalt vaak 50 tot 100 euro per afgesloten contract. Wel eerst verkeer hebben." },
+  { id: "V2", cat: "verdien", titel: "ERE-tip bij het laadplan: uitleg plus affiliate-link",
+    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "Sinds 1 januari 2026 zijn de HBE's (hernieuwbare brandstofeenheden) vervangen door ERE's (emissiereductie-eenheden). Die krijg je voor groene stroom die je thuis in een elektrische auto laadt; partijen als lekkerladen.com en Vandebron keren een vergoeding per geladen kWh uit. In het gesprek van 15 september werd nog van HBE's uitgegaan; Joris noemt ze terecht ERE. Eerst uitleggen wat het is en wat het oplevert, daarna de link als handige volgende stap. WattNu weet al wanneer en hoeveel iemand laadt." },
+  { id: "V3", cat: "verdien", titel: "Leverancieradvies op basis van eigen verbruik",
+    fase: null, niveau: null, door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "Reken uit wie voor deze gebruiker écht het goedkoopst is op zijn eigen verbruik (de opslagen van de 24 leveranciers) en zet daar een link bij als die bestaat. Nooit aanbevelen op basis van wie het meest betaalt: dan is de onafhankelijkheid weg en die is de hele waarde. Vereist item 8." },
+  { id: "V4", cat: "verdien", titel: "Jaarberekening en vergelijken van energie en ERE",
+    fase: null, niveau: null, door: "Joris (WhatsApp)", ernst: "nnb", status: "open",
+    notitie: "Overlapt met V3 (leverancieradvies op eigen verbruik) en V2 (ERE). Een los vergelijkertabblad staat onder Bewust niet doen; een jaarberekening op je eigen verbruik past wel binnen V3." },
+
+  // ---------- Geleend van NextEnergy (N1, N2, ...) ----------
+  { id: "N1", cat: "next", titel: "Prijsselector in de grafiek plus btw-schakelaar",
+    fase: "dagelijks", niveau: "alle", door: "Mattijs (screenshots)", ernst: "laag", status: "open",
+    notitie: "Keuze Beursprijs, Leveringsprijs, Teruglevering, Totaalprijs, plus één schakelaar voor btw in of uit. Standaard inclusief btw. Screenshots: IMG_2792 (website, schakelaar \"Energieprijs incl. btw\" en keuzelijst \"Totaalprijs\"), IMG_2789 (app, keuzelijst boven de uurtarieven), IMG_2800 (de vier begrippen uitgeschreven)." },
+  { id: "N2", cat: "next", titel: "Drie compacte regels onder de grafiek",
+    fase: "dagelijks", niveau: "alle", door: "Mattijs (screenshots)", ernst: "midden", status: "open",
+    notitie: "Huidige stroomprijs met tijdvak (\"tussen 08:00 en 09:00\"), huidige gasprijs met geldigheid (\"tot morgen 06:00\"), gemiddelde dalprijs met tijdvak (\"tussen 10:00 en 16:00\"). Screenshot IMG_2792 toont de websitevariant (huidige stroomprijs, gemiddelde stroomprijs, gasprijs vanaf 06:00); de app-variant met tijdvakken is de beschrijving uit het gesprek." },
+  { id: "N3", cat: "next", titel: "Blok \"Prijsvoorspelling\"",
+    fase: "dagelijks", niveau: "alle", door: "Mattijs (screenshots)", ernst: "midden", status: "open",
+    notitie: "Datumbereik (vier dagen vooruit), moment van de volgende update (12:00), goedkoopste dag en goedkoopste uren. Beschrijving uit het gesprek; van dit blok zit geen screenshot bij de projectbestanden." },
+  { id: "N4", cat: "next", titel: "Eén verklarende zin bij de voorspelling",
+    fase: "dagelijks", niveau: "alle", door: "Mattijs (screenshots)", ernst: "hoog", status: "open",
+    notitie: "Bijvoorbeeld \"Vanmiddag lagere prijzen door veel zon\". De sterkste leen, want het model kent de weerfeatures al. Beschrijving uit het gesprek; geen screenshot bij de projectbestanden (IMG_2804 en IMG_2809 bevatten alleen de algemene uitleg dat zon en wind de prijs drukken)." },
+  { id: "N5", cat: "next", titel: "Uitlegblok met gestapelde blokken: beursprijs + inkoopvergoeding + energiebelasting = totaalprijs",
+    fase: "onboarding", niveau: "alle", door: "Mattijs (screenshots)", ernst: "midden", status: "open",
+    notitie: "Zie screenshot IMG_2789 (app, onderste paneel \"Uitleg prijzen\"): de beursprijs is de basis, samen met inkoopvergoeding en energiebelasting vormt dit je totaalprijs; gestapeld diagram met haken Beursprijs, Leveringsprijs, Totaalprijs, plus link \"Lees uitgebreide uitleg\" en de regel \"Alle prijzen zijn inclusief btw\". Tekstuele variant op de website: IMG_2800 (Leveringsprijs = Beursprijs + Inkoopvergoeding; Totaalprijs = Leveringsprijs + Energiebelasting)." },
+  { id: "N6", cat: "next", titel: "Dag-navigatie onder de grafiek",
+    fase: "dagelijks", niveau: "alle", door: "Mattijs (screenshots)", ernst: "laag", status: "open",
+    notitie: "Vorige, vandaag, volgende. Screenshot IMG_2792 (website, \"‹ vandaag\" onder de grafiek)." },
+  { id: "N7", cat: "next", titel: "Kennishub-structuur: onderwerpen als tegels met zoekveld",
+    fase: null, niveau: null, door: "Mattijs (screenshots)", ernst: "laag", status: "open",
+    notitie: "Per artikel een korte gids. Onderwerpen bij NextEnergy: nieuws, energie, energie besparen, thuisbatterij, zonnepanelen, zakelijke energie, slim laden, groene energie, de app zelf, facturering en betaling. Screenshots: IMG_2785 (zoekveld), IMG_2786 (onderwerptegels), IMG_2787 en IMG_2788 (gidsen met \"Meest gelezen\"), IMG_2778 (ingang vanuit de app onder Ontdek). Past bij het blok \"weten en uitzoeken\" uit item 6." },
+  { id: "N8", cat: "next", titel: "Alleen relevante onderdelen tonen",
+    fase: "alle", niveau: "alle", door: "Gesprek 15 sep", ernst: "midden", status: "open",
+    notitie: "Zoals Laadplan verdwijnt zonder EV, zo ook geen terugleververvelden zonder zonnepanelen. Principe bevestigd in het gesprek; geen apart screenshot." },
+];
+
+// Bewust afgewezen ideeën, met reden. Voorkomt dat ze over een paar
+// maanden terugkomen als nieuw voorstel.
+const NIET_DOEN = [
+  { wat: "Geen vergelijkertabblad", reden: "Ander product: moet onderhouden worden, klopt binnen een week niet meer, en er zijn er al tien. In plaats daarvan één blok per onderwerp op de plek waar het relevant is (V1)." },
+  { wat: "Geen accounts of profielen nu", reden: "Kost inloggen, wachtwoord vergeten, verwijderverzoeken en Sign in with Apple. Accounts maken een app niet professioneler, alleen zwaarder. Pas bouwen als iemand meer dan één apparaat moet bedienen." },
+  { wat: "Geen vierde volautomatisch niveau met laadpaalkoppeling", reden: "Toekomst. Eerst de drie bestaande niveaus goed krijgen." },
+  { wat: "Geen aparte tab gericht op mensen zonder elektrische auto", reden: "Een lege tab die zegt \"koop een auto\" voelt als reclame en maakt de app zwakker voor precies de mensen die je moet overtuigen. Wel: de tab Besparen (item 7) die iedereen iets geeft." },
+  { wat: "Geen vijfde tab voor de splitsing van Meer", reden: "Twee duidelijke blokken binnen Meer is genoeg (item 6)." },
+  { wat: "Geen algemene voorwaarden zolang er geen accounts of betalingen zijn", reden: "Niet verplicht; Apple hangt er standaard een licentie onder. De disclaimer (voorspellingen, geen garanties) staat al in de app. Bewaren voor als je gaat verdienen." },
+  { wat: "Geen persona-journeys verzinnen bij nul gebruikers", reden: "Designtheater: je verzint een journey en toetst hem aan je eigen aannames. Eén echte gebruiker die klikt zegt meer." },
+];
+</script>
+<style>
+  :root {
+    --bg: #f6f5f1;
+    --paper: #ffffff;
+    --ink: #1f2421;
+    --muted: #6b7069;
+    --line: #e2e0d8;
+    --accent: #1f6f5c;
+    --accent-soft: #e3f0ec;
+    --hoog: #c8453a;
+    --midden: #d9932b;
+    --laag: #5b8fb9;
+    --klaar: #8a8f88;
+    --nnb: #8f9a93;
+    --highlight: #fff4d6;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 18px; margin: 40px 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+  }
+  .werkwijze ol { margin: 8px 0 0; padding-left: 22px; }
+  .werkwijze li { margin-bottom: 6px; }
+  .werkwijze p { margin: 0; }
+
+  /* Legenda */
+  .legenda { display: flex; flex-wrap: wrap; gap: 14px 22px; margin: 10px 0 14px; color: var(--muted); font-size: 13px; }
+  .legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .dot.hoog { background: var(--hoog); }
+  .dot.midden { background: var(--midden); }
+  .dot.laag { background: var(--laag); }
+  .dot.nnb { background: var(--nnb); }
+  .dot.klaar { background: var(--paper); border: 2px solid var(--klaar); }
+
+  /* Matrix */
+  .matrix-wrap { overflow-x: auto; }
+  table.matrix { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+  table.matrix th, table.matrix td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 12px 12px; vertical-align: top; }
+  table.matrix th:last-child, table.matrix td:last-child { border-right: 0; }
+  table.matrix tr:last-child td, table.matrix tr:last-child th { border-bottom: 0; }
+  table.matrix thead th { background: #faf9f5; font-size: 13px; text-align: left; color: var(--ink); }
+  table.matrix thead th small { display: block; color: var(--muted); font-weight: normal; }
+  table.matrix th.niveau { width: 220px; background: #faf9f5; text-align: left; font-weight: 600; }
+  table.matrix th.niveau small { display: block; font-weight: normal; color: var(--muted); font-size: 12px; line-height: 1.35; margin-top: 2px; }
+  table.matrix th.niveau input {
+    margin-top: 8px; width: 100%; font: inherit; font-size: 12px; padding: 5px 8px;
+    border: 1px dashed var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+  }
+  table.matrix th.niveau input::placeholder { color: #a9ada6; }
+  table.matrix td { min-height: 64px; }
+  .cel { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; }
+  .leeg { color: #c3c6c0; font-size: 12px; align-self: center; }
+
+  .bol {
+    position: relative;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 30px; height: 30px; padding: 0 7px;
+    border-radius: 15px; color: #fff; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 0; font-family: inherit;
+    transition: transform .08s ease;
+  }
+  .bol:hover, .bol:focus-visible { transform: scale(1.12); outline: none; z-index: 2; }
+  .bol.hoog { background: var(--hoog); }
+  .bol.midden { background: var(--midden); }
+  .bol.laag { background: var(--laag); }
+  .bol.nnb { background: var(--nnb); }
+  .bol.klaar { background: var(--paper); color: var(--klaar); border: 2px solid var(--klaar); }
+  .bol.bezig::after { content: ""; position: absolute; right: -2px; top: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; }
+  .bol[data-tip]:hover::before, .bol[data-tip]:focus-visible::before {
+    content: attr(data-tip);
+    position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+    background: var(--ink); color: #fff; font-weight: normal; font-size: 12px; line-height: 1.35;
+    padding: 6px 9px; border-radius: 6px; white-space: normal; width: max-content; max-width: 260px; text-align: left;
+    box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 5; pointer-events: none;
+  }
+  .overal { margin-top: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .overal .cel { min-height: 0; }
+
+  /* Backlog */
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .filters button {
+    font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer;
+  }
+  .filters button.actief { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .filters .teller { color: var(--muted); font-size: 13px; align-self: center; margin-left: auto; }
+
+  .backlog-wrap { overflow-x: auto; }
+  table.backlog { border-collapse: collapse; width: 100%; min-width: 1000px; table-layout: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); font-size: 13.5px; }
+  table.backlog th, table.backlog td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.backlog th { background: #faf9f5; font-size: 12.5px; color: var(--muted); font-weight: 600; position: sticky; top: 0; z-index: 1; }
+  table.backlog tr.groep td { background: #faf9f5; font-weight: 600; color: var(--ink); padding-top: 12px; }
+  table.backlog tr:last-child td { border-bottom: 0; }
+  table.backlog tr.item:target, table.backlog tr.item.licht { background: var(--highlight); }
+  table.backlog tr.item { transition: background .6s ease; }
+  table.backlog td.nr { font-weight: 700; white-space: nowrap; width: 56px; }
+  table.backlog td.nr .dot { margin-right: 6px; vertical-align: -1px; }
+  table.backlog td.titel { width: 230px; min-width: 200px; font-weight: 500; }
+  table.backlog td.notitie { color: #3f443f; min-width: 340px; }
+  table.backlog td.klein { color: var(--muted); font-size: 12.5px; width: 110px; }
+  table.backlog td.klein.smal { width: 60px; white-space: nowrap; }
+  .badge { display: inline-block; font-size: 11.5px; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); line-height: 1.4; }
+  .badge.status-open { background: #f1efe8; color: var(--muted); }
+  .badge.status-bezig { background: var(--accent-soft); color: var(--accent); }
+  .badge.status-klaar { background: #e8e8e6; color: var(--klaar); text-decoration: line-through; }
+  .badge.joris { background: #eef0eb; color: #3f443f; white-space: nowrap; }
+  .nvt { color: #b1b5ae; }
+  tr.verborgen { display: none; }
+
+  /* Niet doen */
+  .nietdoen { list-style: none; padding: 0; margin: 0; }
+  .nietdoen li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .nietdoen li:last-child { border-bottom: 0; }
+  .nietdoen strong { display: block; }
+  .nietdoen span { color: #3f443f; }
+
+  footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 720px) {
+    main { padding: 20px 16px 60px; }
+    h1 { font-size: 22px; }
+    table.backlog td.notitie { min-width: 240px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>WattNu gebruikservaring</h1>
+  <p class="sub">Eén plek voor de gebruikersreis en de backlog. De nummers in de matrix zijn dezelfde als in de lijst eronder. Bronnen: gesprek van 15 september 2026 en ideeën van Joris via WhatsApp (oktober 2026).</p>
+
+  <section class="card werkwijze">
+    <strong>Werkwijze: zo vullen we deze lijst</strong>
+    <ol>
+      <li>Per gebruiksniveau één echte taak zelf scherm voor scherm nalopen, bijvoorbeeld "kan ik nu de wasmachine aanzetten?" en "ik wil morgenvroeg vol zijn". Elke stap waar je moet nadenken of jargon tegenkomt is een defect.</li>
+      <li>Daarna een echte gebruiker (Joris) laten klikken zonder uitleg en noteren waar hij stokt. Zijn naam komt bij het niveau dat hij gebruikt.</li>
+      <li>Geen persona's verzinnen zolang er nog geen gebruikers zijn.</li>
+    </ol>
+  </section>
+
+  <h2>Matrix: waar zit het in de reis?</h2>
+  <div class="legenda">
+    <span><i class="dot hoog"></i> hoog</span>
+    <span><i class="dot midden"></i> midden</span>
+    <span><i class="dot laag"></i> laag</span>
+    <span><i class="dot nnb"></i> nog bepalen</span>
+    <span><i class="dot klaar"></i> klaar</span>
+    <span>Beweeg over een bolletje voor de titel, klik om naar de regel in de backlog te gaan.</span>
+  </div>
+  <div class="matrix-wrap">
+    <table class="matrix" id="matrix"></table>
+  </div>
+  <div class="card overal" id="overal"></div>
+
+  <h2>Backlog</h2>
+  <div class="filters" id="filters"></div>
+  <div class="backlog-wrap">
+    <table class="backlog" id="backlog">
+      <thead>
+        <tr>
+          <th>Nr</th>
+          <th>Titel</th>
+          <th>Fase</th>
+          <th>Niveau</th>
+          <th>Categorie</th>
+          <th>Gemeld door</th>
+          <th>Ernst</th>
+          <th>Status</th>
+          <th>Notitie</th>
+        </tr>
+      </thead>
+      <tbody id="backlog-body"></tbody>
+    </table>
+  </div>
+
+  <h2>Bewust niet doen</h2>
+  <section class="card">
+    <ul class="nietdoen" id="nietdoen"></ul>
+  </section>
+
+  <footer>
+    Bijwerken: pas de lijsten bovenin dit bestand aan (ITEMS, NIET_DOEN, TESTPERSONEN). Namen van testpersonen die je hier intypt worden alleen in deze browser bewaard.
+  </footer>
+</main>
+
+<script>
+(function () {
+  const ERNST_LABEL = { hoog: "hoog", midden: "midden", laag: "laag", nnb: "nog bepalen" };
+  const isJoris = it => /Joris/.test(it.door || "");
+  const STATUS_LABEL = { open: "open", bezig: "bezig", klaar: "klaar" };
+  const faseLabel = key => key === "alle" ? "Alle fases" : (FASES.find(f => f.key === key) || {}).label || "";
+  const niveauLabel = key => (NIVEAUS.find(n => n.key === key) || {}).label || key;
+
+  function niveausVan(item) {
+    if (!item.niveau) return [];
+    if (item.niveau === "alle") return NIVEAUS.map(n => n.key);
+    return Array.isArray(item.niveau) ? item.niveau : [item.niveau];
+  }
+  function fasesVan(item) {
+    if (!item.fase) return [];
+    if (item.fase === "alle") return FASES.map(f => f.key);
+    return Array.isArray(item.fase) ? item.fase : [item.fase];
+  }
+  function hoortInCel(item, faseKey, niveauKey) {
+    return fasesVan(item).includes(faseKey) && niveausVan(item).includes(niveauKey);
+  }
+  function geldtOveral(item) {
+    return item.fase === "alle" && item.niveau === "alle";
+  }
+  function kleurKlasse(item) {
+    return item.status === "klaar" ? "klaar" : item.ernst;
+  }
+
+  function maakBol(item) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "bol " + kleurKlasse(item) + (item.status === "bezig" ? " bezig" : "");
+    b.textContent = item.id;
+    b.setAttribute("data-tip", item.id + " · " + item.titel + (isJoris(item) ? " (input Joris)" : ""));
+    b.setAttribute("aria-label", item.id + ": " + item.titel);
+    b.addEventListener("click", () => springNaar(item.id));
+    return b;
+  }
+
+  function springNaar(id) {
+    // Zorg dat de rij zichtbaar is, ook als er een filter aanstaat.
+    zetFilter("alle");
+    const rij = document.getElementById("item-" + id);
+    if (!rij) return;
+    rij.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.querySelectorAll("tr.item.licht").forEach(r => r.classList.remove("licht"));
+    rij.classList.add("licht");
+    setTimeout(() => rij.classList.remove("licht"), 2600);
+    // In de artifact-omgeving (sandbox) mag de URL niet altijd worden aangepast; dan overslaan.
+    try { if (history.replaceState) history.replaceState(null, "", "#item-" + id); } catch (e) { /* niet toegestaan */ }
+  }
+
+  // ----- Testpersonen (lokaal bewaard) -----
+  function leesNamen() {
+    const namen = Object.assign({}, TESTPERSONEN);
+    try {
+      const opgeslagen = JSON.parse(localStorage.getItem("wattnu-testpersonen") || "{}");
+      Object.keys(opgeslagen).forEach(k => { if (opgeslagen[k]) namen[k] = opgeslagen[k]; });
+    } catch (e) { /* geen opslag beschikbaar */ }
+    return namen;
+  }
+  function bewaarNaam(key, waarde) {
+    try {
+      const opgeslagen = JSON.parse(localStorage.getItem("wattnu-testpersonen") || "{}");
+      opgeslagen[key] = waarde;
+      localStorage.setItem("wattnu-testpersonen", JSON.stringify(opgeslagen));
+    } catch (e) { /* geen opslag beschikbaar */ }
+  }
+
+  // ----- Matrix -----
+  function bouwMatrix() {
+    const tabel = document.getElementById("matrix");
+    const namen = leesNamen();
+    const thead = document.createElement("thead");
+    const kopRij = document.createElement("tr");
+    const hoek = document.createElement("th");
+    hoek.className = "niveau";
+    hoek.innerHTML = "Gebruiksniveau <small>en wie het test</small>";
+    kopRij.appendChild(hoek);
+    FASES.forEach((f, i) => {
+      const th = document.createElement("th");
+      th.innerHTML = (i + 1) + ". " + f.label;
+      kopRij.appendChild(th);
+    });
+    thead.appendChild(kopRij);
+    tabel.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    NIVEAUS.forEach(n => {
+      const tr = document.createElement("tr");
+      const th = document.createElement("th");
+      th.className = "niveau";
+      th.innerHTML = n.label + "<small>" + n.uitleg + "</small>";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "Testpersonen, bijv. Joris";
+      input.value = namen[n.key] || "";
+      input.addEventListener("input", () => bewaarNaam(n.key, input.value));
+      th.appendChild(input);
+      tr.appendChild(th);
+
+      FASES.forEach(f => {
+        const td = document.createElement("td");
+        const cel = document.createElement("div");
+        cel.className = "cel";
+        const hier = ITEMS.filter(it => !geldtOveral(it) && hoortInCel(it, f.key, n.key));
+        if (hier.length === 0) {
+          const leeg = document.createElement("span");
+          leeg.className = "leeg";
+          leeg.textContent = "nog niets gevonden";
+          cel.appendChild(leeg);
+        } else {
+          hier.forEach(it => cel.appendChild(maakBol(it)));
+        }
+        td.appendChild(cel);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    tabel.appendChild(tbody);
+
+    // Punten die in elke fase en op elk niveau gelden
+    const overal = document.getElementById("overal");
+    const overalItems = ITEMS.filter(geldtOveral);
+    if (overalItems.length) {
+      const label = document.createElement("span");
+      label.textContent = "Geldt in elke fase en op elk niveau:";
+      overal.appendChild(label);
+      const cel = document.createElement("div");
+      cel.className = "cel";
+      overalItems.forEach(it => cel.appendChild(maakBol(it)));
+      overal.appendChild(cel);
+    } else {
+      overal.style.display = "none";
+    }
+  }
+
+  // ----- Backlog -----
+  let huidigFilter = "alle";
+  function zetFilter(cat) {
+    huidigFilter = cat;
+    document.querySelectorAll("#filters button").forEach(b => b.classList.toggle("actief", b.dataset.cat === cat));
+    let zichtbaar = 0;
+    document.querySelectorAll("#backlog-body tr").forEach(tr => {
+      const toon = cat === "alle" || (cat === "joris" ? tr.dataset.joris === "1" : tr.dataset.cat === cat);
+      tr.classList.toggle("verborgen", !toon);
+      if (toon && tr.classList.contains("item")) zichtbaar++;
+    });
+    const teller = document.querySelector("#filters .teller");
+    if (teller) teller.textContent = zichtbaar + " van " + ITEMS.length + " punten";
+  }
+
+  function bouwFilters() {
+    const wrap = document.getElementById("filters");
+    const alle = document.createElement("button");
+    alle.type = "button"; alle.dataset.cat = "alle"; alle.textContent = "Alles";
+    alle.addEventListener("click", () => zetFilter("alle"));
+    wrap.appendChild(alle);
+    Object.keys(CATEGORIEEN).forEach(key => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.cat = key;
+      const n = ITEMS.filter(it => it.cat === key).length;
+      b.textContent = CATEGORIEEN[key].label + " (" + n + ")";
+      b.addEventListener("click", () => zetFilter(key));
+      wrap.appendChild(b);
+    });
+    const jb = document.createElement("button");
+    jb.type = "button"; jb.dataset.cat = "joris";
+    jb.textContent = "Input Joris (" + ITEMS.filter(isJoris).length + ")";
+    jb.addEventListener("click", () => zetFilter("joris"));
+    wrap.appendChild(jb);
+    const teller = document.createElement("span");
+    teller.className = "teller";
+    wrap.appendChild(teller);
+  }
+
+  function cell(inhoud, klasse) {
+    const td = document.createElement("td");
+    if (klasse) td.className = klasse;
+    if (inhoud instanceof Node) td.appendChild(inhoud); else td.textContent = inhoud;
+    return td;
+  }
+
+  function bouwBacklog() {
+    const body = document.getElementById("backlog-body");
+    Object.keys(CATEGORIEEN).forEach(key => {
+      const items = ITEMS.filter(it => it.cat === key);
+      if (!items.length) return;
+      const groep = document.createElement("tr");
+      groep.className = "groep"; groep.dataset.cat = key;
+      if (items.some(isJoris)) groep.dataset.joris = "1";
+      const td = document.createElement("td");
+      td.colSpan = 9; td.textContent = CATEGORIEEN[key].label;
+      groep.appendChild(td);
+      body.appendChild(groep);
+
+      items.forEach(it => {
+        const tr = document.createElement("tr");
+        tr.className = "item"; tr.id = "item-" + it.id; tr.dataset.cat = key;
+        if (isJoris(it)) tr.dataset.joris = "1";
+
+        const nr = document.createElement("span");
+        const dot = document.createElement("i");
+        dot.className = "dot " + kleurKlasse(it);
+        nr.appendChild(dot);
+        nr.appendChild(document.createTextNode(it.id));
+        tr.appendChild(cell(nr, "nr"));
+
+        tr.appendChild(cell(it.titel, "titel"));
+
+        const fases = fasesVan(it);
+        const faseTekst = it.fase === "alle" ? "Alle fases" : fases.map(faseLabel).join(", ");
+        const faseCel = cell(faseTekst || "buiten de reis", "klein");
+        if (!faseTekst) faseCel.classList.add("nvt");
+        tr.appendChild(faseCel);
+
+        const niveaus = niveausVan(it);
+        const nivTekst = it.niveau === "alle" ? "Alle niveaus" : niveaus.map(niveauLabel).join(", ");
+        const nivCel = cell(nivTekst || "n.v.t.", "klein");
+        if (!nivTekst) nivCel.classList.add("nvt");
+        tr.appendChild(nivCel);
+
+        const catBadge = document.createElement("span");
+        catBadge.className = "badge"; catBadge.textContent = CATEGORIEEN[key].label;
+        tr.appendChild(cell(catBadge));
+
+        if (isJoris(it)) {
+          const jt = document.createElement("span");
+          jt.className = "badge joris"; jt.textContent = "Input Joris";
+          tr.appendChild(cell(jt, "klein"));
+        } else {
+          tr.appendChild(cell(it.door || "", "klein"));
+        }
+        tr.appendChild(cell(ERNST_LABEL[it.ernst] || it.ernst, "klein smal"));
+
+        const st = document.createElement("span");
+        st.className = "badge status-" + it.status; st.textContent = STATUS_LABEL[it.status] || it.status;
+        tr.appendChild(cell(st));
+
+        tr.appendChild(cell(it.notitie || "", "notitie"));
+        body.appendChild(tr);
+      });
+    });
+  }
+
+  function bouwNietDoen() {
+    const ul = document.getElementById("nietdoen");
+    NIET_DOEN.forEach(n => {
+      const li = document.createElement("li");
+      const s = document.createElement("strong"); s.textContent = n.wat;
+      const r = document.createElement("span"); r.textContent = n.reden;
+      li.appendChild(s); li.appendChild(r);
+      ul.appendChild(li);
+    });
+  }
+
+  bouwMatrix();
+  bouwFilters();
+  bouwBacklog();
+  bouwNietDoen();
+  zetFilter("alle");
+
+  // Directe link naar een regel (journey.html#item-N5)
+  if (location.hash && location.hash.startsWith("#item-")) {
+    const id = location.hash.slice(6);
+    setTimeout(() => springNaar(id), 50);
+  }
+})();
+</script>
+</body>
+</html>
