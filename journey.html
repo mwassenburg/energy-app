@@ -25,6 +25,14 @@
 //    notitie   vrije tekst
 // =====================================================================
 
+// Doelen met deadline. Toets elk punt in de backlog hieraan.
+const DOELEN = [
+  { doel: "Vijf mensen die niet Mattijs zijn, openen de app minstens twee keer per week",
+    deadline: "31 oktober 2026",
+    meten: "Nog afspreken hoe we dit meten.",
+    bron: "Council 14 september 2026" },
+];
+
 const FASES = [
   { key: "onboarding", label: "Onboarding" },
   { key: "dagelijks",  label: "Dagelijkse blik" },
@@ -252,6 +260,10 @@ const NIET_DOEN = [
     border-radius: var(--radius);
     padding: 18px 20px;
   }
+  .doelen { display: grid; gap: 8px; margin: 0 0 16px; padding: 16px 20px; border-radius: var(--radius); background: var(--accent-soft); border: 1px solid var(--line); }
+  .doelen-kop { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .doel-tekst { margin: 0; font-size: 18px; font-weight: 600; text-wrap: balance; }
+  .doel-meta { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
   .werkwijze ol { margin: 8px 0 0; padding-left: 22px; }
   .werkwijze li { margin-bottom: 6px; }
   .werkwijze p { margin: 0; }
@@ -353,9 +365,11 @@ const NIET_DOEN = [
   .nietdoen strong { display: block; }
   .nietdoen span { color: #3f443f; display: block; }
   .nietdoen span.nd-tot { color: var(--accent); margin-top: 4px; font-size: 13.5px; }
-  .nd-kop { font-size: 15px; margin: 0; }
-  .nd-kop + .nd-uitleg { margin: 2px 0 4px; color: var(--muted); font-size: 13px; }
-  .nietdoen + .nd-kop { margin-top: 18px; }
+  .nd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+  .nd-blok { min-width: 0; }
+  .nd-kop { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0; }
+  .nd-uitleg { margin: 4px 0 6px; color: var(--muted); font-size: 13px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .nietdoen strong { font-weight: 600; }
 
   footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; }
 
@@ -370,6 +384,8 @@ const NIET_DOEN = [
 <main>
   <h1>WattNu gebruikservaring</h1>
   <p class="sub">Eén plek voor de gebruikersreis en de backlog. De nummers in de user story map zijn dezelfde als in de backlog eronder. Bronnen: gesprek van 15 september 2026, screenshots van de NextEnergy-app en ideeën van Joris via WhatsApp (oktober 2026).</p>
+
+  <section class="doelen" id="doelen" aria-label="Doelen"></section>
 
   <section class="card werkwijze">
     <strong>Werkwijze: zo vullen we deze lijst</strong>
@@ -404,10 +420,10 @@ const NIET_DOEN = [
           <th title="Volgorde van oppakken">Prio</th>
           <th>Nr</th>
           <th>Titel</th>
-          <th>Epic</th>
           <th>Fase</th>
-          <th>Niveau</th>
+          <th>Gebruiksniveau</th>
           <th>Thema</th>
+          <th>Epic</th>
           <th>Gemeld door</th>
           <th>Ernst</th>
           <th>Status</th>
@@ -419,14 +435,18 @@ const NIET_DOEN = [
   </div>
 
   <h2>Niet doen en nog niet doen</h2>
-  <section class="card">
-    <h3 class="nd-kop">Niet doen</h3>
-    <p class="nd-uitleg">Definitief afgewezen.</p>
-    <ul class="nietdoen" id="nietdoen-niet"></ul>
-    <h3 class="nd-kop">Nog niet doen</h3>
-    <p class="nd-uitleg">Uitgesteld. Per punt staat wanneer het weer op tafel komt.</p>
-    <ul class="nietdoen" id="nietdoen-nognniet"></ul>
-  </section>
+  <div class="nd-grid">
+    <section class="card nd-blok">
+      <h3 class="nd-kop">Niet doen</h3>
+      <p class="nd-uitleg">Definitief afgewezen.</p>
+      <ul class="nietdoen" id="nietdoen-niet"></ul>
+    </section>
+    <section class="card nd-blok">
+      <h3 class="nd-kop">Nog niet doen</h3>
+      <p class="nd-uitleg">Uitgesteld. Per punt staat wanneer het weer op tafel komt.</p>
+      <ul class="nietdoen" id="nietdoen-nognniet"></ul>
+    </section>
+  </div>
 
   <footer>
     Bijwerken: pas de lijsten bovenin dit bestand aan (ITEMS, NIET_DOEN, TESTPERSONEN). Namen van testpersonen die je hier intypt worden alleen in deze browser bewaard.
@@ -649,7 +669,6 @@ const NIET_DOEN = [
       tr.appendChild(cell(nr, "nr"));
 
       tr.appendChild(cell(it.titel, "titel"));
-      tr.appendChild(cell(EPICS[it.epic] || "", "klein"));
 
       const fases = fasesVan(it);
       const faseTekst = it.fase === "alle" ? "Alle fases" : fases.map(faseLabel).join(", ");
@@ -666,6 +685,7 @@ const NIET_DOEN = [
       const catBadge = document.createElement("span");
       catBadge.className = "badge"; catBadge.textContent = (CATEGORIEEN[it.cat] || {}).label || it.cat;
       tr.appendChild(cell(catBadge));
+      tr.appendChild(cell(EPICS[it.epic] || "", "klein"));
 
       tr.appendChild(cell(it.door || "", "klein"));
       tr.appendChild(cell(ERNST_LABEL[it.ernst] || it.ernst, "klein smal"));
@@ -676,6 +696,23 @@ const NIET_DOEN = [
 
       tr.appendChild(cell(it.notitie || "", "notitie"));
       body.appendChild(tr);
+    });
+  }
+
+  function bouwDoelen() {
+    const wrap = document.getElementById("doelen");
+    if (!DOELEN.length) { wrap.hidden = true; return; }
+    const kop = document.createElement("div");
+    kop.className = "doelen-kop"; kop.textContent = DOELEN.length > 1 ? "Doelen" : "Doel";
+    wrap.appendChild(kop);
+    DOELEN.forEach(d => {
+      const el = document.createElement("div");
+      el.className = "doel";
+      const t = document.createElement("p"); t.className = "doel-tekst"; t.textContent = d.doel;
+      const m = document.createElement("p"); m.className = "doel-meta";
+      m.textContent = "Deadline " + d.deadline + " · " + d.meten + (d.bron ? " · Bron: " + d.bron : "");
+      el.appendChild(t); el.appendChild(m);
+      wrap.appendChild(el);
     });
   }
 
@@ -695,6 +732,7 @@ const NIET_DOEN = [
     });
   }
 
+  bouwDoelen();
   bouwMatrix();
   bouwFilters();
   bouwBacklog();
