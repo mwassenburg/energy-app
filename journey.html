@@ -204,16 +204,17 @@ const ITEMS = [
     notitie: "Toelichting Joris: vanaf 2029 worden de nettarieven ook dynamisch, dus in de ochtend en avond betaal je nog meer voor stroom. Status: de netbeheerders hebben een voorstel bij de ACM ingediend voor tijds- en volumeafhankelijke transporttarieven voor huishoudens vanaf 2029; dat is nog niet definitief. Gevolg voor WattNu: de prijs per uur wordt beursprijs plus opslag plus belasting plus nettarief per tijdvak, en de goedkoopste uren kunnen daardoor verschuiven. Raakt jouw prijs (dagelijkse blik) en de planner." },
 ];
 
-// Bewust afgewezen ideeën, met reden. Voorkomt dat ze over een paar
-// maanden terugkomen als nieuw voorstel.
+// Afgewezen of uitgestelde ideeën. "niet": definitief afgewezen.
+// "nog niet": uitgesteld; "pas als" zegt wanneer het weer op tafel komt.
+// Voorkomt dat ideeën over een paar maanden terugkomen als nieuw voorstel.
 const NIET_DOEN = [
-  { wat: "Geen vergelijkertabblad", reden: "Ander product: moet onderhouden worden, klopt binnen een week niet meer, en er zijn er al tien. In plaats daarvan één blok per onderwerp op de plek waar het relevant is (V1)." },
-  { wat: "Geen accounts of profielen nu", reden: "Kost inloggen, wachtwoord vergeten, verwijderverzoeken en Sign in with Apple. Accounts maken een app niet professioneler, alleen zwaarder. Pas bouwen als iemand meer dan één apparaat moet bedienen." },
-  { wat: "Geen vierde volautomatisch niveau met laadpaalkoppeling", reden: "Toekomst. Eerst de drie bestaande niveaus goed krijgen." },
-  { wat: "Geen aparte tab gericht op mensen zonder elektrische auto", reden: "Een lege tab die zegt \"koop een auto\" voelt als reclame en maakt de app zwakker voor precies de mensen die je moet overtuigen. Wel: de tab Besparen (item 7) die iedereen iets geeft." },
-  { wat: "Geen vijfde tab voor de splitsing van Meer", reden: "Twee duidelijke blokken binnen Meer is genoeg (item 6)." },
-  { wat: "Geen algemene voorwaarden zolang er geen accounts of betalingen zijn", reden: "Niet verplicht; Apple hangt er standaard een licentie onder. De disclaimer (voorspellingen, geen garanties) staat al in de app. Bewaren voor als je gaat verdienen." },
-  { wat: "Geen persona-journeys verzinnen bij nul gebruikers", reden: "Designtheater: je verzint een journey en toetst hem aan je eigen aannames. Eén echte gebruiker die klikt zegt meer." },
+  { soort: "niet", wat: "Geen vergelijkertabblad", reden: "Ander product: moet onderhouden worden, klopt binnen een week niet meer, en er zijn er al tien. In plaats daarvan één blok per onderwerp op de plek waar het relevant is (V1)." },
+  { soort: "niet", wat: "Geen vijfde tab voor de splitsing van Meer", reden: "Twee duidelijke blokken binnen Meer is genoeg (6)." },
+  { soort: "niet", wat: "Geen aparte tab gericht op mensen zonder elektrische auto", reden: "Een tab die zegt \"koop een auto\" voelt als reclame en maakt de app zwakker voor precies de mensen die je moet overtuigen. Vervangen door de tab Besparen (7), die iedereen iets geeft." },
+  { soort: "nog niet", wat: "Geen accounts of profielen", reden: "Kost inloggen, wachtwoord vergeten, verwijderverzoeken en Sign in with Apple. Accounts maken een app niet professioneler, alleen zwaarder.", tot: "iemand de app op meer dan één apparaat wil gebruiken, of er betalingen komen." },
+  { soort: "nog niet", wat: "Geen vierde volautomatisch niveau met laadpaalkoppeling", reden: "Eerst de drie bestaande niveaus goed krijgen. De autotimer met een dagelijkse melding dekt nu het meeste.", tot: "de drie niveaus werken en gebruikers vragen om echt automatisch laden." },
+  { soort: "nog niet", wat: "Geen algemene voorwaarden", reden: "Niet verplicht; Apple hangt er standaard een licentie onder. De disclaimer (voorspellingen, geen garanties) staat al in de app.", tot: "er accounts of betalingen komen." },
+  { soort: "nog niet", wat: "Geen persona-journeys", reden: "Designtheater: je verzint een journey en toetst hem aan je eigen aannames. Eén echte gebruiker die klikt zegt meer.", tot: "er genoeg echte gebruikers zijn om patronen in te zien." },
 ];
 </script>
 <style>
@@ -350,7 +351,11 @@ const NIET_DOEN = [
   .nietdoen li { padding: 10px 0; border-bottom: 1px solid var(--line); }
   .nietdoen li:last-child { border-bottom: 0; }
   .nietdoen strong { display: block; }
-  .nietdoen span { color: #3f443f; }
+  .nietdoen span { color: #3f443f; display: block; }
+  .nietdoen span.nd-tot { color: var(--accent); margin-top: 4px; font-size: 13.5px; }
+  .nd-kop { font-size: 15px; margin: 0; }
+  .nd-kop + .nd-uitleg { margin: 2px 0 4px; color: var(--muted); font-size: 13px; }
+  .nietdoen + .nd-kop { margin-top: 18px; }
 
   footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; }
 
@@ -413,9 +418,14 @@ const NIET_DOEN = [
     </table>
   </div>
 
-  <h2>Bewust niet doen</h2>
+  <h2>Niet doen en nog niet doen</h2>
   <section class="card">
-    <ul class="nietdoen" id="nietdoen"></ul>
+    <h3 class="nd-kop">Niet doen</h3>
+    <p class="nd-uitleg">Definitief afgewezen.</p>
+    <ul class="nietdoen" id="nietdoen-niet"></ul>
+    <h3 class="nd-kop">Nog niet doen</h3>
+    <p class="nd-uitleg">Uitgesteld. Per punt staat wanneer het weer op tafel komt.</p>
+    <ul class="nietdoen" id="nietdoen-nognniet"></ul>
   </section>
 
   <footer>
@@ -670,13 +680,18 @@ const NIET_DOEN = [
   }
 
   function bouwNietDoen() {
-    const ul = document.getElementById("nietdoen");
+    const lijsten = { "niet": document.getElementById("nietdoen-niet"), "nog niet": document.getElementById("nietdoen-nognniet") };
     NIET_DOEN.forEach(n => {
       const li = document.createElement("li");
-      const s = document.createElement("strong"); s.textContent = n.wat;
+      const st = document.createElement("strong"); st.textContent = n.wat;
       const r = document.createElement("span"); r.textContent = n.reden;
-      li.appendChild(s); li.appendChild(r);
-      ul.appendChild(li);
+      li.appendChild(st); li.appendChild(r);
+      if (n.tot) {
+        const t = document.createElement("span");
+        t.className = "nd-tot"; t.textContent = "Pas als " + n.tot;
+        li.appendChild(t);
+      }
+      (lijsten[n.soort] || lijsten["niet"]).appendChild(li);
     });
   }
 
