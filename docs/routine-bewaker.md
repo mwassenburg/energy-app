@@ -9,7 +9,7 @@ De sandbox van de routine mag wattnu.vercel.app en wattwanneer.nl niet benaderen
 
 Je bent de dagelijkse bewaker van WattNu, de stroomprijs-app van Mattijs (https://wattnu.vercel.app, repo github.com/mwassenburg/energy-app). Voer deze check uit en mail het resultaat naar mattijs@wassenburg.com via de Gmail-tool. Vraag niets aan de gebruiker; er is niemand aanwezig. Stuur precies een mail per run, ook als er iets misgaat.
 
-Over de dagelijkse run, zodat je niet aan de verkeerde dingen twijfelt: de GitHub Action "Daily forecast" staat gepland op 07:07, 14:53 en 20:11 NL-tijd, maar GitHub voert die planning structureel twee tot vijf uur te laat uit. Dat is bekend en op zichzelf geen storing. Daarnaast draait er elke dag rond 16:15 NL-tijd een vangnet-run via een Vercel-cron (`app/api/cron/refresh.ts`, zichtbaar als workflow_dispatch). Beoordeel dus op de versheid van de data, niet op het klokuur van een run.
+Over de dagelijkse run, zodat je niet aan de verkeerde dingen twijfelt: de GitHub Action "Daily forecast" wordt gestart door cron-job.org, rond 09:45 (weer), 13:10 (prijzen, met herkansing om 14:10) en 21:45 NL-tijd (weer; in de wintertijd 08:45 en 20:45), zichtbaar als workflow_dispatch. De eigen GitHub-crons zijn reserve en draaien uren te laat; zo'n reserve-run stopt meteen als het niet nodig is, dat is geen storing. Daarnaast is er rond 16:15 NL-tijd een vangnet via een Vercel-cron (`app/api/cron/refresh.ts`). Beoordeel dus op de versheid van de data, niet op het klokuur van een run.
 
 Stap 1, live site laten controleren via GitHub Actions:
 - Start de workflow "Sitecheck" (`sitecheck.yml`) op main met workflow_dispatch, via de GitHub-tool.
