@@ -281,7 +281,7 @@ const NIET_DOEN = [
     color: var(--ink);
     background: var(--bg);
   }
-  main { max-width: 1180px; margin: 0 auto; padding: 32px 20px 80px; }
+  main { max-width: 1480px; margin: 0 auto; padding: 32px 20px 80px; }
   h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
   h2 { font-size: 18px; margin: 40px 0 12px; }
   .sub { color: var(--muted); margin: 0 0 20px; }
@@ -367,20 +367,23 @@ const NIET_DOEN = [
   .filters .teller { color: var(--muted); font-size: 13px; margin-left: auto; padding-bottom: 6px; }
 
   .backlog-wrap { overflow-x: auto; }
-  table.backlog { border-collapse: collapse; width: 100%; min-width: 1200px; table-layout: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); font-size: 13.5px; }
-  table.backlog th, table.backlog td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.backlog { border-collapse: collapse; width: 100%; min-width: 900px; table-layout: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); font-size: 13.5px; }
+  table.backlog th, table.backlog td { text-align: left; padding: 8px 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
   table.backlog th { background: #faf9f5; font-size: 12.5px; color: var(--muted); font-weight: 600; position: sticky; top: 0; z-index: 1; }
   table.backlog tr.groep td { background: #faf9f5; font-weight: 600; color: var(--ink); padding-top: 12px; }
   table.backlog tr:last-child td { border-bottom: 0; }
   table.backlog tr.item:target, table.backlog tr.item.licht { background: var(--highlight); }
   table.backlog tr.item { transition: background .6s ease; }
-  table.backlog td.prio { font-family: var(--font-num, ui-monospace, monospace); font-variant-numeric: tabular-nums; color: var(--muted); width: 40px; text-align: right; }
+  table.backlog td.prio { font-family: var(--font-num, ui-monospace, monospace); font-variant-numeric: tabular-nums; color: var(--muted); width: 32px; text-align: right; }
   table.backlog td.nr { font-weight: 700; white-space: nowrap; width: 56px; }
   table.backlog td.nr .dot { margin-right: 6px; vertical-align: -1px; }
+  table.backlog td.titel details.notitie { margin-top: 6px; font-weight: 400; }
+  table.backlog td.titel details.notitie summary { cursor: pointer; color: var(--accent); font-size: 12.5px; width: max-content; }
+  table.backlog td.titel details.notitie p { margin: 4px 0 0; color: var(--ink-2, #3f443f); font-size: 13px; line-height: 1.45; max-width: 68ch; }
   table.backlog td.titel .story { display: block; margin-top: 4px; font-weight: 400; font-style: italic; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
-  table.backlog td.titel { width: 300px; min-width: 240px; font-weight: 500; }
+  table.backlog td.titel { width: auto; min-width: 210px; font-weight: 500; }
   table.backlog td.notitie { color: #3f443f; min-width: 340px; }
-  table.backlog td.klein { color: var(--muted); font-size: 12.5px; width: 110px; }
+  table.backlog td.klein { color: var(--muted); font-size: 12.5px; width: 78px; hyphens: auto; }
   table.backlog td.klein.smal { width: 60px; white-space: nowrap; }
   .badge { display: inline-block; font-size: 11.5px; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); line-height: 1.4; }
   .badge.status-open { background: #f1efe8; color: var(--muted); }
@@ -453,13 +456,12 @@ const NIET_DOEN = [
           <th>Type</th>
           <th>Titel</th>
           <th>Fase</th>
-          <th>Gebruiksniveau</th>
+          <th>Gebruiks&shy;niveau</th>
           <th>Thema</th>
           <th>Epic</th>
           <th>Gemeld door</th>
           <th>Horizon</th>
           <th>Status</th>
-          <th>Notitie</th>
         </tr>
       </thead>
       <tbody id="backlog-body"></tbody>
@@ -487,7 +489,7 @@ const NIET_DOEN = [
 
 <script>
 (function () {
-  const TYPE_LABEL = { story: "User story", taak: "Taak", regel: "Ontwerpregel" };
+  const TYPE_LABEL = { story: "User story", taak: "Taak", regel: "Ontwerp\u00ADregel" };
   const HORIZON_LABEL = { nu: "Nu", volgende: "Volgende", later: "Later" };
   const isJoris = it => /Joris/.test(it.door || "");
   const STATUS_LABEL = { open: "open", bezig: "bezig", klaar: "klaar" };
@@ -749,11 +751,17 @@ const NIET_DOEN = [
       const titelEl = document.createElement("div");
       const tt = document.createElement("span"); tt.textContent = it.titel; titelEl.appendChild(tt);
       if (it.story) { const st = document.createElement("span"); st.className = "story"; st.textContent = it.story; titelEl.appendChild(st); }
+      if (it.notitie) {
+        const d = document.createElement("details"); d.className = "notitie";
+        const sm = document.createElement("summary"); sm.textContent = "Notitie";
+        const p = document.createElement("p"); p.textContent = it.notitie;
+        d.appendChild(sm); d.appendChild(p); titelEl.appendChild(d);
+      }
       tr.appendChild(cell(titelEl, "titel"));
 
       const fases = fasesVan(it);
       const faseTekst = it.fase === "alle" ? "Alle fases" : fases.map(faseLabel).join(", ");
-      const faseCel = cell(faseTekst || "buiten de reis", "klein");
+      const faseCel = cell((faseTekst || "buiten de reis").replace("Terugkoppeling", "Terug\u00ADkoppeling"), "klein");
       if (!faseTekst) faseCel.classList.add("nvt");
       tr.appendChild(faseCel);
 
@@ -763,10 +771,8 @@ const NIET_DOEN = [
       if (!nivTekst) nivCel.classList.add("nvt");
       tr.appendChild(nivCel);
 
-      const catBadge = document.createElement("span");
-      catBadge.className = "badge"; catBadge.textContent = (CATEGORIEEN[it.cat] || {}).label || it.cat;
-      tr.appendChild(cell(catBadge));
-      tr.appendChild(cell(EPICS[it.epic] || "", "klein"));
+      tr.appendChild(cell(((CATEGORIEEN[it.cat] || {}).label || it.cat).replace("Gebruikservaring", "Gebruiks\u00ADervaring"), "klein"));
+      tr.appendChild(cell((EPICS[it.epic] || "").replace("Zonnepanelen", "Zonne\u00ADpanelen").replace("Terugkoppeling", "Terug\u00ADkoppeling"), "klein"));
 
       tr.appendChild(cell(it.door || "", "klein"));
       tr.appendChild(cell(HORIZON_LABEL[it.horizon] || it.horizon, "klein smal"));
@@ -775,7 +781,6 @@ const NIET_DOEN = [
       st.className = "badge status-" + it.status; st.textContent = STATUS_LABEL[it.status] || it.status;
       tr.appendChild(cell(st));
 
-      tr.appendChild(cell(it.notitie || "", "notitie"));
       body.appendChild(tr);
     });
   }
