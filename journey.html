@@ -26,10 +26,10 @@
 // =====================================================================
 
 const FASES = [
-  { key: "onboarding", label: "Onboarding / eerste keer" },
+  { key: "onboarding", label: "Onboarding" },
   { key: "dagelijks",  label: "Dagelijkse blik" },
-  { key: "plannen",    label: "Plannen of routine instellen" },
-  { key: "terug",      label: "Terugkoppeling achteraf" },
+  { key: "plannen",    label: "Plannen" },
+  { key: "terug",      label: "Terugkoppeling" },
 ];
 
 const NIVEAUS = [
@@ -54,9 +54,9 @@ const CATEGORIEEN = {
 
 const EPICS = {
   onboarding: "Onboarding",
-  blik: "Grafiek en dagelijkse blik",
-  laadplan: "Laadplan instellen",
-  terug: "Terugkoppeling en meetdata",
+  blik: "Dagelijkse blik",
+  laadplan: "Plannen",
+  terug: "Terugkoppeling",
   uitleg: "Uitleg en vertrouwen",
   navigatie: "Navigatie en structuur",
   zon: "Zonnepanelen en nieuwe tarieven",
@@ -84,7 +84,7 @@ const ITEMS = [
     notitie: "Geldt voor elke fase en elk niveau. Toets: staat het woord op een energierekening? Zo niet, vertalen." },
   { id: "6", cat: "ux", epic: "navigatie", titel: "Meer-tab opsplitsen in twee blokken",
     fase: "plannen", niveau: "alle", door: "Mattijs", ernst: "laag", status: "open",
-    notitie: "Bovenaan de instellingen (raak je zelden aan), daaronder \"weten en uitzoeken\" (uitleg, records, trefzekerheid). Geen vijfde tab. Instellingen wijzigen hangt losjes onder de fase plannen of routine instellen." },
+    notitie: "Bovenaan de instellingen (raak je zelden aan), daaronder \"weten en uitzoeken\" (uitleg, records, trefzekerheid). Geen vijfde tab. Instellingen wijzigen hangt losjes onder de fase Plannen." },
   { id: "7", cat: "ux", epic: "navigatie", titel: "Nieuwe tab \"Besparen\": apparaten met bedrag per jaar",
     fase: "alle", niveau: "alle", door: "Mattijs", ernst: "midden", status: "open",
     notitie: "Wasmachine, vaatwasser, warmtepomp en elektrische auto met het bedrag per jaar erbij: een rekensom, geen verkooppraatje. Altijd zichtbaar. Met EV staat Laadplan bovenaan; zonder EV is Besparen de hoofdtab. Naam \"Besparen\" gekozen boven \"Tips\" en \"Verschuiven\"." },
