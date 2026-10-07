@@ -323,17 +323,19 @@ const NIET_DOEN = [
   .overal .cel { min-height: 0; }
 
   /* Backlog */
-  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-  .filters button {
-    font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer;
-  }
-  .filters button.actief { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 0 0 12px; }
+  .filters .filter { display: grid; gap: 3px; min-width: 0; }
+  .filters .filter span { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
   .filters select {
-    font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 999px;
+    font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; min-width: 150px; max-width: 100%;
     border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer;
   }
-  .filters .teller { color: var(--muted); font-size: 13px; align-self: center; margin-left: auto; }
+  .filters button {
+    font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--paper); color: var(--accent); cursor: pointer;
+  }
+  .filters select:focus-visible, .filters button:focus-visible, .bol:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .filters .teller { color: var(--muted); font-size: 13px; margin-left: auto; padding-bottom: 6px; }
 
   .backlog-wrap { overflow-x: auto; }
   table.backlog { border-collapse: collapse; width: 100%; min-width: 1100px; table-layout: auto; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); font-size: 13.5px; }
@@ -494,7 +496,7 @@ const NIET_DOEN = [
 
   function springNaar(id) {
     // Zorg dat de rij zichtbaar is, ook als er een filter aanstaat.
-    zetFilter("alle");
+    zetFilter();
     const rij = document.getElementById("item-" + id);
     if (!rij) return;
     rij.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -591,54 +593,92 @@ const NIET_DOEN = [
   }
 
   // ----- Backlog -----
-  let huidigFilter = "alle";
-  function zetFilter(cat) {
-    huidigFilter = cat;
-    document.querySelectorAll("#filters button").forEach(b => b.classList.toggle("actief", b.dataset.cat === cat));
-    const es = document.getElementById("epic-filter");
-    if (es && !cat.startsWith("epic:")) es.value = "";
+  // Vier filters die samen werken: fase, thema, epic en gemeld door.
+  const FILTERS = [
+    { key: "fase", label: "Fase" },
+    { key: "thema", label: "Thema" },
+    { key: "epic", label: "Epic" },
+    { key: "door", label: "Gemeld door" },
+  ];
+  const filterWaarde = { fase: "", thema: "", epic: "", door: "" };
+
+  function past(it) {
+    const f = filterWaarde;
+    if (f.fase) {
+      if (f.fase === "buiten") { if (fasesVan(it).length) return false; }
+      else if (!fasesVan(it).includes(f.fase)) return false;
+    }
+    if (f.thema && it.cat !== f.thema) return false;
+    if (f.epic && it.epic !== f.epic) return false;
+    if (f.door && it.door !== f.door) return false;
+    return true;
+  }
+
+  function pasFiltersToe() {
     let zichtbaar = 0;
-    document.querySelectorAll("#backlog-body tr").forEach(tr => {
-      const toon = cat === "alle"
-        || (cat.startsWith("door:") ? (tr.dataset.door || "").split(",").includes(cat.slice(5))
-          : cat.startsWith("epic:") ? (tr.dataset.epic || "").split(",").includes(cat.slice(5))
-          : tr.dataset.cat === cat);
+    ITEMS.forEach(it => {
+      const tr = document.getElementById("item-" + it.id);
+      const toon = past(it);
       tr.classList.toggle("verborgen", !toon);
-      if (toon && tr.classList.contains("item")) zichtbaar++;
+      if (toon) zichtbaar++;
     });
     const teller = document.querySelector("#filters .teller");
     if (teller) teller.textContent = zichtbaar + " van " + ITEMS.length + " punten";
+    const wis = document.getElementById("filters-wissen");
+    if (wis) wis.hidden = !Object.values(filterWaarde).some(Boolean);
+  }
+
+  // Wordt ook gebruikt door een klik op een bolletje: alle filters uit.
+  function zetFilter() {
+    Object.keys(filterWaarde).forEach(k => {
+      filterWaarde[k] = "";
+      const sel = document.getElementById("filter-" + k);
+      if (sel) sel.value = "";
+    });
+    pasFiltersToe();
+  }
+
+  function opties(key) {
+    const tel = pred => ITEMS.filter(pred).length;
+    if (key === "fase") {
+      return FASES.map(f => ({ v: f.key, t: f.label, n: tel(it => fasesVan(it).includes(f.key)) }))
+        .concat([{ v: "buiten", t: "Buiten de reis", n: tel(it => !fasesVan(it).length) }]);
+    }
+    if (key === "thema") return Object.keys(CATEGORIEEN).map(k => ({ v: k, t: CATEGORIEEN[k].label, n: tel(it => it.cat === k) }));
+    if (key === "epic") {
+      // Epics gegroepeerd per thema
+      return Object.keys(CATEGORIEEN).map(c => ({
+        groep: CATEGORIEEN[c].label,
+        items: Object.keys(EPICS).filter(e => ITEMS.some(it => it.epic === e && it.cat === c))
+          .map(e => ({ v: e, t: EPICS[e], n: tel(it => it.epic === e) })),
+      }));
+    }
+    if (key === "door") return [...new Set(ITEMS.map(it => it.door))].map(d => ({ v: d, t: d, n: tel(it => it.door === d) }));
+    return [];
   }
 
   function bouwFilters() {
     const wrap = document.getElementById("filters");
-    const alle = document.createElement("button");
-    alle.type = "button"; alle.dataset.cat = "alle"; alle.textContent = "Alles";
-    alle.addEventListener("click", () => zetFilter("alle"));
-    wrap.appendChild(alle);
-    Object.keys(CATEGORIEEN).forEach(key => {
-      const b = document.createElement("button");
-      b.type = "button"; b.dataset.cat = key;
-      const n = ITEMS.filter(it => it.cat === key).length;
-      b.textContent = CATEGORIEEN[key].label + " (" + n + ")";
-      b.addEventListener("click", () => zetFilter(key));
-      wrap.appendChild(b);
+    const optie = o => '<option value="' + o.v + '">' + o.t + ' (' + o.n + ')</option>';
+    FILTERS.forEach(f => {
+      const lab = document.createElement("label");
+      lab.className = "filter";
+      const span = document.createElement("span");
+      span.textContent = f.label;
+      const sel = document.createElement("select");
+      sel.id = "filter-" + f.key;
+      const ops = opties(f.key);
+      sel.innerHTML = '<option value="">Alle</option>' + ops.map(o =>
+        o.groep ? '<optgroup label="' + o.groep + '">' + o.items.map(optie).join("") + '</optgroup>' : optie(o)
+      ).join("");
+      sel.addEventListener("change", () => { filterWaarde[f.key] = sel.value; pasFiltersToe(); });
+      lab.appendChild(span); lab.appendChild(sel);
+      wrap.appendChild(lab);
     });
-    ["Mattijs", "Joris"].forEach(naam => {
-      const pb = document.createElement("button");
-      pb.type = "button"; pb.dataset.cat = "door:" + naam;
-      pb.textContent = "Gemeld door " + naam + " (" + ITEMS.filter(it => it.door === naam).length + ")";
-      pb.addEventListener("click", () => zetFilter("door:" + naam));
-      wrap.appendChild(pb);
-    });
-    const sel = document.createElement("select");
-    sel.id = "epic-filter"; sel.setAttribute("aria-label", "Filter op epic");
-    sel.innerHTML = '<option value="">Alle epics</option>' + Object.keys(EPICS).map(k => {
-      const n = ITEMS.filter(it => it.epic === k).length;
-      return '<option value="epic:' + k + '">' + EPICS[k] + ' (' + n + ')</option>';
-    }).join("");
-    sel.addEventListener("change", () => zetFilter(sel.value || "alle"));
-    wrap.appendChild(sel);
+    const wis = document.createElement("button");
+    wis.type = "button"; wis.id = "filters-wissen"; wis.textContent = "Filters wissen"; wis.hidden = true;
+    wis.addEventListener("click", zetFilter);
+    wrap.appendChild(wis);
     const teller = document.createElement("span");
     teller.className = "teller";
     wrap.appendChild(teller);
@@ -737,7 +777,7 @@ const NIET_DOEN = [
   bouwFilters();
   bouwBacklog();
   bouwNietDoen();
-  zetFilter("alle");
+  zetFilter();
 
   // Directe link naar een regel (journey.html#item-26)
   if (location.hash && location.hash.startsWith("#item-")) {
