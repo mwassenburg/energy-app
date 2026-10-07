@@ -20,7 +20,7 @@
 //              (null = buiten de gebruikersreis, alleen in de backlog)
 //    niveau    lijst uit "zelf" | "plannen" | "vanzelf", of "alle", of null
 //    door      wie het meldde: "Mattijs" of "Joris"
-//    ernst     "hoog" | "midden" | "laag" | "nnb" (nog bepalen)
+//    horizon   "nu" | "volgende" | "later" (Now / Next / Later)
 //    status    "open" | "bezig" | "klaar"
 //    notitie   vrije tekst
 // =====================================================================
@@ -29,8 +29,7 @@
 const DOELEN = [
   { doel: "Vijf mensen die niet Mattijs zijn, openen de app minstens twee keer per week",
     deadline: "31 oktober 2026",
-    meten: "Nog afspreken hoe we dit meten.",
-    bron: "Council 14 september 2026" },
+    meten: "Nog afspreken hoe we dit meten.", },
 ];
 
 const FASES = [
@@ -76,139 +75,139 @@ const EPICS = {
 const ITEMS = [
   // Volgorde = prioriteit: bovenaan pak je als eerste op. Verschuif een regel om de prioriteit te wijzigen.
   { id: "1", cat: "ux", epic: "onboarding", titel: "Eerst waarde laten zien, dan pas leverancier en kenteken vragen",
-    fase: "onboarding", niveau: "alle", door: "Mattijs", ernst: "hoog", status: "open",
+    fase: "onboarding", niveau: "alle", door: "Mattijs", horizon: "nu", status: "open",
     notitie: "Leverancier en kenteken worden gevraagd voordat de gebruiker iets van waarde heeft gezien. Laat eerst het stoplicht zien, vraag pas daarna." },
   { id: "2", cat: "ux", epic: "blik", titel: "Bovenste kaart is één zin in euro's, geen grafiek",
-    fase: "dagelijks", niveau: "alle", door: "Mattijs", ernst: "hoog", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Mattijs", horizon: "nu", status: "open",
     notitie: "De dagelijkse blik is het sterkste stuk van de app, mits de bovenste kaart één zin in euro's is en geen grafiek." },
   { id: "5", cat: "ux", epic: "uitleg", titel: "Jargon dat niet op een energierekening staat, weren",
-    fase: "alle", niveau: "alle", door: "Mattijs", ernst: "midden", status: "open",
+    fase: "alle", niveau: "alle", door: "Mattijs", horizon: "nu", status: "open",
     notitie: "Geldt voor elke fase en elk niveau. Toets: staat het woord op een energierekening? Zo niet, vertalen." },
   { id: "25", cat: "ux", epic: "uitleg", titel: "Eén verklarende zin bij de voorspelling",
-    fase: "dagelijks", niveau: "alle", door: "Mattijs", ernst: "hoog", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Mattijs", horizon: "nu", status: "open",
     notitie: "Learning van NextEnergy. Bijvoorbeeld \"Vanmiddag lagere prijzen door veel zon\". De sterkste leen, want het model kent de weerfeatures al. Beschrijving uit het gesprek; geen screenshot bij de projectbestanden (IMG_2804 en IMG_2809 bevatten alleen de algemene uitleg dat zon en wind de prijs drukken)." },
   { id: "12", cat: "ux", epic: "blik", titel: "Prijzen van morgen verversen om 13:00",
-    fase: "dagelijks", niveau: "alle", door: "Joris", ernst: "nnb", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Joris", horizon: "nu", status: "open",
     notitie: "De beursprijzen voor morgen komen rond 13:00 beschikbaar. Nu stuurt de app de dagelijkse melding na de run van 14:45. Uitzoeken hoe vroeg de app de nieuwe prijzen kan tonen." },
   { id: "3", cat: "ux", epic: "laadplan", titel: "Accu-percentage, laadverlies en SOH zijn te technisch",
-    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Mattijs", ernst: "hoog", status: "open",
+    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Mattijs", horizon: "nu", status: "open",
     notitie: "Dit is waar de doorsnee gebruiker afhaakt bij het instellen van een plan." },
   { id: "11", cat: "ux", epic: "laadplan", titel: "Kilometers of kWh invullen in de planner",
-    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Joris", ernst: "nnb", status: "open",
+    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Joris", horizon: "nu", status: "open",
     notitie: "Joris: \"Vul km in of kWh als je weet\". Kilometers zijn voor de meeste mensen makkelijker dan een accupercentage; sluit aan op 3 (accu-percentage, laadverlies en SOH zijn te technisch)." },
   { id: "9", cat: "ux", epic: "laadplan", titel: "Dag en tijd \"klaar om\" kiezen met een draaiwiel",
-    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Joris", ernst: "nnb", status: "open",
+    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Joris", horizon: "nu", status: "open",
     notitie: "Joris: \"Draaitoggel dagen en uren gereed\". Bedoeld is een draaiwiel, zoals bij een wekker, om de dag en het uur te kiezen waarop de auto klaar moet zijn (bevestigd door Joris)." },
   { id: "4", cat: "ux", epic: "terug", titel: "\"Heb je geladen?\" direct belonen met het bespaarde bedrag",
-    fase: "terug", niveau: ["plannen", "vanzelf"], door: "Mattijs", ernst: "midden", status: "open",
+    fase: "terug", niveau: ["plannen", "vanzelf"], door: "Mattijs", horizon: "nu", status: "open",
     notitie: "\"Heb je geladen?\" is een vraag zonder beloning. Laat direct het bedrag zien." },
   { id: "14", cat: "ux", epic: "blik", titel: "Weekgrafiek met de namen van de dagen",
-    fase: "dagelijks", niveau: "alle", door: "Joris", ernst: "nnb", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Joris", horizon: "nu", status: "open",
     notitie: "Joris: \"7 dagen grafiek dagen van week\". Maandag, dinsdag enzovoort onder de staven in plaats van alleen datums." },
   { id: "16", cat: "ux", epic: "blik", titel: "Schakelaar in de grafiek op het startscherm: vandaag, morgen, week",
-    fase: "dagelijks", niveau: "alle", door: "Joris", ernst: "nnb", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Joris", horizon: "nu", status: "open",
     notitie: "Vandaag en Morgen zitten nu samen in tab Nu, met een schakelaar bovenin; de week staat op een eigen tab. Joris wil alle drie in één grafiek kunnen kiezen. Samen bekijken met 27 (dag-navigatie)." },
   { id: "26", cat: "ux", epic: "uitleg", titel: "Uitlegblok met gestapelde blokken: beursprijs + inkoopvergoeding + energiebelasting = totaalprijs",
-    fase: "onboarding", niveau: "alle", door: "Mattijs", ernst: "midden", status: "open",
+    fase: "onboarding", niveau: "alle", door: "Mattijs", horizon: "nu", status: "open",
     notitie: "Learning van NextEnergy. Zie screenshot IMG_2789 (app, onderste paneel \"Uitleg prijzen\"): de beursprijs is de basis, samen met inkoopvergoeding en energiebelasting vormt dit je totaalprijs; gestapeld diagram met haken Beursprijs, Leveringsprijs, Totaalprijs, plus link \"Lees uitgebreide uitleg\" en de regel \"Alle prijzen zijn inclusief btw\". Tekstuele variant op de website: IMG_2800 (Leveringsprijs = Beursprijs + Inkoopvergoeding; Totaalprijs = Leveringsprijs + Energiebelasting)." },
   { id: "29", cat: "ux", epic: "navigatie", titel: "Alleen relevante onderdelen tonen",
-    fase: "alle", niveau: "alle", door: "Mattijs", ernst: "midden", status: "open",
+    fase: "alle", niveau: "alle", door: "Mattijs", horizon: "nu", status: "open",
     notitie: "Learning van NextEnergy. Zoals Laadplan verdwijnt zonder EV, zo ook geen terugleververvelden zonder zonnepanelen. Principe bevestigd in het gesprek; geen apart screenshot." },
   { id: "7", cat: "ux", epic: "navigatie", titel: "Nieuwe tab \"Besparen\": apparaten met bedrag per jaar",
-    fase: "alle", niveau: "alle", door: "Mattijs", ernst: "midden", status: "open",
+    fase: "alle", niveau: "alle", door: "Mattijs", horizon: "nu", status: "open",
     notitie: "Wasmachine, vaatwasser, warmtepomp en elektrische auto met het bedrag per jaar erbij: een rekensom, geen verkooppraatje. Altijd zichtbaar. Met EV staat Laadplan bovenaan; zonder EV is Besparen de hoofdtab. Naam \"Besparen\" gekozen boven \"Tips\" en \"Verschuiven\"." },
   { id: "23", cat: "ux", epic: "blik", titel: "Drie compacte regels onder de grafiek",
-    fase: "dagelijks", niveau: "alle", door: "Mattijs", ernst: "midden", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Mattijs", horizon: "volgende", status: "open",
     notitie: "Learning van NextEnergy. Huidige stroomprijs met tijdvak (\"tussen 08:00 en 09:00\"), huidige gasprijs met geldigheid (\"tot morgen 06:00\"), gemiddelde dalprijs met tijdvak (\"tussen 10:00 en 16:00\"). Screenshot IMG_2792 toont de websitevariant (huidige stroomprijs, gemiddelde stroomprijs, gasprijs vanaf 06:00); de app-variant met tijdvakken is de beschrijving uit het gesprek." },
   { id: "24", cat: "ux", epic: "blik", titel: "Blok \"Prijsvoorspelling\"",
-    fase: "dagelijks", niveau: "alle", door: "Mattijs", ernst: "midden", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Mattijs", horizon: "volgende", status: "open",
     notitie: "Learning van NextEnergy. Datumbereik (vier dagen vooruit), moment van de volgende update (12:00), goedkoopste dag en goedkoopste uren. Beschrijving uit het gesprek; van dit blok zit geen screenshot bij de projectbestanden." },
   { id: "27", cat: "ux", epic: "blik", titel: "Dag-navigatie onder de grafiek",
-    fase: "dagelijks", niveau: "alle", door: "Mattijs", ernst: "laag", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Mattijs", horizon: "volgende", status: "open",
     notitie: "Learning van NextEnergy. Vorige, vandaag, volgende. Screenshot IMG_2792 (website, \"‹ vandaag\" onder de grafiek)." },
   { id: "22", cat: "ux", epic: "blik", titel: "Prijsselector in de grafiek plus btw-schakelaar",
-    fase: "dagelijks", niveau: "alle", door: "Mattijs", ernst: "laag", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Mattijs", horizon: "volgende", status: "open",
     notitie: "Learning van NextEnergy. Keuze Beursprijs, Leveringsprijs, Teruglevering, Totaalprijs, plus één schakelaar voor btw in of uit. Standaard inclusief btw. Screenshots: IMG_2792 (website, schakelaar \"Energieprijs incl. btw\" en keuzelijst \"Totaalprijs\"), IMG_2789 (app, keuzelijst boven de uurtarieven), IMG_2800 (de vier begrippen uitgeschreven)." },
   { id: "6", cat: "ux", epic: "navigatie", titel: "Meer-tab opsplitsen in twee blokken",
-    fase: "plannen", niveau: "alle", door: "Mattijs", ernst: "laag", status: "open",
+    fase: "plannen", niveau: "alle", door: "Mattijs", horizon: "volgende", status: "open",
     notitie: "Bovenaan de instellingen (raak je zelden aan), daaronder \"weten en uitzoeken\" (uitleg, records, trefzekerheid). Geen vijfde tab. Instellingen wijzigen hangt losjes onder de fase Plannen." },
   { id: "15", cat: "ux", epic: "uitleg", titel: "Uitklapvenster onder Meer: heel jaar en hoe goed de voorspelling is",
-    fase: "dagelijks", niveau: "alle", door: "Joris", ernst: "nnb", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Joris", horizon: "volgende", status: "open",
     notitie: "Past in het blok \"weten en uitzoeken\" (6). Trefzekerheid in gewone taal laten zien, niet als vakterm (5)." },
   { id: "20", cat: "ux", epic: "laadplan", titel: "Meer dan één auto",
-    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Joris", ernst: "nnb", status: "open",
+    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Joris", horizon: "volgende", status: "open",
     notitie: "Joris: \"Extra auto\". Tweede auto toevoegen met een eigen laadplan." },
   { id: "19", cat: "ux", epic: "navigatie", titel: "Profiel in het menu",
-    fase: "plannen", niveau: "alle", door: "Joris", ernst: "nnb", status: "open",
+    fase: "plannen", niveau: "alle", door: "Joris", horizon: "volgende", status: "open",
     notitie: "Botst met \"Geen accounts of profielen nu\" onder Bewust niet doen. Bedoelt Joris één plek met al je instellingen, zonder inloggen? Dan past het bij 6. Navragen." },
   { id: "28", cat: "ux", epic: "uitleg", titel: "Kennishub-structuur: onderwerpen als tegels met zoekveld",
-    fase: null, niveau: null, door: "Mattijs", ernst: "laag", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "volgende", status: "open",
     notitie: "Learning van NextEnergy. Per artikel een korte gids. Onderwerpen bij NextEnergy: nieuws, energie, energie besparen, thuisbatterij, zonnepanelen, zakelijke energie, slim laden, groene energie, de app zelf, facturering en betaling. Screenshots: IMG_2785 (zoekveld), IMG_2786 (onderwerptegels), IMG_2787 en IMG_2788 (gidsen met \"Meest gelezen\"), IMG_2778 (ingang vanuit de app onder Ontdek). Past bij het blok \"weten en uitzoeken\" uit item 6." },
   { id: "13", cat: "ux", epic: "terug", titel: "Koppeling met de MID-meter van de laadpaal",
-    fase: "terug", niveau: ["plannen", "vanzelf"], door: "Joris", ernst: "nnb", status: "open",
+    fase: "terug", niveau: ["plannen", "vanzelf"], door: "Joris", horizon: "volgende", status: "open",
     notitie: "Joris: \"Koppelen met MID-meter? Want dan weet je hoeveel je hebt geladen en tegen welke kosten.\" Zou \"Heb je geladen?\" (4) vervangen door echte meetdata. Meetdata uitlezen is iets anders dan de laadpaal aansturen (dat staat onder Bewust niet doen); bespreken of dit binnen die afspraak past. Raakt aan het onderzoek naar slimme-meterdata via P1 en P4." },
   { id: "A2", cat: "app", epic: "appstore", titel: "Apple Developer-account en betaling",
-    fase: null, niveau: null, door: "Mattijs", ernst: "hoog", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "99 dollar per jaar." },
   { id: "A3", cat: "app", epic: "appstore", titel: "App Store Connect aanmaken",
-    fase: null, niveau: null, door: "Mattijs", ernst: "hoog", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "Vraagt om een werknaam; WattNu volstaat, de definitieve naam (A12, A7) kan tot de indiening nog wijzigen." },
   { id: "A5", cat: "app", epic: "appstore", titel: "App-icoon en splashscreen",
-    fase: null, niveau: null, door: "Mattijs", ernst: "midden", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "Moet in de build zitten: zonder icoon weigert App Store Connect de upload van A4." },
   { id: "A4", cat: "app", epic: "appstore", titel: "EAS Build opzetten",
-    fase: null, niveau: null, door: "Mattijs", ernst: "hoog", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "Native build vanuit Expo. Route: EAS Build, dan TestFlight, dan review." },
   { id: "A11", cat: "app", epic: "appstore", titel: "Push-certificaat voor native iOS",
-    fase: null, niveau: null, door: "Mattijs", ernst: "midden", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "Vóór TestFlight regelen, zodat de dagelijkse pushmelding meteen op een iPhone getest kan worden." },
   { id: "A10", cat: "app", epic: "appstore", titel: "TestFlight met Joris",
-    fase: null, niveau: null, door: "Mattijs", ernst: "midden", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "Let op: TestFlight is alleen voor iPhone en Joris heeft Android. Joris test via de webversie of later via Google Play; op TestFlight test je zelf of met iPhone-gebruikers." },
   { id: "A1", cat: "app", epic: "appstore", titel: "Publieke webpagina met privacyverklaring en supportadres",
-    fase: null, niveau: null, door: "Mattijs", ernst: "hoog", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "Verplicht voor de App Store: privacyverklaring op een publieke URL. Simpele pagina naast de app op Vercel, met supportadres." },
   { id: "A8", cat: "app", epic: "appstore", titel: "Privacy-labels invullen",
-    fase: null, niveau: null, door: "Mattijs", ernst: "midden", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "In App Store Connect verklaren wat je verzamelt: weinig, maar pushabonnementen en kenteken tellen mee." },
   { id: "A9", cat: "app", epic: "appstore", titel: "Leeftijdsclassificatie",
-    fase: null, niveau: null, door: "Mattijs", ernst: "laag", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "" },
   { id: "A12", cat: "app", epic: "appstore", titel: "Naamideeën",
-    fase: null, niveau: null, door: "Joris", ernst: "nnb", status: "open",
+    fase: null, niveau: null, door: "Joris", horizon: "later", status: "open",
     notitie: "Laadplanner, Laadmaat, Cheapcharge, Homecheapcharge, Goedkoop laden en waarschijnlijk ook Thuistanken. Input voor A7; de app heet nu WattNu." },
   { id: "A7", cat: "app", epic: "appstore", titel: "Naam, subtitel en beschrijving",
-    fase: null, niveau: null, door: "Mattijs", ernst: "midden", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "Onderdeel van de store-pagina, samen met een supportlink." },
   { id: "A6", cat: "app", epic: "appstore", titel: "Schermafbeeldingen per iPhone-formaat",
-    fase: null, niveau: null, door: "Mattijs", ernst: "midden", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "Onderdeel van de store-pagina." },
   { id: "8", cat: "ux", epic: "onboarding", titel: "Drie vragen voor eigen verbruik",
-    fase: "onboarding", niveau: "alle", door: "Mattijs", ernst: "midden", status: "open",
+    fase: "onboarding", niveau: "alle", door: "Mattijs", horizon: "later", status: "open",
     notitie: "Jaarverbruik in kWh, zonnepanelen ja/nee, laadt thuis een auto ja/nee. Staat op de jaarafrekening. Bij een dynamisch contract bestaan dag- en nachttarief niet meer, maar op de oude jaarafrekening staat het vaak nog gesplitst: vraag om beide of om het totaal. Nodig voor V3." },
   { id: "V2", cat: "verdien", epic: "tips", titel: "ERE-tip bij het laadplan: uitleg plus affiliate-link",
-    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Mattijs", ernst: "midden", status: "open",
+    fase: "plannen", niveau: ["plannen", "vanzelf"], door: "Mattijs", horizon: "later", status: "open",
     notitie: "Sinds 1 januari 2026 zijn de HBE's (hernieuwbare brandstofeenheden) vervangen door ERE's (emissiereductie-eenheden). Die krijg je voor groene stroom die je thuis in een elektrische auto laadt; partijen als lekkerladen.com en Vandebron keren een vergoeding per geladen kWh uit. In het gesprek van 15 september werd nog van HBE's uitgegaan; Joris noemt ze terecht ERE. Eerst uitleggen wat het is en wat het oplevert, daarna de link als handige volgende stap. WattNu weet al wanneer en hoeveel iemand laadt." },
   { id: "V3", cat: "verdien", epic: "leverancier", titel: "Leverancieradvies op basis van eigen verbruik",
-    fase: null, niveau: null, door: "Mattijs", ernst: "midden", status: "open",
+    fase: null, niveau: null, door: "Mattijs", horizon: "later", status: "open",
     notitie: "Reken uit wie voor deze gebruiker écht het goedkoopst is op zijn eigen verbruik (de opslagen van de 24 leveranciers) en zet daar een link bij als die bestaat. Nooit aanbevelen op basis van wie het meest betaalt: dan is de onafhankelijkheid weg en die is de hele waarde. Vereist item 8." },
   { id: "V4", cat: "verdien", epic: "leverancier", titel: "Jaarberekening en vergelijken van energie en ERE",
-    fase: null, niveau: null, door: "Joris", ernst: "nnb", status: "open",
+    fase: null, niveau: null, door: "Joris", horizon: "later", status: "open",
     notitie: "Overlapt met V3 (leverancieradvies op eigen verbruik) en V2 (ERE). Een los vergelijkertabblad staat onder Bewust niet doen; een jaarberekening op je eigen verbruik past wel binnen V3." },
   { id: "V1", cat: "verdien", epic: "tips", titel: "Contextuele tips op de plek waar ze relevant zijn, met affiliate-link",
-    fase: "alle", niveau: "alle", door: "Mattijs", ernst: "midden", status: "open",
+    fase: "alle", niveau: "alle", door: "Mattijs", horizon: "later", status: "open",
     notitie: "In plaats van een vergelijkertabblad: één blok per onderwerp op de plek waar het relevant is. Bij het laadplan bijvoorbeeld \"je kunt hier geld terugkrijgen\". Affiliate loopt in Nederland meestal via netwerken als Daisycon of TradeTracker; energie betaalt vaak 50 tot 100 euro per afgesloten contract. Wel eerst verkeer hebben." },
   { id: "10", cat: "ux", epic: "zon", titel: "Voorspelling zonnepanelen in de grafiek, met knop aan of uit",
-    fase: "dagelijks", niveau: "alle", door: "Joris", ernst: "nnb", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Joris", horizon: "later", status: "open",
     notitie: "Zonnepanelen per richting invoeren kan al, maar de app gebruikt dat nu nog niet. Alleen tonen als iemand zonnepanelen heeft (29). Hangt samen met 17." },
   { id: "17", cat: "ux", epic: "zon", titel: "Opbrengst van de zonnepanelen tonen",
-    fase: "dagelijks", niveau: "alle", door: "Joris", ernst: "nnb", status: "open",
+    fase: "dagelijks", niveau: "alle", door: "Joris", horizon: "later", status: "open",
     notitie: "Hangt samen met 10 en 18. Alleen tonen als iemand zonnepanelen heeft (29)." },
   { id: "18", cat: "ux", epic: "zon", titel: "Variant voor zonnepanelen: kosten van terugleveren",
-    fase: null, niveau: null, door: "Joris", ernst: "nnb", status: "open",
+    fase: null, niveau: null, door: "Joris", horizon: "later", status: "open",
     notitie: "Joris: \"Variant van de app. Saldeerkosten zonnepanelen\". Salderen stopt op 1 januari 2027; daarna gaat terugleveren geld kosten of minder opleveren. Te bespreken: een aparte variant of een onderdeel van dezelfde app dat alleen verschijnt met zonnepanelen (29)." },
   { id: "21", cat: "ux", epic: "zon", titel: "Tijdsafhankelijke nettarieven vanaf 2029 meenemen",
-    fase: ["dagelijks", "plannen"], niveau: "alle", door: "Joris", ernst: "nnb", status: "open",
+    fase: ["dagelijks", "plannen"], niveau: "alle", door: "Joris", horizon: "later", status: "open",
     notitie: "Toelichting Joris: vanaf 2029 worden de nettarieven ook dynamisch, dus in de ochtend en avond betaal je nog meer voor stroom. Status: de netbeheerders hebben een voorstel bij de ACM ingediend voor tijds- en volumeafhankelijke transporttarieven voor huishoudens vanaf 2029; dat is nog niet definitief. Gevolg voor WattNu: de prijs per uur wordt beursprijs plus opslag plus belasting plus nettarief per tijdvak, en de goedkoopste uren kunnen daardoor verschuiven. Raakt jouw prijs (dagelijkse blik) en de planner." },
 ];
 
@@ -272,10 +271,9 @@ const NIET_DOEN = [
   .legenda { display: flex; flex-wrap: wrap; gap: 14px 22px; margin: 10px 0 14px; color: var(--muted); font-size: 13px; }
   .legenda span { display: inline-flex; align-items: center; gap: 6px; }
   .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
-  .dot.hoog { background: var(--hoog); }
-  .dot.midden { background: var(--midden); }
-  .dot.laag { background: var(--laag); }
-  .dot.nnb { background: var(--nnb); }
+  .dot.nu { background: var(--hoog); }
+  .dot.volgende { background: var(--midden); }
+  .dot.later { background: var(--laag); }
   .dot.klaar { background: var(--paper); border: 2px solid var(--klaar); }
 
   /* Matrix */
@@ -306,10 +304,9 @@ const NIET_DOEN = [
     transition: transform .08s ease;
   }
   .bol:hover, .bol:focus-visible { transform: scale(1.12); outline: none; z-index: 2; }
-  .bol.hoog { background: var(--hoog); }
-  .bol.midden { background: var(--midden); }
-  .bol.laag { background: var(--laag); }
-  .bol.nnb { background: var(--nnb); }
+  .bol.nu { background: var(--hoog); }
+  .bol.volgende { background: var(--midden); }
+  .bol.later { background: var(--laag); }
   .bol.klaar { background: var(--paper); color: var(--klaar); border: 2px solid var(--klaar); }
   .bol.bezig::after { content: ""; position: absolute; right: -2px; top: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; }
   .bol[data-tip]:hover::before, .bol[data-tip]:focus-visible::before {
@@ -400,10 +397,9 @@ const NIET_DOEN = [
 
   <h2>User story map: waar zit het in de reis?</h2>
   <div class="legenda">
-    <span><i class="dot hoog"></i> hoog</span>
-    <span><i class="dot midden"></i> midden</span>
-    <span><i class="dot laag"></i> laag</span>
-    <span><i class="dot nnb"></i> nog bepalen</span>
+    <span><i class="dot nu"></i> Nu</span>
+    <span><i class="dot volgende"></i> Volgende</span>
+    <span><i class="dot later"></i> Later</span>
     <span><i class="dot klaar"></i> klaar</span>
     <span>Beweeg over een bolletje voor de titel, klik om naar de regel in de backlog te gaan.</span>
   </div>
@@ -413,7 +409,7 @@ const NIET_DOEN = [
   <div class="card overal" id="overal"></div>
 
   <h2>Backlog</h2>
-  <p class="sub">Op volgorde van prioriteit: wat bovenaan staat pak je als eerste op. Het nummer van een punt blijft altijd hetzelfde; de prio verandert als de volgorde verandert.</p>
+  <p class="sub">Op volgorde van prioriteit: wat bovenaan staat pak je als eerste op. Horizon deelt de lijst in drie stukken: Nu (deze maand, voor het doel), Volgende en Later. Het nummer van een punt blijft altijd hetzelfde; de prio verandert als de volgorde verandert.</p>
   <div class="filters" id="filters"></div>
   <div class="backlog-wrap">
     <table class="backlog" id="backlog">
@@ -427,7 +423,7 @@ const NIET_DOEN = [
           <th>Thema</th>
           <th>Epic</th>
           <th>Gemeld door</th>
-          <th>Ernst</th>
+          <th>Horizon</th>
           <th>Status</th>
           <th>Notitie</th>
         </tr>
@@ -457,7 +453,7 @@ const NIET_DOEN = [
 
 <script>
 (function () {
-  const ERNST_LABEL = { hoog: "hoog", midden: "midden", laag: "laag", nnb: "nog bepalen" };
+  const HORIZON_LABEL = { nu: "Nu", volgende: "Volgende", later: "Later" };
   const isJoris = it => /Joris/.test(it.door || "");
   const STATUS_LABEL = { open: "open", bezig: "bezig", klaar: "klaar" };
   const faseLabel = key => key === "alle" ? "Alle fases" : (FASES.find(f => f.key === key) || {}).label || "";
@@ -480,7 +476,7 @@ const NIET_DOEN = [
     return item.fase === "alle" && item.niveau === "alle";
   }
   function kleurKlasse(item) {
-    return item.status === "klaar" ? "klaar" : item.ernst;
+    return item.status === "klaar" ? "klaar" : item.horizon;
   }
 
   function maakBol(item) {
@@ -593,14 +589,15 @@ const NIET_DOEN = [
   }
 
   // ----- Backlog -----
-  // Vier filters die samen werken: fase, thema, epic en gemeld door.
+  // Filters die samen werken: horizon, fase, thema, epic en gemeld door.
   const FILTERS = [
+    { key: "horizon", label: "Horizon" },
     { key: "fase", label: "Fase" },
     { key: "thema", label: "Thema" },
     { key: "epic", label: "Epic" },
     { key: "door", label: "Gemeld door" },
   ];
-  const filterWaarde = { fase: "", thema: "", epic: "", door: "" };
+  const filterWaarde = { horizon: "", fase: "", thema: "", epic: "", door: "" };
 
   function past(it) {
     const f = filterWaarde;
@@ -608,6 +605,7 @@ const NIET_DOEN = [
       if (f.fase === "buiten") { if (fasesVan(it).length) return false; }
       else if (!fasesVan(it).includes(f.fase)) return false;
     }
+    if (f.horizon && it.horizon !== f.horizon) return false;
     if (f.thema && it.cat !== f.thema) return false;
     if (f.epic && it.epic !== f.epic) return false;
     if (f.door && it.door !== f.door) return false;
@@ -644,6 +642,7 @@ const NIET_DOEN = [
       return FASES.map(f => ({ v: f.key, t: f.label, n: tel(it => fasesVan(it).includes(f.key)) }))
         .concat([{ v: "buiten", t: "Buiten de reis", n: tel(it => !fasesVan(it).length) }]);
     }
+    if (key === "horizon") return Object.keys(HORIZON_LABEL).map(k => ({ v: k, t: HORIZON_LABEL[k], n: tel(it => it.horizon === k) }));
     if (key === "thema") return Object.keys(CATEGORIEEN).map(k => ({ v: k, t: CATEGORIEEN[k].label, n: tel(it => it.cat === k) }));
     if (key === "epic") {
       // Epics gegroepeerd per thema
@@ -728,7 +727,7 @@ const NIET_DOEN = [
       tr.appendChild(cell(EPICS[it.epic] || "", "klein"));
 
       tr.appendChild(cell(it.door || "", "klein"));
-      tr.appendChild(cell(ERNST_LABEL[it.ernst] || it.ernst, "klein smal"));
+      tr.appendChild(cell(HORIZON_LABEL[it.horizon] || it.horizon, "klein smal"));
 
       const st = document.createElement("span");
       st.className = "badge status-" + it.status; st.textContent = STATUS_LABEL[it.status] || it.status;
@@ -750,7 +749,7 @@ const NIET_DOEN = [
       el.className = "doel";
       const t = document.createElement("p"); t.className = "doel-tekst"; t.textContent = d.doel;
       const m = document.createElement("p"); m.className = "doel-meta";
-      m.textContent = "Deadline " + d.deadline + " · " + d.meten + (d.bron ? " · Bron: " + d.bron : "");
+      m.textContent = "Deadline " + d.deadline + " · " + d.meten + "";
       el.appendChild(t); el.appendChild(m);
       wrap.appendChild(el);
     });
