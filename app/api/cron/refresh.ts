@@ -5,7 +5,7 @@
 //      prices:  na de EPEX day-ahead uitslag, start alleen als de prijzen van morgen nog ontbreken
 //               (dezelfde URL dient als herkansing een uur later)
 //  * de Vercel-cron (vangnet, zonder slot): start alleen als de forecast verouderd is
-// Beide sturen Authorization: Bearer CRON_SECRET.
+// Authorization: Bearer CRON_SECRET (Vercel) of Bearer CRONJOB_ORG_SECRET (cron-job.org).
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 const OWNER = 'mwassenburg';
@@ -22,8 +22,9 @@ function tomorrowNL(now: Date): string {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store');
-  const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' });
+  // CRON_SECRET stuurt Vercel zelf mee (vangnet-cron); CRONJOB_ORG_SECRET is de eigen sleutel van cron-job.org.
+  const secrets = [process.env.CRON_SECRET, process.env.CRONJOB_ORG_SECRET].filter((s): s is string => !!s);
+  if (secrets.length && !secrets.some((s) => req.headers.authorization === `Bearer ${s}`)) return res.status(401).json({ error: 'unauthorized' });
 
   const slotParam = String(req.query.slot ?? '');
   const slot = slotParam === 'weather' || slotParam === 'prices' ? slotParam : 'safety-net';

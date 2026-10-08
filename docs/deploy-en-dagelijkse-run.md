@@ -19,7 +19,7 @@ Env vars in Vercel: `CRON_SECRET` (Vercel stuurt die automatisch mee als `Author
 
 ## Planner via cron-job.org (sinds 7 okt)
 
-Analyse 17 sep tot 6 okt: GitHub startte de geplande runs mediaan 3,3 tot 5,3 uur te laat (uitschieters tot 8 uur); de run zelf duurt 6 tot 8 minuten. Een workflow_dispatch start wel binnen seconden. Daarom is cron-job.org nu de planner; die roept `app/api/cron/refresh` aan met `Authorization: Bearer CRON_SECRET`:
+Analyse 17 sep tot 6 okt: GitHub startte de geplande runs mediaan 3,3 tot 5,3 uur te laat (uitschieters tot 8 uur); de run zelf duurt 6 tot 8 minuten. Een workflow_dispatch start wel binnen seconden. Daarom is cron-job.org nu de planner; die roept `app/api/cron/refresh` aan met `Authorization: Bearer CRONJOB_ORG_SECRET` (eigen Vercel env var, Sensitive; de Vercel-cron blijft `CRON_SECRET` gebruiken):
 
 | Job | Tijdzone in cron-job.org | Tijd | URL |
 |---|---|---|---|
