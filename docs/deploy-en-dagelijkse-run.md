@@ -23,15 +23,15 @@ Analyse 17 sep tot 6 okt: GitHub startte de geplande runs mediaan 3,3 tot 5,3 uu
 
 | Job | Tijdzone in cron-job.org | Tijd | URL |
 |---|---|---|---|
-| Weer 00z | UTC | 07:45 | `/api/cron/refresh?slot=weather` |
+| Weer ochtend | Europe/Amsterdam | 06:30 | `/api/cron/refresh?slot=weather` |
 | Prijzen | Europe/Amsterdam | 13:10 | `/api/cron/refresh?slot=prices` |
 | Herkansing prijzen | Europe/Amsterdam | 14:10 | `/api/cron/refresh?slot=prices` |
-| Weer 12z | UTC | 19:45 | `/api/cron/refresh?slot=weather` |
+| Weer avond | Europe/Amsterdam | 18:30 | `/api/cron/refresh?slot=weather` |
 
-Waarom deze tijden (gemeten via Open-Meteo `meta.json`, 7 okt): ICON 00z is om ~03:50 UTC beschikbaar, GFS om ~06:25, ECMWF IFS 9 km om ~06:39 en ECMWF 0,25° rond 07:00 tot 07:30 UTC; 12z-runs zes uur later. Modelruns volgen UTC, EPEX volgt de NL-klok (streeftijd uitslag 12:42), vandaar de tijdzone per job: geen aanpassing nodig bij zomer- en wintertijd. Elke run schrijft in `model/data/weather_runs_log.csv` welke modelrun Open-Meteo op dat moment had; daarmee kunnen we 07:45 en 19:45 bijstellen.
+Waarom deze tijden: het model haalt weer op bij Open-Meteo zonder models-parameter (best_match), en dat is voor NL ICON-gebaseerd (DWD), niet ECMWF. ICON 00z staat rond 03:50 UTC online, 12z rond 15:50 UTC. 06:30 en 18:30 NL geven 40 minuten marge in de zomertijd en 1 uur 40 in de wintertijd. EPEX volgt de NL-klok (streeftijd uitslag 12:42). Alle jobs staan op Europe/Amsterdam. Elke run schrijft in `model/data/weather_runs_log.csv` welke modelruns Open-Meteo op dat moment had; blijkt de marge ruim, dan kan het naar 06:00 en 18:00. (Eerste opzet 7 okt stond op ECMWF-tijden 07:45 en 19:45 UTC; 8 okt aangepast.)
 
 `slot=weather` start altijd (behalve binnen 30 minuten na een vorige run), `slot=prices` alleen als `anchor_day` nog niet morgen is. Zonder slot (de Vercel-cron van 14:00 UTC) blijft het oude vangnet: starten als de forecast ouder is dan 6 uur of morgen ontbreekt.
 
-De crons in `daily.yml` (08:03, 12:23 en 20:03 UTC) zijn reserve; de stap "Reserve nodig?" stopt de run als cron-job.org dat moment al heeft afgehandeld.
+De crons in `daily.yml` (06:15, 12:23 en 18:15 UTC) zijn reserve; de stap "Reserve nodig?" stopt de run als cron-job.org dat moment al heeft afgehandeld.
 
 Pushmeldingen gaan uit in de run waarin `anchor_day` voor het eerst naar morgen springt (normaal de run van 13:10), niet meer aan een vaste cron. `send.ts` stuurt maximaal één melding per abonnee per dag.

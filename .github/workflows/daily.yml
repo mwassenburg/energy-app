@@ -3,16 +3,16 @@ name: Daily forecast
 on:
   # De planner is cron-job.org: die roept app/api/cron/refresh aan, dat deze workflow via
   # workflow_dispatch start (binnen seconden, zonder de vertraging van GitHub-cron):
-  #   07:45 UTC   weer, na de 00z-runs van ECMWF en ICON (09:45 zomertijd, 08:45 wintertijd)
+  #   06:30 NL    weer, na de 00z-run van ICON (DWD, ~03:50 UTC); Open-Meteo best_match is voor NL ICON-gebaseerd
   #   13:10 NL    prijzen, na de EPEX day-ahead uitslag (streeftijd 12:42 NL)
   #   14:10 NL    herkansing prijzen, start alleen als morgen nog ontbreekt
-  #   19:45 UTC   weer, na de 12z-runs (21:45 zomertijd, 20:45 wintertijd)
+  #   18:30 NL    weer, na de 12z-run van ICON (~15:50 UTC)
   # De crons hieronder zijn alleen reserve. GitHub voert ze 3 tot 8 uur te laat uit; de stap
   # "Reserve nodig?" stopt de run als cron-job.org dat moment al heeft afgehandeld. Tijden in UTC.
   schedule:
-    - cron: "3 8 * * *"     # reserve weer 00z
+    - cron: "15 6 * * *"    # reserve weer ochtend
     - cron: "23 12 * * *"   # reserve prijzen
-    - cron: "3 20 * * *"    # reserve weer 12z
+    - cron: "15 18 * * *"   # reserve weer avond
   workflow_dispatch:
     inputs:
       send_push:
@@ -57,8 +57,8 @@ jobs:
               CRON_HM=$(echo "${{ github.event.schedule }}" | awk '{printf "%02d:%02d", $2, $1}')
               NOMINAL=$(date -u -d "today $CRON_HM" +%s)
               [ "$NOMINAL" -gt "$(date -u +%s)" ] && NOMINAL=$((NOMINAL - 86400))
-              # cron-job.org draait 18 minuten voor de reserve; 75 minuten marge.
-              if [ "$(date -u -d "$GEN" +%s)" -ge $((NOMINAL - 4500)) ]; then echo "Forecast al ververst om $GEN; reserve niet nodig"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi ;;
+              # cron-job.org draait 45 min (winter) tot 105 min (zomer) voor de reserve; 2 uur marge.
+              if [ "$(date -u -d "$GEN" +%s)" -ge $((NOMINAL - 7200)) ]; then echo "Forecast al ververst om $GEN; reserve niet nodig"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi ;;
           esac
           echo "run=true" >> "$GITHUB_OUTPUT"
 
