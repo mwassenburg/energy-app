@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-10-10T14:18:07.793658+02:00",
+  "generated_at": "2026-10-10T23:42:11.605052+02:00",
   "anchor_day": "2026-10-11",
   "holdout_mae": {
    "1": 0.0197,
@@ -15,150 +15,6 @@
   "price_basis": "EPEX day-ahead NL, kaal (excl. belasting, opslag, btw)"
  },
  "hours": [
-  {
-   "time": "2026-10-10T00:00:00+02:00",
-   "price": 0.01576,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T01:00:00+02:00",
-   "price": 0.01417,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T02:00:00+02:00",
-   "price": 0.01466,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T03:00:00+02:00",
-   "price": 0.0159,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T04:00:00+02:00",
-   "price": 0.01536,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T05:00:00+02:00",
-   "price": 0.01428,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T06:00:00+02:00",
-   "price": 0.0246,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T07:00:00+02:00",
-   "price": 0.04665,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T08:00:00+02:00",
-   "price": 0.05716,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T09:00:00+02:00",
-   "price": 0.04667,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T10:00:00+02:00",
-   "price": 0.02509,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T11:00:00+02:00",
-   "price": 0.00717,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T12:00:00+02:00",
-   "price": -0.00413,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T13:00:00+02:00",
-   "price": -0.00069,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T14:00:00+02:00",
-   "price": -0.00342,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T15:00:00+02:00",
-   "price": 0.00211,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T16:00:00+02:00",
-   "price": 0.01477,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T17:00:00+02:00",
-   "price": 0.08306,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T18:00:00+02:00",
-   "price": 0.139,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T19:00:00+02:00",
-   "price": 0.16836,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T20:00:00+02:00",
-   "price": 0.14575,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T21:00:00+02:00",
-   "price": 0.12701,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T22:00:00+02:00",
-   "price": 0.12856,
-   "source": "epex",
-   "horizon": 0
-  },
-  {
-   "time": "2026-10-10T23:00:00+02:00",
-   "price": 0.11861,
-   "source": "epex",
-   "horizon": 0
-  },
   {
    "time": "2026-10-11T00:00:00+02:00",
    "price": 0.11542,
@@ -305,1347 +161,1347 @@
   },
   {
    "time": "2026-10-12T00:00:00+02:00",
-   "price": 0.16367,
+   "price": 0.14558,
    "source": "forecast",
    "horizon": 1,
-   "low": 0.14367,
-   "high": 0.18367
+   "low": 0.12558,
+   "high": 0.16558
   },
   {
    "time": "2026-10-12T01:00:00+02:00",
-   "price": 0.15453,
+   "price": 0.12735,
    "source": "forecast",
    "horizon": 1,
-   "low": 0.13453,
-   "high": 0.17453
+   "low": 0.10735,
+   "high": 0.14735
   },
   {
    "time": "2026-10-12T02:00:00+02:00",
-   "price": 0.13975,
+   "price": 0.11587,
    "source": "forecast",
    "horizon": 1,
-   "low": 0.11975,
-   "high": 0.15975
-  },
-  {
-   "time": "2026-10-12T03:00:00+02:00",
-   "price": 0.13583,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.11583,
-   "high": 0.15583
-  },
-  {
-   "time": "2026-10-12T04:00:00+02:00",
-   "price": 0.13618,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.11618,
-   "high": 0.15618
-  },
-  {
-   "time": "2026-10-12T05:00:00+02:00",
-   "price": 0.1473,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.1273,
-   "high": 0.1673
-  },
-  {
-   "time": "2026-10-12T06:00:00+02:00",
-   "price": 0.17695,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.15695,
-   "high": 0.19695
-  },
-  {
-   "time": "2026-10-12T07:00:00+02:00",
-   "price": 0.20336,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.18336,
-   "high": 0.22336
-  },
-  {
-   "time": "2026-10-12T08:00:00+02:00",
-   "price": 0.22528,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.20528,
-   "high": 0.24528
-  },
-  {
-   "time": "2026-10-12T09:00:00+02:00",
-   "price": 0.20004,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.18004,
-   "high": 0.22004
-  },
-  {
-   "time": "2026-10-12T10:00:00+02:00",
-   "price": 0.16276,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.14276,
-   "high": 0.18276
-  },
-  {
-   "time": "2026-10-12T11:00:00+02:00",
-   "price": 0.15072,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.13072,
-   "high": 0.17072
-  },
-  {
-   "time": "2026-10-12T12:00:00+02:00",
-   "price": 0.14004,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.12004,
-   "high": 0.16004
-  },
-  {
-   "time": "2026-10-12T13:00:00+02:00",
-   "price": 0.12007,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.10007,
-   "high": 0.14007
-  },
-  {
-   "time": "2026-10-12T14:00:00+02:00",
-   "price": 0.11804,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.09804,
-   "high": 0.13804
-  },
-  {
-   "time": "2026-10-12T15:00:00+02:00",
-   "price": 0.12518,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.10518,
-   "high": 0.14518
-  },
-  {
-   "time": "2026-10-12T16:00:00+02:00",
-   "price": 0.1552,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.1352,
-   "high": 0.1752
-  },
-  {
-   "time": "2026-10-12T17:00:00+02:00",
-   "price": 0.23824,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.21824,
-   "high": 0.25824
-  },
-  {
-   "time": "2026-10-12T18:00:00+02:00",
-   "price": 0.27485,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.25485,
-   "high": 0.29485
-  },
-  {
-   "time": "2026-10-12T19:00:00+02:00",
-   "price": 0.2689,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.2489,
-   "high": 0.2889
-  },
-  {
-   "time": "2026-10-12T20:00:00+02:00",
-   "price": 0.24574,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.22574,
-   "high": 0.26574
-  },
-  {
-   "time": "2026-10-12T21:00:00+02:00",
-   "price": 0.19522,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.17522,
-   "high": 0.21522
-  },
-  {
-   "time": "2026-10-12T22:00:00+02:00",
-   "price": 0.17458,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.15458,
-   "high": 0.19458
-  },
-  {
-   "time": "2026-10-12T23:00:00+02:00",
-   "price": 0.15332,
-   "source": "forecast",
-   "horizon": 1,
-   "low": 0.13332,
-   "high": 0.17332
-  },
-  {
-   "time": "2026-10-13T00:00:00+02:00",
-   "price": 0.1189,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.0969,
-   "high": 0.1409
-  },
-  {
-   "time": "2026-10-13T01:00:00+02:00",
-   "price": 0.11263,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.09063,
-   "high": 0.13463
-  },
-  {
-   "time": "2026-10-13T02:00:00+02:00",
-   "price": 0.09512,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.07312,
-   "high": 0.11712
-  },
-  {
-   "time": "2026-10-13T03:00:00+02:00",
-   "price": 0.09408,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.07208,
-   "high": 0.11608
-  },
-  {
-   "time": "2026-10-13T04:00:00+02:00",
-   "price": 0.08963,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.06763,
-   "high": 0.11163
-  },
-  {
-   "time": "2026-10-13T05:00:00+02:00",
-   "price": 0.10445,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.08245,
-   "high": 0.12645
-  },
-  {
-   "time": "2026-10-13T06:00:00+02:00",
-   "price": 0.12125,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.09925,
-   "high": 0.14325
-  },
-  {
-   "time": "2026-10-13T07:00:00+02:00",
-   "price": 0.1437,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.1217,
-   "high": 0.1657
-  },
-  {
-   "time": "2026-10-13T08:00:00+02:00",
-   "price": 0.15502,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.13302,
-   "high": 0.17702
-  },
-  {
-   "time": "2026-10-13T09:00:00+02:00",
-   "price": 0.13974,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.11774,
-   "high": 0.16174
-  },
-  {
-   "time": "2026-10-13T10:00:00+02:00",
-   "price": 0.11532,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.09332,
-   "high": 0.13732
-  },
-  {
-   "time": "2026-10-13T11:00:00+02:00",
-   "price": 0.10567,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.08367,
-   "high": 0.12767
-  },
-  {
-   "time": "2026-10-13T12:00:00+02:00",
-   "price": 0.09517,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.07317,
-   "high": 0.11717
-  },
-  {
-   "time": "2026-10-13T13:00:00+02:00",
-   "price": 0.07314,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.05114,
-   "high": 0.09514
-  },
-  {
-   "time": "2026-10-13T14:00:00+02:00",
-   "price": 0.07938,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.05738,
-   "high": 0.10138
-  },
-  {
-   "time": "2026-10-13T15:00:00+02:00",
-   "price": 0.09708,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.07508,
-   "high": 0.11908
-  },
-  {
-   "time": "2026-10-13T16:00:00+02:00",
-   "price": 0.1008,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.0788,
-   "high": 0.1228
-  },
-  {
-   "time": "2026-10-13T17:00:00+02:00",
-   "price": 0.14768,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.12568,
-   "high": 0.16968
-  },
-  {
-   "time": "2026-10-13T18:00:00+02:00",
-   "price": 0.16541,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.14341,
-   "high": 0.18741
-  },
-  {
-   "time": "2026-10-13T19:00:00+02:00",
-   "price": 0.16972,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.14772,
-   "high": 0.19172
-  },
-  {
-   "time": "2026-10-13T20:00:00+02:00",
-   "price": 0.16068,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.13868,
-   "high": 0.18268
-  },
-  {
-   "time": "2026-10-13T21:00:00+02:00",
-   "price": 0.15483,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.13283,
-   "high": 0.17683
-  },
-  {
-   "time": "2026-10-13T22:00:00+02:00",
-   "price": 0.14364,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.12164,
-   "high": 0.16564
-  },
-  {
-   "time": "2026-10-13T23:00:00+02:00",
-   "price": 0.14201,
-   "source": "forecast",
-   "horizon": 2,
-   "low": 0.12001,
-   "high": 0.16401
-  },
-  {
-   "time": "2026-10-14T00:00:00+02:00",
-   "price": 0.13924,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.11524,
-   "high": 0.16324
-  },
-  {
-   "time": "2026-10-14T01:00:00+02:00",
-   "price": 0.13539,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.11139,
-   "high": 0.15939
-  },
-  {
-   "time": "2026-10-14T02:00:00+02:00",
-   "price": 0.1299,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.1059,
-   "high": 0.1539
-  },
-  {
-   "time": "2026-10-14T03:00:00+02:00",
-   "price": 0.13815,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.11415,
-   "high": 0.16215
-  },
-  {
-   "time": "2026-10-14T04:00:00+02:00",
-   "price": 0.14096,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.11696,
-   "high": 0.16496
-  },
-  {
-   "time": "2026-10-14T05:00:00+02:00",
-   "price": 0.15745,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.13345,
-   "high": 0.18145
-  },
-  {
-   "time": "2026-10-14T06:00:00+02:00",
-   "price": 0.18053,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.15653,
-   "high": 0.20453
-  },
-  {
-   "time": "2026-10-14T07:00:00+02:00",
-   "price": 0.21419,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.19019,
-   "high": 0.23819
-  },
-  {
-   "time": "2026-10-14T08:00:00+02:00",
-   "price": 0.22495,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.20095,
-   "high": 0.24895
-  },
-  {
-   "time": "2026-10-14T09:00:00+02:00",
-   "price": 0.20679,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.18279,
-   "high": 0.23079
-  },
-  {
-   "time": "2026-10-14T10:00:00+02:00",
-   "price": 0.19027,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.16627,
-   "high": 0.21427
-  },
-  {
-   "time": "2026-10-14T11:00:00+02:00",
-   "price": 0.15055,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.12655,
-   "high": 0.17455
-  },
-  {
-   "time": "2026-10-14T12:00:00+02:00",
-   "price": 0.11515,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.09115,
-   "high": 0.13915
-  },
-  {
-   "time": "2026-10-14T13:00:00+02:00",
-   "price": 0.09471,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.07071,
-   "high": 0.11871
-  },
-  {
-   "time": "2026-10-14T14:00:00+02:00",
-   "price": 0.11171,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.08771,
-   "high": 0.13571
-  },
-  {
-   "time": "2026-10-14T15:00:00+02:00",
-   "price": 0.13747,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.11347,
-   "high": 0.16147
-  },
-  {
-   "time": "2026-10-14T16:00:00+02:00",
-   "price": 0.17385,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.14985,
-   "high": 0.19785
-  },
-  {
-   "time": "2026-10-14T17:00:00+02:00",
-   "price": 0.21694,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.19294,
-   "high": 0.24094
-  },
-  {
-   "time": "2026-10-14T18:00:00+02:00",
-   "price": 0.26585,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.24185,
-   "high": 0.28985
-  },
-  {
-   "time": "2026-10-14T19:00:00+02:00",
-   "price": 0.26214,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.23814,
-   "high": 0.28614
-  },
-  {
-   "time": "2026-10-14T20:00:00+02:00",
-   "price": 0.23082,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.20682,
-   "high": 0.25482
-  },
-  {
-   "time": "2026-10-14T21:00:00+02:00",
-   "price": 0.20328,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.17928,
-   "high": 0.22728
-  },
-  {
-   "time": "2026-10-14T22:00:00+02:00",
-   "price": 0.182,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.158,
-   "high": 0.206
-  },
-  {
-   "time": "2026-10-14T23:00:00+02:00",
-   "price": 0.1614,
-   "source": "forecast",
-   "horizon": 3,
-   "low": 0.1374,
-   "high": 0.1854
-  },
-  {
-   "time": "2026-10-15T00:00:00+02:00",
-   "price": 0.16312,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.13712,
-   "high": 0.18912
-  },
-  {
-   "time": "2026-10-15T01:00:00+02:00",
-   "price": 0.1439,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.1179,
-   "high": 0.1699
-  },
-  {
-   "time": "2026-10-15T02:00:00+02:00",
-   "price": 0.1354,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.1094,
-   "high": 0.1614
-  },
-  {
-   "time": "2026-10-15T03:00:00+02:00",
-   "price": 0.13681,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.11081,
-   "high": 0.16281
-  },
-  {
-   "time": "2026-10-15T04:00:00+02:00",
-   "price": 0.13876,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.11276,
-   "high": 0.16476
-  },
-  {
-   "time": "2026-10-15T05:00:00+02:00",
-   "price": 0.1449,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.1189,
-   "high": 0.1709
-  },
-  {
-   "time": "2026-10-15T06:00:00+02:00",
-   "price": 0.17901,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.15301,
-   "high": 0.20501
-  },
-  {
-   "time": "2026-10-15T07:00:00+02:00",
-   "price": 0.21422,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.18822,
-   "high": 0.24022
-  },
-  {
-   "time": "2026-10-15T08:00:00+02:00",
-   "price": 0.2231,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.1971,
-   "high": 0.2491
-  },
-  {
-   "time": "2026-10-15T09:00:00+02:00",
-   "price": 0.20382,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.17782,
-   "high": 0.22982
-  },
-  {
-   "time": "2026-10-15T10:00:00+02:00",
-   "price": 0.17842,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.15242,
-   "high": 0.20442
-  },
-  {
-   "time": "2026-10-15T11:00:00+02:00",
-   "price": 0.1376,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.1116,
-   "high": 0.1636
-  },
-  {
-   "time": "2026-10-15T12:00:00+02:00",
-   "price": 0.10594,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.07994,
-   "high": 0.13194
-  },
-  {
-   "time": "2026-10-15T13:00:00+02:00",
-   "price": 0.0777,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.0517,
-   "high": 0.1037
-  },
-  {
-   "time": "2026-10-15T14:00:00+02:00",
-   "price": 0.09945,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.07345,
-   "high": 0.12545
-  },
-  {
-   "time": "2026-10-15T15:00:00+02:00",
-   "price": 0.12359,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.09759,
-   "high": 0.14959
-  },
-  {
-   "time": "2026-10-15T16:00:00+02:00",
-   "price": 0.16132,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.13532,
-   "high": 0.18732
-  },
-  {
-   "time": "2026-10-15T17:00:00+02:00",
-   "price": 0.20179,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.17579,
-   "high": 0.22779
-  },
-  {
-   "time": "2026-10-15T18:00:00+02:00",
-   "price": 0.22833,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.20233,
-   "high": 0.25433
-  },
-  {
-   "time": "2026-10-15T19:00:00+02:00",
-   "price": 0.24187,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.21587,
-   "high": 0.26787
-  },
-  {
-   "time": "2026-10-15T20:00:00+02:00",
-   "price": 0.23232,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.20632,
-   "high": 0.25832
-  },
-  {
-   "time": "2026-10-15T21:00:00+02:00",
-   "price": 0.19838,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.17238,
-   "high": 0.22438
-  },
-  {
-   "time": "2026-10-15T22:00:00+02:00",
-   "price": 0.18065,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.15465,
-   "high": 0.20665
-  },
-  {
-   "time": "2026-10-15T23:00:00+02:00",
-   "price": 0.15789,
-   "source": "forecast",
-   "horizon": 4,
-   "low": 0.13189,
-   "high": 0.18389
-  },
-  {
-   "time": "2026-10-16T00:00:00+02:00",
-   "price": 0.14703,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.11903,
-   "high": 0.17503
-  },
-  {
-   "time": "2026-10-16T01:00:00+02:00",
-   "price": 0.12892,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.10092,
-   "high": 0.15692
-  },
-  {
-   "time": "2026-10-16T02:00:00+02:00",
-   "price": 0.11934,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.09134,
-   "high": 0.14734
-  },
-  {
-   "time": "2026-10-16T03:00:00+02:00",
-   "price": 0.1217,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.0937,
-   "high": 0.1497
-  },
-  {
-   "time": "2026-10-16T04:00:00+02:00",
-   "price": 0.12875,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.10075,
-   "high": 0.15675
-  },
-  {
-   "time": "2026-10-16T05:00:00+02:00",
-   "price": 0.13726,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.10926,
-   "high": 0.16526
-  },
-  {
-   "time": "2026-10-16T06:00:00+02:00",
-   "price": 0.15843,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.13043,
-   "high": 0.18643
-  },
-  {
-   "time": "2026-10-16T07:00:00+02:00",
-   "price": 0.19195,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.16395,
-   "high": 0.21995
-  },
-  {
-   "time": "2026-10-16T08:00:00+02:00",
-   "price": 0.20692,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.17892,
-   "high": 0.23492
-  },
-  {
-   "time": "2026-10-16T09:00:00+02:00",
-   "price": 0.1813,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.1533,
-   "high": 0.2093
-  },
-  {
-   "time": "2026-10-16T10:00:00+02:00",
-   "price": 0.16183,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.13383,
-   "high": 0.18983
-  },
-  {
-   "time": "2026-10-16T11:00:00+02:00",
-   "price": 0.14799,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.11999,
-   "high": 0.17599
-  },
-  {
-   "time": "2026-10-16T12:00:00+02:00",
-   "price": 0.12497,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.09697,
-   "high": 0.15297
-  },
-  {
-   "time": "2026-10-16T13:00:00+02:00",
-   "price": 0.10787,
-   "source": "forecast",
-   "horizon": 5,
-   "low": 0.07987,
+   "low": 0.09587,
    "high": 0.13587
   },
   {
-   "time": "2026-10-16T14:00:00+02:00",
-   "price": 0.11434,
+   "time": "2026-10-12T03:00:00+02:00",
+   "price": 0.11232,
    "source": "forecast",
-   "horizon": 5,
-   "low": 0.08634,
-   "high": 0.14234
+   "horizon": 1,
+   "low": 0.09232,
+   "high": 0.13232
   },
   {
-   "time": "2026-10-16T15:00:00+02:00",
-   "price": 0.12452,
+   "time": "2026-10-12T04:00:00+02:00",
+   "price": 0.12435,
    "source": "forecast",
-   "horizon": 5,
-   "low": 0.09652,
-   "high": 0.15252
+   "horizon": 1,
+   "low": 0.10435,
+   "high": 0.14435
   },
   {
-   "time": "2026-10-16T16:00:00+02:00",
-   "price": 0.1512,
+   "time": "2026-10-12T05:00:00+02:00",
+   "price": 0.12293,
    "source": "forecast",
-   "horizon": 5,
-   "low": 0.1232,
-   "high": 0.1792
+   "horizon": 1,
+   "low": 0.10293,
+   "high": 0.14293
   },
   {
-   "time": "2026-10-16T17:00:00+02:00",
-   "price": 0.17588,
+   "time": "2026-10-12T06:00:00+02:00",
+   "price": 0.1444,
    "source": "forecast",
-   "horizon": 5,
-   "low": 0.14788,
-   "high": 0.20388
+   "horizon": 1,
+   "low": 0.1244,
+   "high": 0.1644
   },
   {
-   "time": "2026-10-16T18:00:00+02:00",
-   "price": 0.19378,
+   "time": "2026-10-12T07:00:00+02:00",
+   "price": 0.18484,
    "source": "forecast",
-   "horizon": 5,
-   "low": 0.16578,
-   "high": 0.22178
+   "horizon": 1,
+   "low": 0.16484,
+   "high": 0.20484
   },
   {
-   "time": "2026-10-16T19:00:00+02:00",
-   "price": 0.20044,
+   "time": "2026-10-12T08:00:00+02:00",
+   "price": 0.198,
    "source": "forecast",
-   "horizon": 5,
-   "low": 0.17244,
-   "high": 0.22844
+   "horizon": 1,
+   "low": 0.178,
+   "high": 0.218
   },
   {
-   "time": "2026-10-16T20:00:00+02:00",
-   "price": 0.18514,
+   "time": "2026-10-12T09:00:00+02:00",
+   "price": 0.17821,
    "source": "forecast",
-   "horizon": 5,
-   "low": 0.15714,
-   "high": 0.21314
+   "horizon": 1,
+   "low": 0.15821,
+   "high": 0.19821
   },
   {
-   "time": "2026-10-16T21:00:00+02:00",
-   "price": 0.17008,
+   "time": "2026-10-12T10:00:00+02:00",
+   "price": 0.14378,
    "source": "forecast",
-   "horizon": 5,
-   "low": 0.14208,
-   "high": 0.19808
+   "horizon": 1,
+   "low": 0.12378,
+   "high": 0.16378
   },
   {
-   "time": "2026-10-16T22:00:00+02:00",
-   "price": 0.1658,
+   "time": "2026-10-12T11:00:00+02:00",
+   "price": 0.12519,
    "source": "forecast",
-   "horizon": 5,
-   "low": 0.1378,
-   "high": 0.1938
+   "horizon": 1,
+   "low": 0.10519,
+   "high": 0.14519
   },
   {
-   "time": "2026-10-16T23:00:00+02:00",
-   "price": 0.15385,
+   "time": "2026-10-12T12:00:00+02:00",
+   "price": 0.12357,
    "source": "forecast",
-   "horizon": 5,
-   "low": 0.12585,
-   "high": 0.18185
+   "horizon": 1,
+   "low": 0.10357,
+   "high": 0.14357
   },
   {
-   "time": "2026-10-17T00:00:00+02:00",
-   "price": 0.13144,
+   "time": "2026-10-12T13:00:00+02:00",
+   "price": 0.10763,
    "source": "forecast",
-   "horizon": 6,
-   "low": 0.10144,
-   "high": 0.16144
+   "horizon": 1,
+   "low": 0.08763,
+   "high": 0.12763
   },
   {
-   "time": "2026-10-17T01:00:00+02:00",
-   "price": 0.12851,
+   "time": "2026-10-12T14:00:00+02:00",
+   "price": 0.09812,
    "source": "forecast",
-   "horizon": 6,
-   "low": 0.09851,
-   "high": 0.15851
+   "horizon": 1,
+   "low": 0.07812,
+   "high": 0.11812
   },
   {
-   "time": "2026-10-17T02:00:00+02:00",
-   "price": 0.11291,
+   "time": "2026-10-12T15:00:00+02:00",
+   "price": 0.11102,
    "source": "forecast",
-   "horizon": 6,
-   "low": 0.08291,
-   "high": 0.14291
+   "horizon": 1,
+   "low": 0.09102,
+   "high": 0.13102
   },
   {
-   "time": "2026-10-17T03:00:00+02:00",
-   "price": 0.11118,
+   "time": "2026-10-12T16:00:00+02:00",
+   "price": 0.14938,
    "source": "forecast",
-   "horizon": 6,
-   "low": 0.08118,
-   "high": 0.14118
+   "horizon": 1,
+   "low": 0.12938,
+   "high": 0.16938
   },
   {
-   "time": "2026-10-17T04:00:00+02:00",
-   "price": 0.11436,
+   "time": "2026-10-12T17:00:00+02:00",
+   "price": 0.19672,
    "source": "forecast",
-   "horizon": 6,
-   "low": 0.08436,
-   "high": 0.14436
+   "horizon": 1,
+   "low": 0.17672,
+   "high": 0.21672
   },
   {
-   "time": "2026-10-17T05:00:00+02:00",
-   "price": 0.1159,
+   "time": "2026-10-12T18:00:00+02:00",
+   "price": 0.22415,
    "source": "forecast",
-   "horizon": 6,
-   "low": 0.0859,
-   "high": 0.1459
+   "horizon": 1,
+   "low": 0.20415,
+   "high": 0.24415
   },
   {
-   "time": "2026-10-17T06:00:00+02:00",
-   "price": 0.12086,
+   "time": "2026-10-12T19:00:00+02:00",
+   "price": 0.20383,
    "source": "forecast",
-   "horizon": 6,
-   "low": 0.09086,
-   "high": 0.15086
+   "horizon": 1,
+   "low": 0.18383,
+   "high": 0.22383
   },
   {
-   "time": "2026-10-17T07:00:00+02:00",
-   "price": 0.13785,
+   "time": "2026-10-12T20:00:00+02:00",
+   "price": 0.17726,
    "source": "forecast",
-   "horizon": 6,
-   "low": 0.10785,
-   "high": 0.16785
+   "horizon": 1,
+   "low": 0.15726,
+   "high": 0.19726
   },
   {
-   "time": "2026-10-17T08:00:00+02:00",
-   "price": 0.12404,
+   "time": "2026-10-12T21:00:00+02:00",
+   "price": 0.15525,
    "source": "forecast",
-   "horizon": 6,
-   "low": 0.09404,
-   "high": 0.15404
+   "horizon": 1,
+   "low": 0.13525,
+   "high": 0.17525
   },
   {
-   "time": "2026-10-17T09:00:00+02:00",
-   "price": 0.10407,
+   "time": "2026-10-12T22:00:00+02:00",
+   "price": 0.15328,
    "source": "forecast",
-   "horizon": 6,
-   "low": 0.07407,
-   "high": 0.13407
+   "horizon": 1,
+   "low": 0.13328,
+   "high": 0.17328
   },
   {
-   "time": "2026-10-17T10:00:00+02:00",
-   "price": 0.0727,
+   "time": "2026-10-12T23:00:00+02:00",
+   "price": 0.13398,
    "source": "forecast",
-   "horizon": 6,
-   "low": 0.0427,
+   "horizon": 1,
+   "low": 0.11398,
+   "high": 0.15398
+  },
+  {
+   "time": "2026-10-13T00:00:00+02:00",
+   "price": 0.06723,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.04523,
+   "high": 0.08923
+  },
+  {
+   "time": "2026-10-13T01:00:00+02:00",
+   "price": 0.06398,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.04198,
+   "high": 0.08598
+  },
+  {
+   "time": "2026-10-13T02:00:00+02:00",
+   "price": 0.05654,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.03454,
+   "high": 0.07854
+  },
+  {
+   "time": "2026-10-13T03:00:00+02:00",
+   "price": 0.05631,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.03431,
+   "high": 0.07831
+  },
+  {
+   "time": "2026-10-13T04:00:00+02:00",
+   "price": 0.05192,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.02992,
+   "high": 0.07392
+  },
+  {
+   "time": "2026-10-13T05:00:00+02:00",
+   "price": 0.04755,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.02555,
+   "high": 0.06955
+  },
+  {
+   "time": "2026-10-13T06:00:00+02:00",
+   "price": 0.05796,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.03596,
+   "high": 0.07996
+  },
+  {
+   "time": "2026-10-13T07:00:00+02:00",
+   "price": 0.07374,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.05174,
+   "high": 0.09574
+  },
+  {
+   "time": "2026-10-13T08:00:00+02:00",
+   "price": 0.08609,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.06409,
+   "high": 0.10809
+  },
+  {
+   "time": "2026-10-13T09:00:00+02:00",
+   "price": 0.07429,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.05229,
+   "high": 0.09629
+  },
+  {
+   "time": "2026-10-13T10:00:00+02:00",
+   "price": 0.06809,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.04609,
+   "high": 0.09009
+  },
+  {
+   "time": "2026-10-13T11:00:00+02:00",
+   "price": 0.08388,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.06188,
+   "high": 0.10588
+  },
+  {
+   "time": "2026-10-13T12:00:00+02:00",
+   "price": 0.07779,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.05579,
+   "high": 0.09979
+  },
+  {
+   "time": "2026-10-13T13:00:00+02:00",
+   "price": 0.08149,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.05949,
+   "high": 0.10349
+  },
+  {
+   "time": "2026-10-13T14:00:00+02:00",
+   "price": 0.04485,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.02285,
+   "high": 0.06685
+  },
+  {
+   "time": "2026-10-13T15:00:00+02:00",
+   "price": 0.05307,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.03107,
+   "high": 0.07507
+  },
+  {
+   "time": "2026-10-13T16:00:00+02:00",
+   "price": 0.06443,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.04243,
+   "high": 0.08643
+  },
+  {
+   "time": "2026-10-13T17:00:00+02:00",
+   "price": 0.07593,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.05393,
+   "high": 0.09793
+  },
+  {
+   "time": "2026-10-13T18:00:00+02:00",
+   "price": 0.06774,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.04574,
+   "high": 0.08974
+  },
+  {
+   "time": "2026-10-13T19:00:00+02:00",
+   "price": 0.06396,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.04196,
+   "high": 0.08596
+  },
+  {
+   "time": "2026-10-13T20:00:00+02:00",
+   "price": 0.05872,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.03672,
+   "high": 0.08072
+  },
+  {
+   "time": "2026-10-13T21:00:00+02:00",
+   "price": 0.0518,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.0298,
+   "high": 0.0738
+  },
+  {
+   "time": "2026-10-13T22:00:00+02:00",
+   "price": 0.05207,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.03007,
+   "high": 0.07407
+  },
+  {
+   "time": "2026-10-13T23:00:00+02:00",
+   "price": 0.04876,
+   "source": "forecast",
+   "horizon": 2,
+   "low": 0.02676,
+   "high": 0.07076
+  },
+  {
+   "time": "2026-10-14T00:00:00+02:00",
+   "price": 0.04533,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.02133,
+   "high": 0.06933
+  },
+  {
+   "time": "2026-10-14T01:00:00+02:00",
+   "price": 0.04191,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.01791,
+   "high": 0.06591
+  },
+  {
+   "time": "2026-10-14T02:00:00+02:00",
+   "price": 0.03978,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.01578,
+   "high": 0.06378
+  },
+  {
+   "time": "2026-10-14T03:00:00+02:00",
+   "price": 0.04725,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.02325,
+   "high": 0.07125
+  },
+  {
+   "time": "2026-10-14T04:00:00+02:00",
+   "price": 0.05264,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.02864,
+   "high": 0.07664
+  },
+  {
+   "time": "2026-10-14T05:00:00+02:00",
+   "price": 0.0611,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.0371,
+   "high": 0.0851
+  },
+  {
+   "time": "2026-10-14T06:00:00+02:00",
+   "price": 0.07533,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.05133,
+   "high": 0.09933
+  },
+  {
+   "time": "2026-10-14T07:00:00+02:00",
+   "price": 0.10028,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.07628,
+   "high": 0.12428
+  },
+  {
+   "time": "2026-10-14T08:00:00+02:00",
+   "price": 0.11146,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.08746,
+   "high": 0.13546
+  },
+  {
+   "time": "2026-10-14T09:00:00+02:00",
+   "price": 0.10769,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.08369,
+   "high": 0.13169
+  },
+  {
+   "time": "2026-10-14T10:00:00+02:00",
+   "price": 0.09982,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.07582,
+   "high": 0.12382
+  },
+  {
+   "time": "2026-10-14T11:00:00+02:00",
+   "price": 0.10046,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.07646,
+   "high": 0.12446
+  },
+  {
+   "time": "2026-10-14T12:00:00+02:00",
+   "price": 0.08575,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.06175,
+   "high": 0.10975
+  },
+  {
+   "time": "2026-10-14T13:00:00+02:00",
+   "price": 0.0787,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.0547,
    "high": 0.1027
   },
   {
-   "time": "2026-10-17T11:00:00+02:00",
-   "price": 0.05748,
+   "time": "2026-10-14T14:00:00+02:00",
+   "price": 0.08456,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.06056,
+   "high": 0.10856
+  },
+  {
+   "time": "2026-10-14T15:00:00+02:00",
+   "price": 0.08877,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.06477,
+   "high": 0.11277
+  },
+  {
+   "time": "2026-10-14T16:00:00+02:00",
+   "price": 0.09402,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.07002,
+   "high": 0.11802
+  },
+  {
+   "time": "2026-10-14T17:00:00+02:00",
+   "price": 0.11488,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.09088,
+   "high": 0.13888
+  },
+  {
+   "time": "2026-10-14T18:00:00+02:00",
+   "price": 0.12707,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.10307,
+   "high": 0.15107
+  },
+  {
+   "time": "2026-10-14T19:00:00+02:00",
+   "price": 0.12836,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.10436,
+   "high": 0.15236
+  },
+  {
+   "time": "2026-10-14T20:00:00+02:00",
+   "price": 0.11318,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.08918,
+   "high": 0.13718
+  },
+  {
+   "time": "2026-10-14T21:00:00+02:00",
+   "price": 0.09878,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.07478,
+   "high": 0.12278
+  },
+  {
+   "time": "2026-10-14T22:00:00+02:00",
+   "price": 0.08641,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.06241,
+   "high": 0.11041
+  },
+  {
+   "time": "2026-10-14T23:00:00+02:00",
+   "price": 0.07906,
+   "source": "forecast",
+   "horizon": 3,
+   "low": 0.05506,
+   "high": 0.10306
+  },
+  {
+   "time": "2026-10-15T00:00:00+02:00",
+   "price": 0.09162,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.06562,
+   "high": 0.11762
+  },
+  {
+   "time": "2026-10-15T01:00:00+02:00",
+   "price": 0.0869,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.0609,
+   "high": 0.1129
+  },
+  {
+   "time": "2026-10-15T02:00:00+02:00",
+   "price": 0.07795,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.05195,
+   "high": 0.10395
+  },
+  {
+   "time": "2026-10-15T03:00:00+02:00",
+   "price": 0.07768,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.05168,
+   "high": 0.10368
+  },
+  {
+   "time": "2026-10-15T04:00:00+02:00",
+   "price": 0.07611,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.05011,
+   "high": 0.10211
+  },
+  {
+   "time": "2026-10-15T05:00:00+02:00",
+   "price": 0.07808,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.05208,
+   "high": 0.10408
+  },
+  {
+   "time": "2026-10-15T06:00:00+02:00",
+   "price": 0.08301,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.05701,
+   "high": 0.10901
+  },
+  {
+   "time": "2026-10-15T07:00:00+02:00",
+   "price": 0.10028,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.07428,
+   "high": 0.12628
+  },
+  {
+   "time": "2026-10-15T08:00:00+02:00",
+   "price": 0.10884,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.08284,
+   "high": 0.13484
+  },
+  {
+   "time": "2026-10-15T09:00:00+02:00",
+   "price": 0.11388,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.08788,
+   "high": 0.13988
+  },
+  {
+   "time": "2026-10-15T10:00:00+02:00",
+   "price": 0.109,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.083,
+   "high": 0.135
+  },
+  {
+   "time": "2026-10-15T11:00:00+02:00",
+   "price": 0.10009,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.07409,
+   "high": 0.12609
+  },
+  {
+   "time": "2026-10-15T12:00:00+02:00",
+   "price": 0.08075,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.05475,
+   "high": 0.10675
+  },
+  {
+   "time": "2026-10-15T13:00:00+02:00",
+   "price": 0.06362,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.03762,
+   "high": 0.08962
+  },
+  {
+   "time": "2026-10-15T14:00:00+02:00",
+   "price": 0.07107,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.04507,
+   "high": 0.09707
+  },
+  {
+   "time": "2026-10-15T15:00:00+02:00",
+   "price": 0.08079,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.05479,
+   "high": 0.10679
+  },
+  {
+   "time": "2026-10-15T16:00:00+02:00",
+   "price": 0.09719,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.07119,
+   "high": 0.12319
+  },
+  {
+   "time": "2026-10-15T17:00:00+02:00",
+   "price": 0.11442,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.08842,
+   "high": 0.14042
+  },
+  {
+   "time": "2026-10-15T18:00:00+02:00",
+   "price": 0.11816,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.09216,
+   "high": 0.14416
+  },
+  {
+   "time": "2026-10-15T19:00:00+02:00",
+   "price": 0.12683,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.10083,
+   "high": 0.15283
+  },
+  {
+   "time": "2026-10-15T20:00:00+02:00",
+   "price": 0.11588,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.08988,
+   "high": 0.14188
+  },
+  {
+   "time": "2026-10-15T21:00:00+02:00",
+   "price": 0.09165,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.06565,
+   "high": 0.11765
+  },
+  {
+   "time": "2026-10-15T22:00:00+02:00",
+   "price": 0.0839,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.0579,
+   "high": 0.1099
+  },
+  {
+   "time": "2026-10-15T23:00:00+02:00",
+   "price": 0.07883,
+   "source": "forecast",
+   "horizon": 4,
+   "low": 0.05283,
+   "high": 0.10483
+  },
+  {
+   "time": "2026-10-16T00:00:00+02:00",
+   "price": 0.11166,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.08366,
+   "high": 0.13966
+  },
+  {
+   "time": "2026-10-16T01:00:00+02:00",
+   "price": 0.10479,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.07679,
+   "high": 0.13279
+  },
+  {
+   "time": "2026-10-16T02:00:00+02:00",
+   "price": 0.09106,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.06306,
+   "high": 0.11906
+  },
+  {
+   "time": "2026-10-16T03:00:00+02:00",
+   "price": 0.08757,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.05957,
+   "high": 0.11557
+  },
+  {
+   "time": "2026-10-16T04:00:00+02:00",
+   "price": 0.09547,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.06747,
+   "high": 0.12347
+  },
+  {
+   "time": "2026-10-16T05:00:00+02:00",
+   "price": 0.10151,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.07351,
+   "high": 0.12951
+  },
+  {
+   "time": "2026-10-16T06:00:00+02:00",
+   "price": 0.10863,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.08063,
+   "high": 0.13663
+  },
+  {
+   "time": "2026-10-16T07:00:00+02:00",
+   "price": 0.13525,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.10725,
+   "high": 0.16325
+  },
+  {
+   "time": "2026-10-16T08:00:00+02:00",
+   "price": 0.14925,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.12125,
+   "high": 0.17725
+  },
+  {
+   "time": "2026-10-16T09:00:00+02:00",
+   "price": 0.14819,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.12019,
+   "high": 0.17619
+  },
+  {
+   "time": "2026-10-16T10:00:00+02:00",
+   "price": 0.14655,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.11855,
+   "high": 0.17455
+  },
+  {
+   "time": "2026-10-16T11:00:00+02:00",
+   "price": 0.14504,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.11704,
+   "high": 0.17304
+  },
+  {
+   "time": "2026-10-16T12:00:00+02:00",
+   "price": 0.14528,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.11728,
+   "high": 0.17328
+  },
+  {
+   "time": "2026-10-16T13:00:00+02:00",
+   "price": 0.14236,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.11436,
+   "high": 0.17036
+  },
+  {
+   "time": "2026-10-16T14:00:00+02:00",
+   "price": 0.14198,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.11398,
+   "high": 0.16998
+  },
+  {
+   "time": "2026-10-16T15:00:00+02:00",
+   "price": 0.1433,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.1153,
+   "high": 0.1713
+  },
+  {
+   "time": "2026-10-16T16:00:00+02:00",
+   "price": 0.14662,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.11862,
+   "high": 0.17462
+  },
+  {
+   "time": "2026-10-16T17:00:00+02:00",
+   "price": 0.15366,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.12566,
+   "high": 0.18166
+  },
+  {
+   "time": "2026-10-16T18:00:00+02:00",
+   "price": 0.15435,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.12635,
+   "high": 0.18235
+  },
+  {
+   "time": "2026-10-16T19:00:00+02:00",
+   "price": 0.14705,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.11905,
+   "high": 0.17505
+  },
+  {
+   "time": "2026-10-16T20:00:00+02:00",
+   "price": 0.13306,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.10506,
+   "high": 0.16106
+  },
+  {
+   "time": "2026-10-16T21:00:00+02:00",
+   "price": 0.10668,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.07868,
+   "high": 0.13468
+  },
+  {
+   "time": "2026-10-16T22:00:00+02:00",
+   "price": 0.09631,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.06831,
+   "high": 0.12431
+  },
+  {
+   "time": "2026-10-16T23:00:00+02:00",
+   "price": 0.08923,
+   "source": "forecast",
+   "horizon": 5,
+   "low": 0.06123,
+   "high": 0.11723
+  },
+  {
+   "time": "2026-10-17T00:00:00+02:00",
+   "price": 0.07591,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.02748,
-   "high": 0.08748
+   "low": 0.04591,
+   "high": 0.10591
+  },
+  {
+   "time": "2026-10-17T01:00:00+02:00",
+   "price": 0.07243,
+   "source": "forecast",
+   "horizon": 6,
+   "low": 0.04243,
+   "high": 0.10243
+  },
+  {
+   "time": "2026-10-17T02:00:00+02:00",
+   "price": 0.06805,
+   "source": "forecast",
+   "horizon": 6,
+   "low": 0.03805,
+   "high": 0.09805
+  },
+  {
+   "time": "2026-10-17T03:00:00+02:00",
+   "price": 0.06751,
+   "source": "forecast",
+   "horizon": 6,
+   "low": 0.03751,
+   "high": 0.09751
+  },
+  {
+   "time": "2026-10-17T04:00:00+02:00",
+   "price": 0.06705,
+   "source": "forecast",
+   "horizon": 6,
+   "low": 0.03705,
+   "high": 0.09705
+  },
+  {
+   "time": "2026-10-17T05:00:00+02:00",
+   "price": 0.05944,
+   "source": "forecast",
+   "horizon": 6,
+   "low": 0.02944,
+   "high": 0.08944
+  },
+  {
+   "time": "2026-10-17T06:00:00+02:00",
+   "price": 0.07077,
+   "source": "forecast",
+   "horizon": 6,
+   "low": 0.04077,
+   "high": 0.10077
+  },
+  {
+   "time": "2026-10-17T07:00:00+02:00",
+   "price": 0.07836,
+   "source": "forecast",
+   "horizon": 6,
+   "low": 0.04836,
+   "high": 0.10836
+  },
+  {
+   "time": "2026-10-17T08:00:00+02:00",
+   "price": 0.07667,
+   "source": "forecast",
+   "horizon": 6,
+   "low": 0.04667,
+   "high": 0.10667
+  },
+  {
+   "time": "2026-10-17T09:00:00+02:00",
+   "price": 0.0741,
+   "source": "forecast",
+   "horizon": 6,
+   "low": 0.0441,
+   "high": 0.1041
+  },
+  {
+   "time": "2026-10-17T10:00:00+02:00",
+   "price": 0.06634,
+   "source": "forecast",
+   "horizon": 6,
+   "low": 0.03634,
+   "high": 0.09634
+  },
+  {
+   "time": "2026-10-17T11:00:00+02:00",
+   "price": 0.05053,
+   "source": "forecast",
+   "horizon": 6,
+   "low": 0.02053,
+   "high": 0.08053
   },
   {
    "time": "2026-10-17T12:00:00+02:00",
-   "price": 0.03479,
+   "price": 0.02912,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.00479,
-   "high": 0.06479
+   "low": -0.00088,
+   "high": 0.05912
   },
   {
    "time": "2026-10-17T13:00:00+02:00",
-   "price": 0.02696,
+   "price": 0.01611,
    "source": "forecast",
    "horizon": 6,
-   "low": -0.00304,
-   "high": 0.05696
+   "low": -0.01389,
+   "high": 0.04611
   },
   {
    "time": "2026-10-17T14:00:00+02:00",
-   "price": 0.03123,
+   "price": 0.01688,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.00123,
-   "high": 0.06123
+   "low": -0.01312,
+   "high": 0.04688
   },
   {
    "time": "2026-10-17T15:00:00+02:00",
-   "price": 0.05311,
+   "price": 0.03695,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.02311,
-   "high": 0.08311
+   "low": 0.00695,
+   "high": 0.06695
   },
   {
    "time": "2026-10-17T16:00:00+02:00",
-   "price": 0.07352,
+   "price": 0.06244,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.04352,
-   "high": 0.10352
+   "low": 0.03244,
+   "high": 0.09244
   },
   {
    "time": "2026-10-17T17:00:00+02:00",
-   "price": 0.12404,
+   "price": 0.08785,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.09404,
-   "high": 0.15404
+   "low": 0.05785,
+   "high": 0.11785
   },
   {
    "time": "2026-10-17T18:00:00+02:00",
-   "price": 0.15418,
+   "price": 0.09943,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.12418,
-   "high": 0.18418
+   "low": 0.06943,
+   "high": 0.12943
   },
   {
    "time": "2026-10-17T19:00:00+02:00",
-   "price": 0.16617,
+   "price": 0.09248,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.13617,
-   "high": 0.19617
+   "low": 0.06248,
+   "high": 0.12248
   },
   {
    "time": "2026-10-17T20:00:00+02:00",
-   "price": 0.16251,
+   "price": 0.09442,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.13251,
-   "high": 0.19251
+   "low": 0.06442,
+   "high": 0.12442
   },
   {
    "time": "2026-10-17T21:00:00+02:00",
-   "price": 0.1479,
+   "price": 0.08748,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.1179,
-   "high": 0.1779
+   "low": 0.05748,
+   "high": 0.11748
   },
   {
    "time": "2026-10-17T22:00:00+02:00",
-   "price": 0.14386,
+   "price": 0.08499,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.11386,
-   "high": 0.17386
+   "low": 0.05499,
+   "high": 0.11499
   },
   {
    "time": "2026-10-17T23:00:00+02:00",
-   "price": 0.12896,
+   "price": 0.08475,
    "source": "forecast",
    "horizon": 6,
-   "low": 0.09896,
-   "high": 0.15896
+   "low": 0.05475,
+   "high": 0.11475
   },
   {
    "time": "2026-10-18T00:00:00+02:00",
-   "price": 0.09547,
+   "price": 0.12671,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.06347,
-   "high": 0.12747
+   "low": 0.09471,
+   "high": 0.15871
   },
   {
    "time": "2026-10-18T01:00:00+02:00",
-   "price": 0.10644,
+   "price": 0.12568,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.07444,
-   "high": 0.13844
+   "low": 0.09368,
+   "high": 0.15768
   },
   {
    "time": "2026-10-18T02:00:00+02:00",
-   "price": 0.09143,
+   "price": 0.12462,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.05943,
-   "high": 0.12343
+   "low": 0.09262,
+   "high": 0.15662
   },
   {
    "time": "2026-10-18T03:00:00+02:00",
-   "price": 0.09709,
+   "price": 0.12547,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.06509,
-   "high": 0.12909
+   "low": 0.09347,
+   "high": 0.15747
   },
   {
    "time": "2026-10-18T04:00:00+02:00",
-   "price": 0.11234,
+   "price": 0.12629,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.08034,
-   "high": 0.14434
+   "low": 0.09429,
+   "high": 0.15829
   },
   {
    "time": "2026-10-18T05:00:00+02:00",
-   "price": 0.11628,
+   "price": 0.12251,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.08428,
-   "high": 0.14828
+   "low": 0.09051,
+   "high": 0.15451
   },
   {
    "time": "2026-10-18T06:00:00+02:00",
-   "price": 0.15112,
+   "price": 0.12911,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.11912,
-   "high": 0.18312
+   "low": 0.09711,
+   "high": 0.16111
   },
   {
    "time": "2026-10-18T07:00:00+02:00",
-   "price": 0.16654,
+   "price": 0.13391,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.13454,
-   "high": 0.19854
+   "low": 0.10191,
+   "high": 0.16591
   },
   {
    "time": "2026-10-18T08:00:00+02:00",
-   "price": 0.17974,
+   "price": 0.13029,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.14774,
-   "high": 0.21174
+   "low": 0.09829,
+   "high": 0.16229
   },
   {
    "time": "2026-10-18T09:00:00+02:00",
-   "price": 0.1674,
+   "price": 0.12889,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.1354,
-   "high": 0.1994
+   "low": 0.09689,
+   "high": 0.16089
   },
   {
    "time": "2026-10-18T10:00:00+02:00",
-   "price": 0.12935,
+   "price": 0.11259,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.09735,
-   "high": 0.16135
+   "low": 0.08059,
+   "high": 0.14459
   },
   {
    "time": "2026-10-18T11:00:00+02:00",
-   "price": 0.0971,
+   "price": 0.09061,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.0651,
-   "high": 0.1291
+   "low": 0.05861,
+   "high": 0.12261
   },
   {
    "time": "2026-10-18T12:00:00+02:00",
-   "price": 0.07082,
+   "price": 0.08253,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.03882,
-   "high": 0.10282
+   "low": 0.05053,
+   "high": 0.11453
   },
   {
    "time": "2026-10-18T13:00:00+02:00",
-   "price": 0.06679,
+   "price": 0.0746,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.03479,
-   "high": 0.09879
+   "low": 0.0426,
+   "high": 0.1066
   },
   {
    "time": "2026-10-18T14:00:00+02:00",
-   "price": 0.06909,
+   "price": 0.07683,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.03709,
-   "high": 0.10109
+   "low": 0.04483,
+   "high": 0.10883
   },
   {
    "time": "2026-10-18T15:00:00+02:00",
-   "price": 0.09821,
+   "price": 0.09379,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.06621,
-   "high": 0.13021
+   "low": 0.06179,
+   "high": 0.12579
   },
   {
    "time": "2026-10-18T16:00:00+02:00",
-   "price": 0.14248,
+   "price": 0.11933,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.11048,
-   "high": 0.17448
+   "low": 0.08733,
+   "high": 0.15133
   },
   {
    "time": "2026-10-18T17:00:00+02:00",
-   "price": 0.20312,
+   "price": 0.1378,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.17112,
-   "high": 0.23512
+   "low": 0.1058,
+   "high": 0.1698
   },
   {
    "time": "2026-10-18T18:00:00+02:00",
-   "price": 0.22558,
+   "price": 0.14631,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.19358,
-   "high": 0.25758
+   "low": 0.11431,
+   "high": 0.17831
   },
   {
    "time": "2026-10-18T19:00:00+02:00",
-   "price": 0.22444,
+   "price": 0.14035,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.19244,
-   "high": 0.25644
+   "low": 0.10835,
+   "high": 0.17235
   },
   {
    "time": "2026-10-18T20:00:00+02:00",
-   "price": 0.21702,
+   "price": 0.13718,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.18502,
-   "high": 0.24902
+   "low": 0.10518,
+   "high": 0.16918
   },
   {
    "time": "2026-10-18T21:00:00+02:00",
-   "price": 0.20108,
+   "price": 0.12559,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.16908,
-   "high": 0.23308
+   "low": 0.09359,
+   "high": 0.15759
   },
   {
    "time": "2026-10-18T22:00:00+02:00",
-   "price": 0.19373,
+   "price": 0.12165,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.16173,
-   "high": 0.22573
+   "low": 0.08965,
+   "high": 0.15365
   },
   {
    "time": "2026-10-18T23:00:00+02:00",
-   "price": 0.18041,
+   "price": 0.11273,
    "source": "forecast",
    "horizon": 7,
-   "low": 0.14841,
-   "high": 0.21241
+   "low": 0.08073,
+   "high": 0.14473
   }
  ],
  "quarters": [
@@ -2420,45 +2276,37 @@
  ],
  "windows": {
   "1": {
-   "start": "2026-10-10T14:00:00+02:00",
-   "end": "2026-10-10T15:00:00+02:00",
-   "mean_price": -0.0034
+   "start": "2026-10-11T13:00:00+02:00",
+   "end": "2026-10-11T14:00:00+02:00",
+   "mean_price": 0.0146
   },
   "2": {
-   "start": "2026-10-10T14:00:00+02:00",
-   "end": "2026-10-10T16:00:00+02:00",
-   "mean_price": -0.0007
+   "start": "2026-10-17T13:00:00+02:00",
+   "end": "2026-10-17T15:00:00+02:00",
+   "mean_price": 0.0165
   },
   "3": {
-   "start": "2026-10-10T14:00:00+02:00",
-   "end": "2026-10-10T17:00:00+02:00",
-   "mean_price": 0.0045
+   "start": "2026-10-17T12:00:00+02:00",
+   "end": "2026-10-17T15:00:00+02:00",
+   "mean_price": 0.0207
   },
   "5": {
-   "start": "2026-10-11T11:00:00+02:00",
-   "end": "2026-10-11T16:00:00+02:00",
-   "mean_price": 0.0339
+   "start": "2026-10-17T11:00:00+02:00",
+   "end": "2026-10-17T16:00:00+02:00",
+   "mean_price": 0.0299
   },
   "10": {
-   "start": "2026-10-17T08:00:00+02:00",
-   "end": "2026-10-17T18:00:00+02:00",
-   "mean_price": 0.0702
+   "start": "2026-10-13T20:00:00+02:00",
+   "end": "2026-10-14T06:00:00+02:00",
+   "mean_price": 0.0499
   },
   "24": {
-   "start": "2026-10-10T14:00:00+02:00",
-   "end": "2026-10-11T14:00:00+02:00",
-   "mean_price": 0.0917
+   "start": "2026-10-13T04:00:00+02:00",
+   "end": "2026-10-14T04:00:00+02:00",
+   "mean_price": 0.0608
   }
  },
  "days": [
-  {
-   "date": "2026-10-10",
-   "mean": 0.0924,
-   "min": -0.0034,
-   "max": 0.1684,
-   "cheapest_3h_start": "2026-10-10T14:00:00+02:00",
-   "explanation": "Het is weekend, dus de vraag is lager, en er staat veel wind."
-  },
   {
    "date": "2026-10-11",
    "mean": 0.1244,
@@ -2469,200 +2317,200 @@
   },
   {
    "date": "2026-10-12",
-   "mean": 0.1752,
-   "min": 0.118,
-   "max": 0.2748,
+   "mean": 0.1482,
+   "min": 0.0981,
+   "max": 0.2241,
    "cheapest_3h_start": "2026-10-12T13:00:00+02:00",
    "explanation": "Een gemiddelde dag qua vraag en weer."
   },
   {
    "date": "2026-10-13",
-   "mean": 0.1219,
-   "min": 0.0731,
-   "max": 0.1697,
-   "cheapest_3h_start": "2026-10-13T12:00:00+02:00",
+   "mean": 0.0637,
+   "min": 0.0449,
+   "max": 0.0861,
+   "cheapest_3h_start": "2026-10-13T21:00:00+02:00",
    "explanation": "Een gemiddelde dag qua vraag en weer."
   },
   {
    "date": "2026-10-14",
-   "mean": 0.1735,
-   "min": 0.0947,
-   "max": 0.2658,
-   "cheapest_3h_start": "2026-10-14T12:00:00+02:00",
+   "mean": 0.0859,
+   "min": 0.0398,
+   "max": 0.1284,
+   "cheapest_3h_start": "2026-10-14T00:00:00+02:00",
    "explanation": "Een gemiddelde dag qua vraag en weer."
   },
   {
    "date": "2026-10-15",
-   "mean": 0.167,
-   "min": 0.0777,
-   "max": 0.2419,
+   "mean": 0.0928,
+   "min": 0.0636,
+   "max": 0.1268,
    "cheapest_3h_start": "2026-10-15T12:00:00+02:00",
    "explanation": "Een gemiddelde dag qua vraag en weer."
   },
   {
    "date": "2026-10-16",
-   "mean": 0.1541,
-   "min": 0.1079,
-   "max": 0.2069,
-   "cheapest_3h_start": "2026-10-16T13:00:00+02:00",
+   "mean": 0.126,
+   "min": 0.0876,
+   "max": 0.1543,
+   "cheapest_3h_start": "2026-10-16T02:00:00+02:00",
    "explanation": "Een gemiddelde dag qua vraag en weer."
   },
   {
    "date": "2026-10-17",
-   "mean": 0.1074,
-   "min": 0.027,
-   "max": 0.1662,
+   "mean": 0.0675,
+   "min": 0.0161,
+   "max": 0.0994,
    "cheapest_3h_start": "2026-10-17T12:00:00+02:00",
    "explanation": "Het is weekend, dus de vraag is lager."
   },
   {
    "date": "2026-10-18",
-   "mean": 0.1418,
-   "min": 0.0668,
-   "max": 0.2256,
+   "mean": 0.1186,
+   "min": 0.0746,
+   "max": 0.1463,
    "cheapest_3h_start": "2026-10-18T12:00:00+02:00",
    "explanation": "Het is weekend, dus de vraag is lager."
   }
  ],
  "top_cheap": [
   {
-   "time": "2026-10-10T14:00:00+02:00",
-   "price": -0.0034
-  },
-  {
-   "time": "2026-10-10T15:00:00+02:00",
-   "price": 0.0021
-  },
-  {
    "time": "2026-10-11T13:00:00+02:00",
    "price": 0.0146
   },
   {
-   "time": "2026-10-10T16:00:00+02:00",
-   "price": 0.0148
+   "time": "2026-10-17T13:00:00+02:00",
+   "price": 0.0161
+  },
+  {
+   "time": "2026-10-17T14:00:00+02:00",
+   "price": 0.0169
   },
   {
    "time": "2026-10-11T12:00:00+02:00",
    "price": 0.0229
+  },
+  {
+   "time": "2026-10-17T12:00:00+02:00",
+   "price": 0.0291
   }
  ],
  "top_expensive": [
   {
+   "time": "2026-10-11T19:00:00+02:00",
+   "price": 0.2348
+  },
+  {
+   "time": "2026-10-11T20:00:00+02:00",
+   "price": 0.2338
+  },
+  {
+   "time": "2026-10-11T18:00:00+02:00",
+   "price": 0.2281
+  },
+  {
    "time": "2026-10-12T18:00:00+02:00",
-   "price": 0.2748
+   "price": 0.2241
   },
   {
-   "time": "2026-10-12T19:00:00+02:00",
-   "price": 0.2689
-  },
-  {
-   "time": "2026-10-14T18:00:00+02:00",
-   "price": 0.2658
-  },
-  {
-   "time": "2026-10-14T19:00:00+02:00",
-   "price": 0.2621
-  },
-  {
-   "time": "2026-10-12T20:00:00+02:00",
-   "price": 0.2457
+   "time": "2026-10-11T21:00:00+02:00",
+   "price": 0.2147
   }
  ],
- "week_mean": 0.143,
+ "week_mean": 0.1034,
  "track": {
-  "generated_at": "2026-10-10T14:18:09.059462+02:00",
+  "generated_at": "2026-10-10T23:42:12.305383+02:00",
   "ours": {
    "days": 7,
    "by_horizon": {
     "1": {
-     "n_hours": 168,
-     "mae": 0.0244,
-     "bias": -0.0012,
-     "rmse": 0.0315,
-     "within5": 0.869,
-     "direction": 0.8144,
-     "bullseye": 0.7143,
-     "window_dh": 0.2857,
-     "n_days": 7
+     "n_hours": 144,
+     "mae": 0.0237,
+     "bias": -0.0033,
+     "rmse": 0.0313,
+     "within5": 0.8611,
+     "direction": 0.8462,
+     "bullseye": 0.8333,
+     "window_dh": 0.1667,
+     "n_days": 6
     },
     "2": {
-     "n_hours": 168,
-     "mae": 0.0246,
-     "bias": 0.0027,
-     "rmse": 0.0306,
-     "within5": 0.8929,
-     "direction": 0.8144,
-     "bullseye": 0.5714,
-     "window_dh": 0.4286,
-     "n_days": 7
+     "n_hours": 144,
+     "mae": 0.0247,
+     "bias": 0.0004,
+     "rmse": 0.0308,
+     "within5": 0.8889,
+     "direction": 0.8112,
+     "bullseye": 0.6667,
+     "window_dh": 0.3333,
+     "n_days": 6
     },
     "3": {
-     "n_hours": 168,
-     "mae": 0.0215,
-     "bias": 0.0048,
-     "rmse": 0.0279,
-     "within5": 0.8988,
-     "direction": 0.8982,
-     "bullseye": 0.5714,
-     "window_dh": 0.4286,
-     "n_days": 7
+     "n_hours": 144,
+     "mae": 0.0203,
+     "bias": 0.0019,
+     "rmse": 0.0266,
+     "within5": 0.9167,
+     "direction": 0.9231,
+     "bullseye": 0.6667,
+     "window_dh": 0.3333,
+     "n_days": 6
     },
     "4": {
-     "n_hours": 168,
-     "mae": 0.0252,
-     "bias": 0.0066,
-     "rmse": 0.0311,
-     "within5": 0.881,
-     "direction": 0.8383,
-     "bullseye": 0.7143,
-     "window_dh": 0.2857,
-     "n_days": 7
+     "n_hours": 144,
+     "mae": 0.025,
+     "bias": 0.0049,
+     "rmse": 0.0312,
+     "within5": 0.875,
+     "direction": 0.8671,
+     "bullseye": 0.6667,
+     "window_dh": 0.3333,
+     "n_days": 6
     },
     "5": {
-     "n_hours": 168,
-     "mae": 0.0287,
-     "bias": -0.0003,
-     "rmse": 0.0361,
-     "within5": 0.7976,
-     "direction": 0.8144,
+     "n_hours": 144,
+     "mae": 0.0285,
+     "bias": -0.005,
+     "rmse": 0.0362,
+     "within5": 0.7986,
+     "direction": 0.8392,
      "bullseye": 1.0,
      "window_dh": 0.0,
-     "n_days": 7
+     "n_days": 6
     },
     "6": {
-     "n_hours": 168,
-     "mae": 0.038,
-     "bias": 0.0126,
-     "rmse": 0.0468,
-     "within5": 0.7202,
-     "direction": 0.8204,
-     "bullseye": 0.7143,
-     "window_dh": 0.2857,
-     "n_days": 7
+     "n_hours": 144,
+     "mae": 0.034,
+     "bias": 0.0044,
+     "rmse": 0.0425,
+     "within5": 0.7778,
+     "direction": 0.8392,
+     "bullseye": 0.6667,
+     "window_dh": 0.3333,
+     "n_days": 6
     },
     "7": {
-     "n_hours": 168,
-     "mae": 0.044,
-     "bias": 0.0229,
-     "rmse": 0.0567,
-     "within5": 0.6369,
-     "direction": 0.7964,
+     "n_hours": 144,
+     "mae": 0.0337,
+     "bias": 0.0091,
+     "rmse": 0.0419,
+     "within5": 0.7361,
+     "direction": 0.8252,
      "bullseye": 1.0,
      "window_dh": 0.0,
-     "n_days": 7
+     "n_days": 6
     }
    },
-   "n_hours": 168,
+   "n_hours": 144,
    "headline": {
-    "n_hours": 168,
-    "mae": 0.0244,
-    "bias": -0.0012,
-    "rmse": 0.0315,
-    "within5": 0.869,
-    "direction": 0.8144,
-    "bullseye": 0.7143,
-    "window_dh": 0.2857,
-    "n_days": 7
+    "n_hours": 144,
+    "mae": 0.0237,
+    "bias": -0.0033,
+    "rmse": 0.0313,
+    "within5": 0.8611,
+    "direction": 0.8462,
+    "bullseye": 0.8333,
+    "window_dh": 0.1667,
+    "n_days": 6
    }
   },
   "wattwanneer_self_reported": {
@@ -2678,83 +2526,83 @@
    "days": 7,
    "by_horizon": {
     "1": {
-     "n_hours": 168,
-     "mae": 0.0444,
+     "n_hours": 144,
+     "mae": 0.0453,
      "bias": 0.0176,
-     "rmse": 0.0567,
-     "within5": 0.6429,
-     "direction": 0.8623,
-     "bullseye": 0.5714,
-     "window_dh": 2.8571,
-     "n_days": 7
+     "rmse": 0.0589,
+     "within5": 0.6042,
+     "direction": 0.8881,
+     "bullseye": 0.5,
+     "window_dh": 3.3333,
+     "n_days": 6
     },
     "2": {
-     "n_hours": 168,
-     "mae": 0.0443,
-     "bias": 0.024,
-     "rmse": 0.0516,
-     "within5": 0.5714,
-     "direction": 0.8922,
-     "bullseye": 0.5714,
-     "window_dh": 1.7143,
-     "n_days": 7
+     "n_hours": 144,
+     "mae": 0.0455,
+     "bias": 0.0245,
+     "rmse": 0.0533,
+     "within5": 0.5347,
+     "direction": 0.9161,
+     "bullseye": 0.5,
+     "window_dh": 2.0,
+     "n_days": 6
     },
     "3": {
-     "n_hours": 168,
-     "mae": 0.0552,
-     "bias": 0.0377,
-     "rmse": 0.0673,
-     "within5": 0.5179,
-     "direction": 0.8144,
-     "bullseye": 0.7143,
-     "window_dh": 0.2857,
-     "n_days": 7
+     "n_hours": 144,
+     "mae": 0.05,
+     "bias": 0.0297,
+     "rmse": 0.0617,
+     "within5": 0.5625,
+     "direction": 0.8392,
+     "bullseye": 0.6667,
+     "window_dh": 0.3333,
+     "n_days": 6
     },
     "4": {
-     "n_hours": 168,
-     "mae": 0.0474,
-     "bias": 0.0382,
-     "rmse": 0.0593,
-     "within5": 0.5952,
-     "direction": 0.8503,
-     "bullseye": 0.5714,
-     "window_dh": 1.7143,
-     "n_days": 7
+     "n_hours": 144,
+     "mae": 0.0436,
+     "bias": 0.0329,
+     "rmse": 0.0565,
+     "within5": 0.6458,
+     "direction": 0.8601,
+     "bullseye": 0.5,
+     "window_dh": 2.0,
+     "n_days": 6
     },
     "5": {
-     "n_hours": 168,
-     "mae": 0.0586,
-     "bias": 0.0511,
-     "rmse": 0.0753,
-     "within5": 0.5179,
-     "direction": 0.8683,
-     "bullseye": 0.5714,
-     "window_dh": 1.8571,
-     "n_days": 7
+     "n_hours": 144,
+     "mae": 0.052,
+     "bias": 0.0432,
+     "rmse": 0.07,
+     "within5": 0.5972,
+     "direction": 0.8741,
+     "bullseye": 0.5,
+     "window_dh": 2.1667,
+     "n_days": 6
     },
     "6": {
-     "n_hours": 168,
-     "mae": 0.0712,
-     "bias": 0.0646,
-     "rmse": 0.0903,
-     "within5": 0.4583,
-     "direction": 0.8084,
-     "bullseye": 0.4286,
-     "window_dh": 2.0,
-     "n_days": 7
+     "n_hours": 144,
+     "mae": 0.0544,
+     "bias": 0.0467,
+     "rmse": 0.067,
+     "within5": 0.5347,
+     "direction": 0.8322,
+     "bullseye": 0.5,
+     "window_dh": 2.1667,
+     "n_days": 6
     }
    },
-   "n_hours": 168,
+   "n_hours": 144,
    "headline": {
-    "n_hours": 168,
-    "mae": 0.0444,
+    "n_hours": 144,
+    "mae": 0.0453,
     "bias": 0.0176,
-    "rmse": 0.0567,
-    "within5": 0.6429,
-    "direction": 0.8623,
-    "bullseye": 0.5714,
-    "window_dh": 2.8571,
-    "n_days": 7
+    "rmse": 0.0589,
+    "within5": 0.6042,
+    "direction": 0.8881,
+    "bullseye": 0.5,
+    "window_dh": 3.3333,
+    "n_days": 6
    }
   },
   "verdict_vs_self_reported": "beter_of_gelijk",
@@ -2777,7 +2625,7 @@
    },
    "track": {
     "ok": true,
-    "info": "168 live uren gescoord"
+    "info": "144 live uren gescoord"
    },
    "entsoe": {
     "ok": true,
@@ -2786,9 +2634,9 @@
   },
   "ok": true,
   "tomorrow_published": true,
-  "generated_at": "2026-10-10T14:18:07.793658+02:00",
+  "generated_at": "2026-10-10T23:42:11.605052+02:00",
   "anchor_day": "2026-10-11",
-  "duration_s": 434,
-  "forecast_hours": 216
+  "duration_s": 226,
+  "forecast_hours": 192
  }
 }
