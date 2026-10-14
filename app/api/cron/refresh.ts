@@ -1,14 +1,20 @@
-// Vangnet voor de dagelijkse run: GitHub voert cron-schema's soms uren te laat uit (zie daily.yml).
-// Deze Vercel-cron kijkt of de live forecast vers genoeg is en start anders zelf "Daily forecast".
-// Hobby-plan: één cron per dag met tot 59 minuten speling, dus dit is een vangnet, geen planner.
+// Start "Daily forecast" via workflow_dispatch. GitHub voert cron-schema's 3 tot 8 uur te laat uit,
+// een dispatch start binnen seconden. Twee aanroepers:
+//  * cron-job.org (de planner), met ?slot=weather of ?slot=prices
+//      weather: na de nieuwe weermodelruns (00z en 12z), start altijd, behalve als er net al een run was
+//      prices:  na de EPEX day-ahead uitslag, start alleen als de prijzen van morgen nog ontbreken
+//               (dezelfde URL dient als herkansing een uur later)
+//  * de Vercel-cron (vangnet, zonder slot): start alleen als de forecast verouderd is
+// Authorization: Bearer CRON_SECRET (Vercel) of Bearer CRONJOB_ORG_SECRET (cron-job.org).
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 const OWNER = 'mwassenburg';
 const REPO = 'energy-app';
 const WORKFLOW = 'daily.yml';
 const MAX_AGE_HOURS = 6;
+const RECENT_MINUTES = 30;
 
-// Ankerdag die we verwachten: de dag van morgen in NL-tijd (de run publiceert morgenprijzen).
+// Ankerdag die we verwachten na de EPEX-publicatie: de dag van morgen in NL-tijd.
 function tomorrowNL(now: Date): string {
   const nl = new Date(now.getTime() + 24 * 3600 * 1000);
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(nl);
@@ -16,8 +22,12 @@ function tomorrowNL(now: Date): string {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store');
-  const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' });
+  // CRON_SECRET stuurt Vercel zelf mee (vangnet-cron); CRONJOB_ORG_SECRET is de eigen sleutel van cron-job.org.
+  const secrets = [process.env.CRON_SECRET, process.env.CRONJOB_ORG_SECRET].filter((s): s is string => !!s);
+  if (secrets.length && !secrets.some((s) => req.headers.authorization === `Bearer ${s}`)) return res.status(401).json({ error: 'unauthorized' });
+
+  const slotParam = String(req.query.slot ?? '');
+  const slot = slotParam === 'weather' || slotParam === 'prices' ? slotParam : 'safety-net';
 
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
   const fr = await fetch(`https://${host}/forecast.json?t=${Date.now()}`, { cache: 'no-store' });
@@ -28,10 +38,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const ageH = (now.getTime() - new Date(fc.meta.generated_at).getTime()) / 3600000;
   const anchor = String(fc.meta.anchor_day ?? '');
   const wanted = tomorrowNL(now);
-  const stale = ageH > MAX_AGE_HOURS || anchor !== wanted;
-  const state = { generated_at: fc.meta.generated_at, age_hours: Math.round(ageH * 10) / 10, anchor_day: anchor, expected_anchor_day: wanted };
+  const hasTomorrow = anchor === wanted;
+  const state = { slot, generated_at: fc.meta.generated_at, age_hours: Math.round(ageH * 10) / 10, anchor_day: anchor, expected_anchor_day: wanted };
 
-  if (!stale) return res.status(200).json({ dispatched: false, reason: 'forecast is vers', ...state });
+  let reason: string | null = null;
+  if (slot === 'weather') {
+    if (ageH * 60 > RECENT_MINUTES) reason = 'nieuwe weermodelrun';
+  } else if (slot === 'prices') {
+    if (!hasTomorrow) reason = 'prijzen van morgen ontbreken nog';
+  } else if (ageH > MAX_AGE_HOURS || !hasTomorrow) {
+    reason = 'forecast verouderd';
+  }
+  if (!reason) return res.status(200).json({ dispatched: false, reason: 'niet nodig, forecast is vers', ...state });
 
   const token = process.env.GH_WORKFLOW_TOKEN;
   if (!token) return res.status(500).json({ error: 'GH_WORKFLOW_TOKEN ontbreekt', ...state });
@@ -44,9 +62,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       'x-github-api-version': '2022-11-28',
       'content-type': 'application/json',
     },
-    // send_push blijft uit: de meldingen horen bij de eigen 12:53-run, niet bij dit vangnet.
-    body: JSON.stringify({ ref: 'main', inputs: { send_push: 'false' } }),
+    // Pushmeldingen regelt de workflow zelf: die gaan uit zodra een run voor het eerst de prijzen van morgen heeft.
+    body: JSON.stringify({ ref: 'main', inputs: { send_push: 'false', slot } }),
   });
   if (gh.status !== 204) return res.status(502).json({ error: `workflow dispatch ${gh.status}`, detail: await gh.text(), ...state });
-  return res.status(200).json({ dispatched: true, reason: 'forecast verouderd, Daily forecast gestart', ...state });
+  return res.status(200).json({ dispatched: true, reason, ...state });
 }

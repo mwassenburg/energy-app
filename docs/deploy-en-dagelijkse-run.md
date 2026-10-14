@@ -16,3 +16,22 @@ Eenmalige inrichting: Vercel → Storage → Create Blob store (koppelt `BLOB_RE
 GitHub voert cron-runs onder load uren te laat uit; op 15 sep liep de 05:00 UTC-run om 09:57 en de 12:45 UTC-run om 17:17, en op 16 sep was de 05:07 UTC-run om 06:50 nog niet gestart. De tijden in `daily.yml` staan daarom op oneven minuten, en `app/api/cron/refresh.ts` is het vangnet: een Vercel-cron (`crons` in `app/vercel.json`, elke dag 14:00 UTC, op het Hobby-plan maximaal een keer per dag en met tot 59 minuten speling) haalt de live `forecast.json` op en start `Daily forecast` via de GitHub API zodra `meta.generated_at` ouder is dan 6 uur of `meta.anchor_day` niet de dag van morgen is. Pushmeldingen blijven daarbij uit; die horen bij de eigen 12:53-run.
 
 Env vars in Vercel: `CRON_SECRET` (Vercel stuurt die automatisch mee als `Authorization: Bearer`; zonder deze variabele is de route onbeschermd) en `GH_WORKFLOW_TOKEN`, een fine-grained token op mwassenburg/energy-app met alleen `Actions: read and write`. Handmatig testen: `curl -s -H "Authorization: Bearer $CRON_SECRET" https://wattnu.vercel.app/api/cron/refresh`.
+
+## Planner via cron-job.org (sinds 7 okt)
+
+Analyse 17 sep tot 6 okt: GitHub startte de geplande runs mediaan 3,3 tot 5,3 uur te laat (uitschieters tot 8 uur); de run zelf duurt 6 tot 8 minuten. Een workflow_dispatch start wel binnen seconden. Daarom is cron-job.org nu de planner; die roept `app/api/cron/refresh` aan met `Authorization: Bearer CRONJOB_ORG_SECRET` (eigen Vercel env var, Sensitive; de Vercel-cron blijft `CRON_SECRET` gebruiken):
+
+| Job | Tijdzone in cron-job.org | Tijd | URL |
+|---|---|---|---|
+| Weer ochtend | Europe/Amsterdam | 06:30 | `/api/cron/refresh?slot=weather` |
+| Prijzen | Europe/Amsterdam | 13:10 | `/api/cron/refresh?slot=prices` |
+| Herkansing prijzen | Europe/Amsterdam | 14:10 | `/api/cron/refresh?slot=prices` |
+| Weer avond | Europe/Amsterdam | 18:30 | `/api/cron/refresh?slot=weather` |
+
+Waarom deze tijden: het model haalt weer op bij Open-Meteo zonder models-parameter (best_match), en dat is voor NL ICON-gebaseerd (DWD), niet ECMWF. ICON 00z staat rond 03:50 UTC online, 12z rond 15:50 UTC. 06:30 en 18:30 NL geven 40 minuten marge in de zomertijd en 1 uur 40 in de wintertijd. EPEX volgt de NL-klok (streeftijd uitslag 12:42). Alle jobs staan op Europe/Amsterdam. Elke run schrijft in `model/data/weather_runs_log.csv` welke modelruns Open-Meteo op dat moment had; blijkt de marge ruim, dan kan het naar 06:00 en 18:00. (Eerste opzet 7 okt stond op ECMWF-tijden 07:45 en 19:45 UTC; 8 okt aangepast.)
+
+`slot=weather` start altijd (behalve binnen 30 minuten na een vorige run), `slot=prices` alleen als `anchor_day` nog niet morgen is. Zonder slot (de Vercel-cron van 14:00 UTC) blijft het oude vangnet: starten als de forecast ouder is dan 6 uur of morgen ontbreekt.
+
+De crons in `daily.yml` (06:15, 12:23 en 18:15 UTC) zijn reserve; de stap "Reserve nodig?" stopt de run als cron-job.org dat moment al heeft afgehandeld.
+
+Pushmeldingen gaan uit in de run waarin `anchor_day` voor het eerst naar morgen springt (normaal de run van 13:10), niet meer aan een vaste cron. `send.ts` stuurt maximaal één melding per abonnee per dag.

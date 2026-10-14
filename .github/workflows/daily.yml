@@ -1,21 +1,28 @@
 name: Daily forecast
 
 on:
+  # De planner is cron-job.org: die roept app/api/cron/refresh aan, dat deze workflow via
+  # workflow_dispatch start (binnen seconden, zonder de vertraging van GitHub-cron):
+  #   06:30 NL    weer, na de 00z-run van ICON (DWD, ~03:50 UTC); Open-Meteo best_match is voor NL ICON-gebaseerd
+  #   13:10 NL    prijzen, na de EPEX day-ahead uitslag (streeftijd 12:42 NL)
+  #   14:10 NL    herkansing prijzen, start alleen als morgen nog ontbreekt
+  #   18:30 NL    weer, na de 12z-run van ICON (~15:50 UTC)
+  # De crons hieronder zijn alleen reserve. GitHub voert ze 3 tot 8 uur te laat uit; de stap
+  # "Reserve nodig?" stopt de run als cron-job.org dat moment al heeft afgehandeld. Tijden in UTC.
   schedule:
-    # Times in UTC (one hour later in winter, NL time). Odd minutes on purpose:
-    # GitHub delays cron runs on round times (:00, :45) by hours under load.
-    # 05:07 UTC = 07:07 CEST morning weather update (ECMWF/ICON 00z runs) for days 2-7
-    # 12:53 UTC = 14:53 CEST after the EPEX day-ahead publication (~12:45 CET), the key run
-    # 18:11 UTC = 20:11 CEST evening weather update (12z runs)
-    - cron: "7 5 * * *"
-    - cron: "53 12 * * *"
-    - cron: "11 18 * * *"
+    - cron: "15 6 * * *"    # reserve weer ochtend
+    - cron: "23 12 * * *"   # reserve prijzen
+    - cron: "15 18 * * *"   # reserve weer avond
   workflow_dispatch:
     inputs:
       send_push:
-        description: "Ook pushmeldingen versturen (normaal alleen in de 14:53-run)"
+        description: "Pushmeldingen forceren (normaal gaan ze vanzelf uit zodra de prijzen van morgen binnen zijn)"
         type: boolean
         default: false
+      slot:
+        description: "Aanleiding (weather, prices, safety-net, manual)"
+        type: string
+        default: manual
 
 permissions:
   contents: write
@@ -33,14 +40,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Reserve-cron: alleen doorgaan als cron-job.org dit moment niet al heeft afgehandeld.
+      - name: Reserve nodig?
+        id: guard
+        run: |
+          OLD_ANCHOR=$(jq -r '.meta.anchor_day // ""' app/assets/forecast.json)
+          echo "old_anchor=$OLD_ANCHOR" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          GEN=$(jq -r '.meta.generated_at' app/assets/forecast.json)
+          TOMORROW=$(TZ=Europe/Amsterdam date -d tomorrow +%F)
+          case "${{ github.event.schedule }}" in
+            "23 12 * * *")
+              if [ "$OLD_ANCHOR" = "$TOMORROW" ]; then echo "Prijzen van morgen zijn al binnen; reserve niet nodig"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi ;;
+            *)
+              # Nominale reservetijd van vandaag; ligt die in de toekomst (run na middernacht UTC), dan die van gisteren.
+              CRON_HM=$(echo "${{ github.event.schedule }}" | awk '{printf "%02d:%02d", $2, $1}')
+              NOMINAL=$(date -u -d "today $CRON_HM" +%s)
+              [ "$NOMINAL" -gt "$(date -u +%s)" ] && NOMINAL=$((NOMINAL - 86400))
+              # cron-job.org draait 45 min (winter) tot 105 min (zomer) voor de reserve; 2 uur marge.
+              if [ "$(date -u -d "$GEN" +%s)" -ge $((NOMINAL - 7200)) ]; then echo "Forecast al ververst om $GEN; reserve niet nodig"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi ;;
+          esac
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-python@v5
+        if: steps.guard.outputs.run == 'true'
         with:
           python-version: "3.12"
 
       - name: Install model
+        if: steps.guard.outputs.run == 'true'
         run: pip install -e model
 
       - name: Run forecast and records
+        if: steps.guard.outputs.run == 'true'
         working-directory: model
         env:
           WATT_EVALUATE: "0"
@@ -50,22 +82,51 @@ jobs:
           cp out/forecast.json ../app/assets/forecast.json
           cp out/records.json ../app/assets/records.json
 
+      # Welke weermodelrun zat erin? Open-Meteo meldt per model de laatste run en wanneer die beschikbaar kwam.
+      # Daarmee toetsen we of 07:45 en 19:45 UTC de 00z- en 12z-runs echt meepakken.
+      - name: Weermodelruns loggen
+        if: steps.guard.outputs.run == 'true'
+        continue-on-error: true
+        run: |
+          LOG=model/data/weather_runs_log.csv
+          [ -f "$LOG" ] || echo "run_utc,slot,model,run_init_utc,available_utc" > "$LOG"
+          NOW=$(date -u +%FT%H:%MZ)
+          SLOT="${{ inputs.slot || github.event.schedule || github.event_name }}"
+          for m in ecmwf_ifs025 ecmwf_ifs dwd_icon dwd_icon_eu ncep_gfs025; do
+            j=$(curl -s -m 15 "https://api.open-meteo.com/data/$m/static/meta.json") || continue
+            init=$(echo "$j" | jq -r '.last_run_initialisation_time // empty | todate' 2>/dev/null)
+            avail=$(echo "$j" | jq -r '.last_run_availability_time // empty | todate' 2>/dev/null)
+            [ -n "$init" ] && echo "$NOW,$SLOT,$m,$init,$avail" >> "$LOG"
+          done
+          tail -5 "$LOG"
+
       # Vercel is connected to the repo: this commit triggers the web deploy (see app/vercel.json).
       - name: Commit refreshed data and forecast
+        if: steps.guard.outputs.run == 'true'
         run: |
           git config user.name "wattnu-bot"
           git config user.email "actions@github.com"
           git add model/data/*.parquet model/data/track_log.csv model/data/wattwanneer model/out/forecast.json model/out/track.json model/out/health.json model/out/records.json model/out/forecast_history.parquet app/assets/forecast.json app/assets/records.json
+          git add model/data/weather_runs_log.csv 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Forecast $(date -u +"%F %H:%M") UTC"
           git push
 
-      # Pushmeldingen: één per abonnee per dag, na de EPEX-publicatie. Wacht tot Vercel de nieuwe
-      # forecast live heeft (409 = nog niet vers), dan api/push/send met PUSH_SECRET (GitHub secret).
-      - name: Pushmeldingen (na EPEX-publicatie)
-        if: github.event.schedule == '53 12 * * *' || inputs.send_push == true
+      # Pushmeldingen: één per abonnee per dag, zodra een run voor het eerst de prijzen van morgen heeft
+      # (ankerdag springt naar morgen). Wacht tot Vercel de nieuwe forecast live heeft (409 = nog niet vers),
+      # dan api/push/send met PUSH_SECRET (GitHub secret). send.ts slaat abonnees over die vandaag al iets kregen.
+      - name: Pushmeldingen (prijzen van morgen binnen)
+        if: steps.guard.outputs.run == 'true'
         env:
           PUSH_SECRET: ${{ secrets.PUSH_SECRET }}
+          OLD_ANCHOR: ${{ steps.guard.outputs.old_anchor }}
+          FORCE_PUSH: ${{ inputs.send_push == true }}
         run: |
+          NEW_ANCHOR=$(jq -r '.meta.anchor_day // ""' app/assets/forecast.json)
+          TOMORROW=$(TZ=Europe/Amsterdam date -d tomorrow +%F)
+          echo "ankerdag: $OLD_ANCHOR -> $NEW_ANCHOR (morgen is $TOMORROW)"
+          if [ "$FORCE_PUSH" != "true" ] && { [ "$NEW_ANCHOR" != "$TOMORROW" ] || [ "$OLD_ANCHOR" = "$TOMORROW" ]; }; then
+            echo "Geen nieuwe morgenprijzen in deze run; geen meldingen"; exit 0
+          fi
           if [ -z "$PUSH_SECRET" ]; then echo "PUSH_SECRET ontbreekt; meldingen overgeslagen"; exit 0; fi
           sleep 240
           for i in 1 2 3 4; do
