@@ -339,39 +339,6 @@ const BRONNEN = [
     tekst: "Joris heeft een API-sleutel bij ned.nl aangemaakt: voorspelling van elektriciteitsproductie en vraag als extra controle voor het model, plus grafieken van totale productie zoals op ned.nl." },
 ];
 
-// Besluiten per onderwerp uit de feedbackronde met Joris (voorstel Claude, reactie Mattijs 14 oktober 2026).
-const BESLUITEN = [
-  { onderwerp: "Openingskaart", items: ["2"],
-    besluit: "Vandaag vergelijken met het daggemiddelde, Week met het weekgemiddelde. Ct per kWh; \"in euro's\" vervalt uit 2. Euro's alleen waar een hoeveelheid bekend is (laadplan, terugkoppeling)." },
-  { onderwerp: "Eenvoudige en uitgebreide weergave", items: ["30", "31"],
-    besluit: "Eén app met schakelaar Eenvoudig of Uitgebreid, eerste versie licht. Grote cijfers als regel voor elk scherm. Geen aparte app." },
-  { onderwerp: "Goedkoopste venster en grafiek", items: ["32", "33", "16", "24"],
-    besluit: "Kaart boven de grafiek met keuze 1 tot 5 en 10 uur; bolletje dat je vinger volgt; HomeWizard als voorbeeld voor nu, vandaag, week." },
-  { onderwerp: "Gasprijs", items: ["23"],
-    besluit: "Geen gasprijs; twee regels onder de grafiek." },
-  { onderwerp: "Routine en terugkoppeling", items: ["34", "4"],
-    besluit: "Routine alleen als je die zelf instelt. Besparing tonen als percentage én euro's." },
-  { onderwerp: "Melding", items: ["35"],
-    besluit: "Melding bij hoge of negatieve prijzen, naar Nu (helpt het doel)." },
-  { onderwerp: "Zonnepanelen", items: ["10", "17", "36"],
-    besluit: "10 en 17 naar Nu, eerst 10. Aandeel eigen stroom per uur in procenten in de uitgebreide weergave." },
-  { onderwerp: "Meer-tab", items: ["6", "15", "19"],
-    besluit: "Submenu met Mijn leverancier, Mijn auto, Zonnepanelen, Veelgestelde vragen. Trefzekerheid en records onder Veelgestelde vragen. 19 hiermee klaar." },
-  { onderwerp: "Vergelijking met WattWanneer", items: ["37", "D3"],
-    besluit: "Uit de app, maar intern blijven volgen op een aparte pagina alleen voor Mattijs en Joris." },
-  { onderwerp: "Minder prio", items: ["7", "20", "13"],
-    besluit: "Besparen-tab, meer dan één auto en MID-meter naar Later." },
-  { onderwerp: "ENTSO-E en NED", items: ["D1", "D2"],
-    besluit: "Nieuw thema Data en model, klein gehouden. ENTSO-E nagaan op commercieel gebruik en betrouwbaarheid. NED: Joris heeft zelf een sleutel aangemaakt (gaat niet over WattWanneer), gratis na registratie; voorwaarden en horizon nog nagaan." },
-  { onderwerp: "Laadplanner WattWanneer", items: ["38"],
-    besluit: "Voorstel: de patronen overnemen en verbeteren in ons eigen laadplan. Nog te bevestigen." },
-  { onderwerp: "Verdienmodel", items: ["V5", "V6"],
-    besluit: "Opties vastgelegd voor later: betaalmodel voor gebruikers en een zakelijke route. Spanning met onafhankelijk leverancieradvies (V3) bewaken." },
-  { onderwerp: "Testpersonen", items: [],
-    besluit: "Zelf regelen: Maarten (vader van Joris). Met WattNu plannen: Sander en een middelgebruiker. Vanzelf: Leo (vader van Mattijs). Joris op alle niveaus. Op deze gedeelde pagina alleen voornamen." },
-  { onderwerp: "Prioriteit", items: ["2", "32", "30", "34", "37", "10", "35", "17"],
-    besluit: "Bovenaan: 2, 32, 30 (met 31), 34, 37 (met D3), 10, 35, 17." },
-];
 
 </script>
 <style>
@@ -537,11 +504,6 @@ const BESLUITEN = [
   .bronlinks { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
   .bronlinks a, .itemlinks a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-soft); cursor: pointer; }
   .bronlinks a:hover, .itemlinks a:hover { border-bottom-color: var(--accent); }
-  /* Besluiten feedbackronde */
-  .besluiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 12px 0 8px; }
-  .besluit { padding: 14px 16px; }
-  .besluit h3 { margin: 0 0 6px; font-size: 14.5px; }
-  .besluit p { margin: 0; font-size: 13.5px; color: var(--ink-2, var(--ink)); line-height: 1.45; }
   .itemlinks { margin-top: 8px !important; font-size: 12.5px !important; color: var(--muted) !important; }
   .itemlinks a { margin-right: 6px; font-variant-numeric: tabular-nums; }
   /* Bronnen: screenshots van Joris */
@@ -553,13 +515,13 @@ const BESLUITEN = [
   .bronnen figcaption { padding: 10px 14px 14px; font-size: 13px; line-height: 1.45; color: var(--ink-2, var(--ink)); }
   .bronnen figcaption strong { display: block; color: var(--ink); font-size: 13.5px; }
   .bronnen figcaption .wanneer { display: block; color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
-  @media (max-width: 600px) { .besluiten, .bronnen { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) { .bronnen { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main>
   <h1>WattNu gebruikservaring</h1>
-  <p class="sub">Eén plek voor de gebruikersreis en de backlog. De nummers in de user story map zijn dezelfde als in de backlog eronder. Bronnen: gesprek van 15 september 2026, screenshots van de NextEnergy-app, ideeën van Joris via WhatsApp (oktober 2026) en de feedbackronde met Joris van 14 oktober 2026 (besluiten en screenshots onderaan).</p>
+  <p class="sub">Eén plek voor de gebruikersreis en de backlog. De nummers in de user story map zijn dezelfde als in de backlog eronder. Bronnen: gesprek van 15 september 2026, screenshots van de NextEnergy-app, ideeën van Joris via WhatsApp (oktober 2026) en de feedbackronde met Joris van 14 oktober 2026 (screenshots onderaan; per punt staan feedback, voorstel en besluit in de notitie).</p>
 
   <section class="doelen" id="doelen" aria-label="Doelen"></section>
 
@@ -609,10 +571,6 @@ const BESLUITEN = [
     </table>
   </div>
 
-  <h2 id="besluiten-kop">Besluiten feedbackronde Joris, 14 oktober 2026</h2>
-  <p class="sub">Feedback van Joris per onderwerp, het voorstel van Claude en de reactie van Mattijs. De volledige tekst staat in de notitie bij elk punt.</p>
-  <div class="besluiten" id="besluiten"></div>
-
   <h2>Niet doen en nog niet doen</h2>
   <div class="nd-grid">
     <section class="card nd-blok">
@@ -632,7 +590,7 @@ const BESLUITEN = [
   <div class="bronnen" id="bronnen"></div>
 
   <footer>
-    Bijwerken: pas de lijsten bovenin dit bestand aan (ITEMS, NIET_DOEN, TESTPERSONEN, BRONNEN, BESLUITEN; screenshots in de map journey-bronnen). Namen van testpersonen die je hier intypt worden alleen in deze browser bewaard.
+    Bijwerken: pas de lijsten bovenin dit bestand aan (ITEMS, NIET_DOEN, TESTPERSONEN, BRONNEN; screenshots in de map journey-bronnen). Namen van testpersonen die je hier intypt worden alleen in deze browser bewaard.
   </footer>
 </main>
 
@@ -996,18 +954,6 @@ const BESLUITEN = [
     });
     return p;
   }
-  function bouwBesluiten() {
-    const wrap = document.getElementById("besluiten");
-    if (typeof BESLUITEN === "undefined" || !BESLUITEN.length) { wrap.hidden = true; return; }
-    BESLUITEN.forEach(b => {
-      const el = document.createElement("section"); el.className = "card besluit";
-      const h = document.createElement("h3"); h.textContent = b.onderwerp;
-      const t = document.createElement("p"); t.textContent = b.besluit;
-      el.appendChild(h); el.appendChild(t);
-      if (b.items.length) el.appendChild(itemLinks(b.items));
-      wrap.appendChild(el);
-    });
-  }
   function bouwBronnen() {
     const wrap = document.getElementById("bronnen");
     if (typeof BRONNEN === "undefined" || !BRONNEN.length) { wrap.hidden = true; return; }
@@ -1033,7 +979,6 @@ const BESLUITEN = [
   bouwFilters();
   bouwBacklog();
   bouwNietDoen();
-  bouwBesluiten();
   bouwBronnen();
   zetFilter();
 
