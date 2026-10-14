@@ -1,0 +1,158 @@
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TextInput, Pressable, Platform } from 'react-native';
+import type { Forecast, Score } from '../types';
+import { Card, H1, H2, P, Small } from '../components/ui';
+import { labelDay } from '../lib';
+import { load, save } from '../store';
+import { C } from '../theme';
+
+/**
+ * Interne pagina (backlog D3): WattNu tegenover WattWanneer, alleen voor Mattijs en Joris.
+ * Bereikbaar op /intern, nergens gelinkt in de app, niet geïndexeerd en achter een eenvoudige toegangscode.
+ * Let op: de code is een drempel, geen beveiliging. De cijfers staan ook in de openbare forecast.json.
+ */
+const CODE_SHA256 = 'ffdc9a7956718ea53ab72283f7bf07e3a50efadeb24159ff3af104084e362384';
+
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export default function InternScreen({ data }: { data: Forecast }) {
+  const [ok, setOk] = useState(() => load<{ ok: boolean }>('wattnu.intern', { ok: false }).ok);
+  const [code, setCode] = useState('');
+  const [fout, setFout] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const m = document.createElement('meta');
+    m.name = 'robots'; m.content = 'noindex, nofollow';
+    document.head.appendChild(m);
+    document.title = 'WattNu intern';
+    return () => { m.remove(); };
+  }, []);
+
+  const probeer = async () => {
+    const goed = (await sha256(code.trim().toLowerCase())) === CODE_SHA256;
+    setFout(!goed);
+    if (goed) { save('wattnu.intern', { ok: true }); setOk(true); }
+  };
+
+  if (!ok) {
+    return (
+      <View>
+        <H1>WattNu intern</H1>
+        <Card>
+          <P>Toegangscode</P>
+          <TextInput value={code} onChangeText={setCode} onSubmitEditing={probeer} secureTextEntry autoCapitalize="none" style={styles.input} accessibilityLabel="Toegangscode" />
+          <Pressable onPress={probeer} style={styles.btn}><Text style={styles.btnT}>Openen</Text></Pressable>
+          {fout && <Small>Die code klopt niet.</Small>}
+        </Card>
+      </View>
+    );
+  }
+
+  return (
+    <View>
+      <H1>WattNu tegenover WattWanneer</H1>
+      <P muted>Alleen voor intern gebruik. Laatste 7 dagen, gemeten tegen de echte EPEX-prijzen.</P>
+      <Card style={{ marginTop: 14 }}>
+        <H2>Samenvatting</H2>
+        <TrackTable data={data} />
+      </Card>
+      <Card>
+        <H2>Per dag vooruit</H2>
+        <HorizonTable data={data} />
+      </Card>
+      {data.health && (
+        <Card>
+          <H2>Gezondheid van de dagelijkse run</H2>
+          {Object.entries(data.health.checks).map(([k, v]) => (
+            <View key={k} style={styles.trow}>
+              <Text style={[styles.tcell, { flex: 2, textAlign: 'left' }]}>{v.ok ? '✓' : '✗'} {k}</Text>
+              <Text style={[styles.tcell, { flex: 3 }]}>{v.info ?? v.error ?? ''}</Text>
+            </View>
+          ))}
+          <Small>Run van {labelDay(data.meta.generated_at)} {data.meta.generated_at.slice(11, 16)}{data.health.duration_s ? `, ${Math.round(data.health.duration_s / 60)} min` : ''}.</Small>
+        </Card>
+      )}
+    </View>
+  );
+}
+
+function pct(v?: number) { return v == null ? '–' : `${Math.round(v * 100)}%`; }
+function ct(v?: number) { return v == null ? '–' : `${(v * 100).toFixed(1).replace('.', ',')} ct`; }
+function hrs(v?: number) { return v == null ? '–' : `${v.toFixed(1).replace('.', ',')} u`; }
+const ROWS: { l: string; f: (x?: Score | null) => string }[] = [
+  { l: 'Gem. fout (MAE)', f: (x) => ct(x?.mae) },
+  { l: 'Binnen 5 cent', f: (x) => pct(x?.within5) },
+  { l: 'Richting correct', f: (x) => pct(x?.direction) },
+  { l: 'Bullseye 3u-venster', f: (x) => pct(x?.bullseye) },
+  { l: 'Naast optimaal', f: (x) => hrs(x?.window_dh) },
+];
+
+function TrackTable({ data }: { data: Forecast }) {
+  const t = data.track;
+  if (!t) return <P muted>Nog geen live meting.</P>;
+  const o = t.ours.headline, w = t.wattwanneer_self_reported, s = t.wattwanneer_scored_by_us.headline;
+  const verdict = t.verdict_apples_to_apples ?? t.verdict_vs_self_reported;
+  const label = verdict === 'beter_of_gelijk' ? 'WattNu is beter of gelijk' : verdict === 'gelijkwaardig' ? 'Gelijkwaardig' : verdict === 'slechter' ? 'WattWanneer is beter' : `Meting vult zich: ${t.ours.n_hours}/120 uur`;
+  return (
+    <View>
+      <P muted>Kolom "WW (ons)" is hun voorspelling, door ons gescoord met dezelfde meetlat.</P>
+      <View style={styles.trow}><Text style={[styles.tcell, styles.thead, { flex: 2 }]}></Text><Text style={[styles.tcell, styles.thead]}>WattNu</Text><Text style={[styles.tcell, styles.thead]}>WW (zelf)</Text><Text style={[styles.tcell, styles.thead]}>WW (ons)</Text></View>
+      {ROWS.map((r) => (
+        <View key={r.l} style={styles.trow}>
+          <Text style={[styles.tcell, { flex: 2, textAlign: 'left' }]}>{r.l}</Text>
+          <Text style={[styles.tcell, styles.tbold]}>{r.f(o)}</Text>
+          <Text style={styles.tcell}>{r.f(w)}</Text>
+          <Text style={styles.tcell}>{r.f(s)}</Text>
+        </View>
+      ))}
+      <Text style={[styles.verdict, verdict === 'slechter' && { color: C.warn }]}>{label}</Text>
+      <Small>Bijgewerkt {labelDay(t.generated_at)} {t.generated_at.slice(11, 16)}. WattWanneer-cijfers van wattwanneer.nl{w?.generated_at ? ` (${w.generated_at.slice(0, 16).replace('T', ' ')})` : ''}.</Small>
+    </View>
+  );
+}
+
+function HorizonTable({ data }: { data: Forecast }) {
+  const t = data.track;
+  if (!t) return <P muted>Nog geen live meting.</P>;
+  const keys = Object.keys(t.ours.by_horizon).sort((a, b) => +a - +b);
+  return (
+    <View>
+      <View style={styles.trow}>
+        <Text style={[styles.tcell, styles.thead, { textAlign: 'left' }]}>Dag</Text>
+        <Text style={[styles.tcell, styles.thead]}>Fout WattNu</Text>
+        <Text style={[styles.tcell, styles.thead]}>Fout WW</Text>
+        <Text style={[styles.tcell, styles.thead]}>Bullseye WattNu</Text>
+        <Text style={[styles.tcell, styles.thead]}>Bullseye WW</Text>
+      </View>
+      {keys.map((k) => {
+        const o = t.ours.by_horizon[k], w = t.wattwanneer_scored_by_us.by_horizon[k];
+        const beter = o?.mae != null && w?.mae != null && o.mae <= w.mae;
+        return (
+          <View key={k} style={styles.trow}>
+            <Text style={[styles.tcell, { textAlign: 'left' }]}>+{k}</Text>
+            <Text style={[styles.tcell, styles.tbold, !beter && { color: C.ink }]}>{ct(o?.mae)}</Text>
+            <Text style={styles.tcell}>{ct(w?.mae)}</Text>
+            <Text style={styles.tcell}>{pct(o?.bullseye)}</Text>
+            <Text style={styles.tcell}>{pct(w?.bullseye)}</Text>
+          </View>
+        );
+      })}
+      <Small>Groen = WattNu zat die dag vooruit gemiddeld dichter bij de echte prijs dan WattWanneer.</Small>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  input: { borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: 12, fontSize: 18, marginVertical: 10, backgroundColor: '#fff' },
+  btn: { backgroundColor: C.accent, borderRadius: 999, paddingVertical: 12, alignItems: 'center', marginBottom: 8 },
+  btnT: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  trow: { flexDirection: 'row', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line, gap: 6 },
+  tcell: { flex: 1, fontSize: 14, color: C.ink, textAlign: 'right' },
+  thead: { color: C.muted, fontSize: 11, textTransform: 'uppercase' },
+  tbold: { fontWeight: '700', color: C.accent },
+  verdict: { marginTop: 10, fontSize: 16, fontWeight: '700', color: C.ink },
+});

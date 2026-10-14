@@ -8,6 +8,8 @@ export const C = {
   accentSoft: '#DCEFE5',
   warn: '#C4432B', // expensive
   warnSoft: '#F7DDD6',
+  mid: '#9A6212', // oranje: rond het gemiddelde
+  midSoft: '#FBF0DA',
   forecast: '#8FB8A5',
   epex: '#0F7B4F',
   neg: '#2F6DB5',

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import type { Forecast, Score } from '../types';
+import type { Forecast } from '../types';
 import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
 import { fmt, labelDay, labelFull, hourOf, SUPPLIERS, SUPPLIER_OPTIONS, SUPPLIERS_UPDATED } from '../lib';
-import { useSettings, QUARTER_SUPPLIERS, DEFAULT_ROUTINE, type Level } from '../settings';
+import { useSettings, QUARTER_SUPPLIERS, type Level, type ViewMode } from '../settings';
 import { CarFields, SolarFields } from '../components/CarFields';
 import { pushSupported, isIosNotInstalled, enablePush, disablePush } from '../push';
 import { C } from '../theme';
@@ -75,11 +75,6 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
       </Card>
 
       <Card>
-        <H2>Live: WattNu tegenover WattWanneer</H2>
-        <TrackTable data={data} />
-      </Card>
-
-      <Card>
         <H2>Trefzekerheid</H2>
         <P muted>Gemiddelde absolute fout per dag vooruit, gemeten in een eerlijke backtest van 98 dagen (juni t/m september 2026) met de weersverwachting van dat moment.</P>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -113,7 +108,9 @@ function SettingsPanel() {
   const r = s.routine;
   return (
     <View>
-      <Pills label="Gebruik" options={[{ v: 'kijken', l: 'Zelf regelen' }, { v: 'plannen', l: 'Met WattNu plannen' }, { v: 'vanzelf', l: 'Vanzelf' }]} value={s.level} onChange={(v) => set({ level: v as Level, hasEV: v !== 'kijken' ? true : s.hasEV, routine: { ...r, enabled: v === 'vanzelf' ? true : r.enabled && v !== 'kijken' } })} />
+      <Pills label="Gebruik" options={[{ v: 'kijken', l: 'Zelf regelen' }, { v: 'plannen', l: 'Met WattNu plannen' }, { v: 'vanzelf', l: 'Vanzelf' }]} value={s.level} onChange={(v) => set({ level: v as Level, hasEV: v !== 'kijken' ? true : s.hasEV, routine: { ...r, enabled: v === 'vanzelf' ? r.enabled : false } })} />
+      <Pills label="Weergave" options={[{ v: 'eenvoudig', l: 'Eenvoudig' }, { v: 'uitgebreid', l: 'Uitgebreid' }]} value={s.view} onChange={(v) => set({ view: v as ViewMode })} />
+      <Small>Eenvoudig: grote cijfers en alleen het belangrijkste. Uitgebreid: ook de duurste uren, kwartierprijzen en meer details.</Small>
       <Pills label="Elektrische auto" options={[{ v: 'yes', l: 'Ja' }, { v: 'no', l: 'Nee' }]} value={s.hasEV ? 'yes' : 'no'} onChange={(v) => set({ hasEV: v === 'yes' })} />
       <Pills label="Leverancier" options={[{ v: 'generic', l: 'Anders' }, ...SUPPLIER_OPTIONS]} value={p.supplier} onChange={(v) => setProfile({ supplier: v, quarterPlanning: QUARTER_SUPPLIERS.has(v) })} />
       <Small>Opslag {((SUPPLIERS[p.supplier]?.markup ?? 0) * 100).toFixed(2).replace('.', ',')} ct/kWh ex btw{SUPPLIERS[p.supplier]?.fixed ? `, vast € ${SUPPLIERS[p.supplier].fixed!.toFixed(2).replace('.', ',')} per maand` : ''} (bron overstappen.nl, bijgewerkt {SUPPLIERS_UPDATED}; check je contract).</Small>
@@ -132,7 +129,6 @@ function SettingsPanel() {
       {s.level === 'vanzelf' && (
         <View>
           <Text style={styles.subH}>Routine</Text>
-          <Pills label="Aan" options={[{ v: 'yes', l: 'Aan' }, { v: 'no', l: 'Uit' }]} value={r.enabled ? 'yes' : 'no'} onChange={(v) => set({ routine: { ...r, enabled: v === 'yes' } })} />
           <View style={styles.dayRow}>
             {DAYS.map((d, i) => (
               <Pressable key={d} onPress={() => set({ routine: { ...r, days: r.days.map((x, j) => (j === i ? !x : x)) } })} style={[styles.day, r.days[i] && styles.dayOn]}>
@@ -143,7 +139,8 @@ function SettingsPanel() {
           <Pills label="Klaar om" options={[5, 6, 7, 8, 9].map((h) => ({ v: h, l: `${h}:00` }))} value={r.hour} onChange={(v) => set({ routine: { ...r, hour: v } })} />
           <Pills label="Laden tot" options={[{ v: 'full', l: 'Vol' }, { v: 'target', l: `${r.socTarget}%` }]} value={r.mode} onChange={(v) => set({ routine: { ...r, mode: v as 'full' | 'target' } })} />
           <Pills label="Accu bij thuiskomst (aanname)" options={[20, 30, 40, 50, 60].map((v) => ({ v, l: `${v}%` }))} value={r.socAssumed} onChange={(v) => set({ routine: { ...r, socAssumed: v } })} />
-          <Small>WattNu plant elke dag het volgende routine-moment. Op Laadplan kun je de accustand van dat moment corrigeren.</Small>
+          <Pills label="Routine" options={[{ v: 'yes', l: 'Aan' }, { v: 'no', l: 'Uit' }]} value={r.enabled ? 'yes' : 'no'} onChange={(v) => set({ routine: { ...r, enabled: v === 'yes' } })} />
+          <Small>{r.enabled ? 'WattNu plant elke dag het volgende routine-moment. Op Laadplan kun je de accustand van dat moment corrigeren.' : 'De routine staat uit. Kies je dagen en tijd en zet hem dan aan; pas daarna plant WattNu elke dag voor je.'}</Small>
         </View>
       )}
       <Pressable onPress={() => set({ onboarded: false })} style={{ marginTop: 12 }}><Text style={styles.link}>Onboarding opnieuw doorlopen ›</Text></Pressable>
@@ -171,41 +168,6 @@ function PushToggle() {
       {!supported && <Small>Meldingen werken in deze browser niet. {isIosNotInstalled() ? 'Op iPhone: zet WattNu eerst op je beginscherm (Delen › Zet op beginscherm) en open hem van daaruit.' : 'Gebruik Chrome of Edge, of installeer de app op je beginscherm.'}</Small>}
       {supported && !msg && <Small>{s.hasEV && s.routine.enabled ? 'Eén melding per dag met je laadplan voor de routine en de tijd voor je autotimer.' : 'Eén melding per dag met het goedkoopste en duurste venster van morgen, in jouw prijs.'}</Small>}
       {msg && <Small>{msg}</Small>}
-    </View>
-  );
-}
-
-function pct(v?: number) { return v == null ? '–' : `${Math.round(v * 100)}%`; }
-function ct(v?: number) { return v == null ? '–' : `${(v * 100).toFixed(1).replace('.', ',')} ct`; }
-function hrs(v?: number) { return v == null ? '–' : `${v.toFixed(1).replace('.', ',')} u`; }
-
-function TrackTable({ data }: { data: Forecast }) {
-  const t = data.track;
-  if (!t) return <P muted>Nog geen live meting.</P>;
-  const o = t.ours.headline, w = t.wattwanneer_self_reported, s = t.wattwanneer_scored_by_us.headline;
-  const rows: { l: string; f: (x?: Score | null) => string; k: keyof Score }[] = [
-    { l: 'Gem. fout (MAE)', k: 'mae', f: (x) => ct(x?.mae) },
-    { l: 'Binnen 5 cent', k: 'within5', f: (x) => pct(x?.within5) },
-    { l: 'Richting correct', k: 'direction', f: (x) => pct(x?.direction) },
-    { l: 'Bullseye 3u-venster', k: 'bullseye', f: (x) => pct(x?.bullseye) },
-    { l: 'Naast optimaal', k: 'window_dh', f: (x) => hrs(x?.window_dh) },
-  ];
-  const verdict = t.verdict_apples_to_apples ?? t.verdict_vs_self_reported;
-  const label = verdict === 'beter_of_gelijk' ? 'WattNu is beter of gelijk' : verdict === 'gelijkwaardig' ? 'Gelijkwaardig' : verdict === 'slechter' ? 'WattWanneer is beter' : `Meting vult zich: ${t.ours.n_hours}/120 uur`;
-  return (
-    <View>
-      <P muted>Laatste 7 dagen, gemeten tegen de echte EPEX-prijzen. Kolom "WW (ons)" is hun voorspelling, door ons gescoord met dezelfde meetlat.</P>
-      <View style={styles.trow}><Text style={[styles.tcell, styles.thead, { flex: 2 }]}></Text><Text style={[styles.tcell, styles.thead]}>WattNu</Text><Text style={[styles.tcell, styles.thead]}>WW (zelf)</Text><Text style={[styles.tcell, styles.thead]}>WW (ons)</Text></View>
-      {rows.map((r) => (
-        <View key={r.l} style={styles.trow}>
-          <Text style={[styles.tcell, { flex: 2 }]}>{r.l}</Text>
-          <Text style={[styles.tcell, styles.tbold]}>{r.f(o)}</Text>
-          <Text style={styles.tcell}>{r.f(w)}</Text>
-          <Text style={styles.tcell}>{r.f(s)}</Text>
-        </View>
-      ))}
-      <Text style={[styles.verdict, verdict === 'slechter' && { color: C.warn }]}>{label}</Text>
-      <Small>Bijgewerkt {labelDay(t.generated_at)} {t.generated_at.slice(11, 16)}. WattWanneer-cijfers van wattwanneer.nl{w?.generated_at ? ` (${w.generated_at.slice(0, 16).replace('T', ' ')})` : ''}.</Small>
     </View>
   );
 }

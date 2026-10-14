@@ -28,7 +28,7 @@ export default function Onboarding() {
     const c = hasEV && car !== 'plate' ? CARS[car as number] : null;
     const fromPlate = car === 'plate' && info ? applyPlate(info) : {};
     setProfile({ supplier, quarterPlanning: QUARTER_SUPPLIERS.has(supplier), ...(c ? { batteryKwh: c.kwh, chargeKw: c.kw } : {}), ...fromPlate, ...(car === 'plate' ? { chargeKw } : {}) });
-    set({ onboarded: true, hasEV, level: hasEV ? level : 'kijken', priceBasis: 'allin', routine: { ...s.routine, enabled: level === 'vanzelf' && hasEV } });
+    set({ onboarded: true, hasEV, level: hasEV ? level : 'kijken', priceBasis: 'allin', routine: { ...s.routine, enabled: false } }); // Backlog 34: de routine gaat pas aan als je hem zelf instelt
   };
 
   return (
@@ -67,7 +67,7 @@ export default function Onboarding() {
           <H1>Hoe wil je WattNu gebruiken?</H1>
           <Option on={level === 'kijken'} onPress={() => setLevel('kijken')} title="Zelf regelen" text="Ik kijk naar de prijzen en beslis zelf wanneer ik laad of de was draai." />
           {car !== 'none' && <Option on={level === 'plannen'} onPress={() => setLevel('plannen')} title="Met WattNu plannen" text="Ik zeg wanneer de auto klaar moet zijn, WattNu kiest de goedkoopste uren." />}
-          {car !== 'none' && <Option on={level === 'vanzelf'} onPress={() => setLevel('vanzelf')} title="Vanzelf" text="Ik stel één keer een routine in (bijvoorbeeld doordeweeks vol om 07:00) en WattNu maakt elke dag het plan." />}
+          {car !== 'none' && <Option on={level === 'vanzelf'} onPress={() => setLevel('vanzelf')} title="Vanzelf" text="Ik stel één keer een routine in (bijvoorbeeld doordeweeks vol om 07:00) en WattNu maakt elke dag het plan. Die routine zet je daarna zelf aan onder Meer." />}
           <Small>Je kunt dit altijd wijzigen onder Meer.</Small>
         </Card>
       )}
