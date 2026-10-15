@@ -36,15 +36,15 @@ export default function ChargerScreen({ code, supplier }: { code: string; suppli
   }, [code, days, supplier, user]);
   useEffect(() => { haal(); }, [haal]);
 
-  // De gemeten besparing hoort bij één persoon: zonder filter zouden de sessies van de anderen
-  // meetellen, dus schrijven we alleen terug als er op een naam gefilterd is.
+  // Alles wat de laadpaal aflevert gaat op dezelfde rekening, van wie de sessie ook was, dus meet de
+  // besparing standaard over alle gebruikers. Filter je hierboven op een naam, dan meet die naam.
   useEffect(() => {
-    if (!data?.user) return;
+    if (!data) return;
     setLedger((l) => applyRealised(l, data));
   }, [data, setLedger]);
 
   const dagen = data ? byDay(data.hours) : [];
-  const plannen = useMemo<Realisation[]>(() => (data?.user ? reconcile(ledger, data) : []), [ledger, data]);
+  const plannen = useMemo<Realisation[]>(() => (data ? reconcile(ledger, data) : []), [ledger, data]);
   const gemeten = plannen.filter((r) => r.state === 'measured' || r.state === 'nothing' || r.state === 'outside');
 
   return (
@@ -135,14 +135,13 @@ export default function ChargerScreen({ code, supplier }: { code: string; suppli
 
           <Card>
             <H2>Besparing per plan</H2>
-            {!data.user && (
-              <P muted>
-                De laadpaal is gedeeld. Kies hierboven wie er laadde; dan zetten we de gemeten uren naast je
-                laadplannen. Met "Iedereen" zouden de sessies van de anderen in jouw besparing meelopen.
-              </P>
-            )}
-            {data.user && !gemeten.length && <P muted>Geen bevestigde laadplannen in deze periode.</P>}
-            {data.user && gemeten.map((r) => (
+            <P muted>
+              {data.user
+                ? `Alleen de uren van ${data.user}; kies hierboven "Iedereen" voor de hele laadpaal.`
+                : 'Alle uren van de laadpaal, van wie de sessie ook was: het gaat om één rekening. Filter hierboven op een naam om het per persoon te zien.'}
+            </P>
+            {!gemeten.length && <P muted>Geen bevestigde laadplannen in deze periode.</P>}
+            {gemeten.map((r) => (
               <View key={r.entry.id} style={styles.plan}>
                 <View style={styles.planHead}>
                   <Text style={styles.planT}>{fmtDay(r.entry.deadlineMs)} {fmtTime(r.entry.deadlineMs)} · plan {r.entry.needKwh.toFixed(0)} kWh{r.entry.auto ? ' · routine' : ''}</Text>

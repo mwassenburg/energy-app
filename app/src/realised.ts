@@ -3,8 +3,10 @@
 // aankomst zou kosten (naiveCost); hier zetten we de echte kWh en de echte uurprijzen daar tegenover.
 //
 // Drie dingen die de berekening eerlijk moeten houden:
-//  * De laadpaal is gedeeld. Sessies van anderen horen niet in jouw besparing; de uren komen daarom
-//    uit een rapport dat op jouw naam is gefilterd (loadCharging(..., user)).
+//  * De laadpaal is gedeeld, maar alles wat eruit komt staat op dezelfde rekening, dus tellen de
+//    sessies van alle gebruikers mee. Wie het per persoon wil zien, filtert het rapport op naam
+//    (loadCharging(..., user)); `realised.user` houdt bij wiens uren er in een meting zitten.
+
 //  * Uren met `est` zijn geen harde meting: Zaptec vouwde een stille periode in één punt en die kWh
 //    is over de uren verdeeld. Die uren tellen niet mee in realisedSaving, maar worden apart gemeld
 //    (estKwh en estSaving), zodat het verschil tussen gemeten en verdeeld zichtbaar blijft.
