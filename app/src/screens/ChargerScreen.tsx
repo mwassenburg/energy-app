@@ -17,6 +17,15 @@ import { byDay, loadCharging, type ZaptecReport } from '../zaptec';
  */
 const PERIODS = [{ v: 7, l: '7 dagen' }, { v: 30, l: '30 dagen' }];
 
+/**
+ * "10:00–11:00": een rij is het hele klokuur, niet het moment waarop het begint. Het einde komt uit
+ * de klok van Amsterdam, zodat de dagen van de zomertijdwissel kloppen: eind maart staat er
+ * "01:00–03:00", en eind oktober leest het dubbele uur als "02:00–02:00" (van 02:00 zomertijd naar
+ * 02:00 wintertijd). Die ene rij per jaar ziet er vreemd uit, maar klopt.
+ */
+const uurLabel = (iso: string) =>
+  `${iso.slice(11, 16)}–${new Intl.DateTimeFormat('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }).format(new Date(Date.parse(iso) + 3600_000))}`;
+
 export default function ChargerScreen({ code, supplier }: { code: string; supplier: string }) {
   const { ledger, setLedger } = useSettings();
   const [days, setDays] = useState(7);
@@ -113,7 +122,7 @@ export default function ChargerScreen({ code, supplier }: { code: string; suppli
               {open === d.date && (
                 <View style={{ marginTop: 8 }}>
                   <View style={styles.trow}>
-                    <Text style={[styles.tcell, styles.thead, { textAlign: 'left' }]}>Uur</Text>
+                    <Text style={[styles.tcell, styles.thead, styles.tuur]}>Uur</Text>
                     <Text style={[styles.tcell, styles.thead]}>kWh</Text>
                     <Text style={[styles.tcell, styles.thead]}>Beurs</Text>
                     <Text style={[styles.tcell, styles.thead]}>Jouw prijs</Text>
@@ -121,7 +130,7 @@ export default function ChargerScreen({ code, supplier }: { code: string; suppli
                   </View>
                   {d.hours.map((h) => (
                     <View key={h.time} style={styles.trow}>
-                      <Text style={[styles.tcell, { textAlign: 'left' }]}>{h.time.slice(11, 16)}</Text>
+                      <Text style={[styles.tcell, styles.tuur]}>{uurLabel(h.time)}</Text>
                       <Text style={[styles.tcell, styles.tbold, h.est && { color: C.muted }]}>{h.est ? '~' : ''}{h.kwh.toFixed(2).replace('.', ',')}</Text>
                       <Text style={styles.tcell}>{h.price == null ? '–' : fmtCt(h.price)}</Text>
                       <Text style={styles.tcell}>{h.allIn == null ? '–' : fmtCt(h.allIn)}</Text>
@@ -224,6 +233,7 @@ const styles = StyleSheet.create({
   trow: { flexDirection: 'row', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line, gap: 6 },
   tcell: { flex: 1, fontSize: 14, color: C.ink, textAlign: 'right' },
   thead: { color: C.muted, fontSize: 11, textTransform: 'uppercase' },
+  tuur: { flex: 1.5, textAlign: 'left' }, // "10:00–11:00" moet op een telefoon op één regel passen
   tbold: { fontWeight: '700', color: C.accent },
   plan: { marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: C.line },
   planHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
