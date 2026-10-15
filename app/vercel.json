@@ -61,11 +61,11 @@
   "rewrites": [
     {
       "source": "/intern",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/((?!api/).*)",
-      "destination": "/index.html"
+      "destination": "/"
     }
   ]
 }
