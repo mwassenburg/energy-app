@@ -120,6 +120,7 @@ export default function PlanScreen({ data }: { data: Forecast }) {
   // ----- Overig -----
   const [carOpen, setCarOpen] = useState(false);
   const totalRealised = ledger.reduce((sum, e) => sum + (e.realisedSaving ?? 0), 0);
+  const anyMeasured = ledger.some((e) => e.realised);
   const routineDl = nextRoutineDeadline(s.routine);
   const [routineSoc, setRoutineSoc] = useState(s.routine.socAssumed);
   const [routineBusy, setRoutineBusy] = useState(false);
@@ -156,7 +157,7 @@ export default function PlanScreen({ data }: { data: Forecast }) {
           <H1>Laadplan</H1>
           <P muted>Zeg wanneer de auto klaar moet zijn en hoeveel je wilt laden. Wij kiezen de goedkoopste uren.</P>
         </View>
-        <View style={styles.saved}><Text style={styles.savedL}>bespaard</Text><Text style={styles.savedV}>{eur(totalRealised)}</Text></View>
+        <View style={styles.saved}><Text style={styles.savedL}>bespaard</Text><Text style={styles.savedV}>{eur(totalRealised)}</Text>{anyMeasured && <Text style={styles.savedL}>deels gemeten</Text>}</View>
       </View>
 
       <View style={{ marginTop: 14 }}><ActivePlan /></View>
@@ -271,10 +272,19 @@ export default function PlanScreen({ data }: { data: Forecast }) {
           <View key={e.id} style={styles.row}>
             <Text style={styles.rowT}><Text style={{ fontWeight: '700' }}>{fmtDay(e.deadlineMs)} {fmtTime(e.deadlineMs)}</Text> · {e.needKwh.toFixed(0)} kWh{e.auto ? ' · routine' : ''}</Text>
             {e.status === 'planned' ? <Text style={[styles.st, { color: C.muted }]}>{e.deadlineMs > Date.now() ? 'gepland' : 'wacht op bevestiging'} · {eur(e.plannedSaving)}</Text>
-              : e.status === 'charged' ? <Text style={[styles.st, { color: C.accent }]}>✓ {eur(e.realisedSaving ?? 0)}</Text>
+              : e.status === 'charged' ? <Text style={[styles.st, { color: C.accent }]}>✓ {eur(e.realisedSaving ?? 0)}{e.realised ? ' gemeten' : ' verwacht'}</Text>
               : <Text style={[styles.st, { color: C.muted }]}>overgeslagen</Text>}
           </View>
         ))}
+        {ledger.some((e) => e.status === 'charged') && (
+          <Small>
+            "Gemeten" betekent: wat de laadpaal die uren werkelijk aan de auto gaf, tegen de echte uurprijs.
+            "Verwacht" is nog de besparing die het plan vooraf berekende.
+            {ledger.some((e) => (e.realised?.estKwh ?? 0) > 0.05)
+              ? ' Uren die de laadpaal in één keer meldde zitten niet in de gemeten besparing; die staan apart op het interne tabblad Laadpaal.'
+              : ''}
+          </Small>
+        )}
       </Card>
     </View>
   );

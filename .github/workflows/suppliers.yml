@@ -24,13 +24,15 @@ jobs:
         working-directory: model
         run: |
           set +e
-          PYTHONPATH=src python -m wattmodel.suppliers | tee /tmp/supplier_log.txt
-          echo "code=$?" >> "$GITHUB_OUTPUT"
+          PYTHONPATH=src python -m wattmodel.suppliers > /tmp/supplier_log.txt 2>&1
+          code=$?
+          cat /tmp/supplier_log.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
       - name: Fail loudly if the page could not be parsed
-        if: steps.scrape.outputs.code == '1'
+        if: steps.scrape.outputs.code != '0' && steps.scrape.outputs.code != '3'
         run: |
-          echo "::error::Leverancierspagina kon niet gelezen worden; controleer model/src/wattmodel/suppliers.py"
+          echo "::error::Leverancierspagina kon niet gelezen worden (exitcode ${{ steps.scrape.outputs.code }}); controleer model/src/wattmodel/suppliers.py"
           exit 1
 
       - name: Open a pull request with the changes
