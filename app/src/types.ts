@@ -18,6 +18,8 @@ export type Day = {
   explanation: string;
   /** Backlog 25: per dagdeel waarom de prijs afwijkt van het daggemiddelde (sinds okt 2026; oudere forecast.json heeft dit veld niet). */
   parts?: DayPart[];
+  /** Backlog 45: zeker (echte prijzen), vrij zeker (dag +1 t/m +3), onzeker (verder weg of onzeker weerbeeld). */
+  confidence?: 'zeker' | 'vrij zeker' | 'onzeker';
 };
 
 export type DayPart = {
@@ -67,4 +69,6 @@ export type Forecast = {
   top_cheap: { time: string; price: number }[];
   top_expensive: { time: string; price: number }[];
   week_mean: number;
+  /** Backlog 47: het weekbericht in vijf regels, door het model gemaakt. */
+  week_summary?: { generated_for: string; lines: string[]; text: string };
 };

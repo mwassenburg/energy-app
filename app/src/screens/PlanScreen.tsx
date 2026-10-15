@@ -211,9 +211,17 @@ export default function PlanScreen({ data }: { data: Forecast }) {
           </View>
           <Text style={styles.bigSub}>
             {plan.saving >= 0.05
-              ? `dan meteen laden (${plan.savingPct.toFixed(0)}%). Je betaalt ${eur(plan.cost)} in plaats van ${eur(plan.naiveCost)} voor ${fmtKwh(plan.needKwh)} kWh.`
+              ? `dan meteen laden (${plan.savingPct.toFixed(0)}%), voor ${fmtKwh(plan.needKwh)} kWh.`
               : `De prijs verandert tot dan nauwelijks. Dit zijn de goedkoopste uren voor ${fmtKwh(plan.needKwh)} kWh (${eur(plan.cost)}).`}
           </Text>
+          {/* Backlog 43: dezelfde drie bedragen als de terugkoppeling na het laden (4), zodat vooraf en achteraf op elkaar aansluiten. */}
+          {plan.saving >= 0.05 && (
+            <View style={styles.savingRow}>
+              <View style={styles.savingCell}><Text style={styles.savingK}>Dit plan</Text><Text style={styles.savingV}>{eur(plan.cost)}</Text></View>
+              <View style={styles.savingCell}><Text style={styles.savingK}>Meteen laden</Text><Text style={styles.savingV}>{eur(plan.naiveCost)}</Text></View>
+              <View style={styles.savingCell}><Text style={styles.savingK}>Je bespaart</Text><Text style={[styles.savingV, { color: C.accent }]}>{eur(plan.saving)}</Text></View>
+            </View>
+          )}
           <Timeline windows={plan.windows} deadlineMs={dlMs} />
           {plan.windows.map((w, i) => (
             <View key={i} style={styles.win}>
@@ -334,6 +342,10 @@ export function NumField({ label, value, onChange }: { label: string; value: num
 }
 
 const styles = StyleSheet.create({
+  savingRow: { flexDirection: 'row', gap: 8, marginTop: 10, marginBottom: 4 },
+  savingCell: { flex: 1, backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 10, padding: 10 },
+  savingK: { fontSize: 12, color: C.muted },
+  savingV: { fontSize: 18, fontWeight: '800', color: C.ink, marginTop: 2 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   saved: { alignItems: 'flex-end', paddingTop: 6 },
   savedL: { fontSize: 11, color: C.muted },

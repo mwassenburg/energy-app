@@ -23,7 +23,7 @@ function toKey(b64: string): Uint8Array {
 /** Alleen wat de server nodig heeft voor het bericht; geen kenteken, merk, model of zonnepanelen. */
 export function pushSettings(s: Settings) {
   const { plate, make, model, year, rangeKm, solarPanels, solarWp, solarMode, ...profile } = s.profile;
-  return { hasEV: s.hasEV, routine: s.routine, profile, alerts: s.alerts !== false };
+  return { hasEV: s.hasEV, routine: s.routine, profile, alerts: s.alerts !== false, blockAlert: s.blockAlert, weekly: !!s.weekly };
 }
 
 async function currentSubscription(): Promise<PushSubscription | null> {

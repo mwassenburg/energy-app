@@ -129,6 +129,73 @@ def explain_parts(day_prices: pd.Series, weather: pd.DataFrame) -> list[dict]:
     return out
 
 
+# Backlog 45: one word per day about how sure we are. Known prices are "zeker"; the first three
+# forecast days "vrij zeker" (backtest MAE 2.1 to 2.6 ct); beyond that, or when the day's forecast
+# band is wide relative to its mean, "onzeker".
+def confidence(day_hours: list[dict]) -> str:
+    if all(h["source"] == "epex" for h in day_hours):
+        return "zeker"
+    horizon = max(h.get("horizon", 0) for h in day_hours)
+    mean = abs(sum(h["price"] for h in day_hours) / max(1, len(day_hours)))
+    band = DEFAULT_BAND.get(int(horizon), 0.032)
+    if horizon <= 3 and band < 0.4 * max(mean, 0.05):
+        return "vrij zeker"
+    return "onzeker"
+
+
+DAY_NAMES = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"]
+
+
+def week_summary(days: list[dict], series: pd.Series) -> dict:
+    """Backlog 47: the week in five short lines, from the day means, the dagdeelzinnen and the
+    cheapest 3-hour window. Neutral day names (the app or push adds nothing). Prices are bare EPEX;
+    the app shows the lines as they are, so no amounts, only moments and reasons."""
+    days = days[:7]  # seven distinct weekday names: today through +6
+    if len(days) < 3:
+        return {}
+    last = pd.Timestamp(days[-1]["date"]).tz_localize(TZ) + pd.Timedelta(days=1)
+    series = series[series.index < last]
+    today = pd.Timestamp.now(tz=TZ).date().isoformat()
+    tomorrow = (pd.Timestamp.now(tz=TZ) + pd.Timedelta(days=1)).date().isoformat()
+    name = lambda d: "vandaag" if d["date"] == today else "morgen" if d["date"] == tomorrow else DAY_NAMES[pd.Timestamp(d["date"]).dayofweek]  # noqa: E731
+    by_mean = sorted(days, key=lambda d: d["mean"])
+    cheap = [d for d in by_mean[:2] if d["mean"] < by_mean[len(by_mean) // 2]["mean"] * 0.85] or by_mean[:1]
+    dear = by_mean[-1]
+    lines = []
+    # 1. cheap days with their reason from the day sentence or the parts
+    reasons = []
+    for d in cheap:
+        parts = d.get("parts") or []
+        r = next((p for p in parts if p["verdict"] == "lager" and ("wind" in " ".join(p["reasons"]) or "zon" in " ".join(p["reasons"]))), None)
+        if r:
+            reasons.append(r["reasons"][0])
+    reason = " en ".join(dict.fromkeys(reasons)) if reasons else None
+    lines.append(f"Goedkoop op {' en '.join(name(d) for d in cheap)}" + (f" door {reason}." if reason else "."))
+    # 2. dear moment: the dearest day's dearest part
+    dparts = [p for p in (dear.get("parts") or []) if p["verdict"] == "hoger"]
+    if dparts:
+        dp = max(dparts, key=lambda p: p["delta"])
+        n = name(dear)
+        when = (f"van{dp['part']}" if n == "vandaag" else f"morgen{dp['part']}" if n == "morgen" else f"{n}{dp['part']}")
+        lines.append(f"Duur {when}: {' en '.join(dp['reasons'])}.")
+    else:
+        lines.append(f"Duurste dag: {name(dear)}.")
+    # 3. best moment to charge: cheapest 3h window over the week
+    start, mean = metrics.cheapest_window(series, 3)
+    if not pd.isna(start):
+        st = start.tz_convert(TZ)
+        lines.append(f"Beste moment om te laden: {DAY_NAMES[st.dayofweek]} {st.hour:02d}:00 tot {(st.hour + 3) % 24:02d}:00.")
+    # 4. weekend note if weekend days are in the window and cheap
+    wk = [d for d in days if pd.Timestamp(d["date"]).dayofweek >= 5]
+    if wk and all(d["mean"] <= by_mean[len(by_mean) // 2]["mean"] for d in wk):
+        lines.append("Het weekend is goedkoper dan de werkdagen: was en vaatwasser kunnen wachten tot dan.")
+    # 5. how sure
+    unsure = [name(d) for d in days if d.get("confidence") == "onzeker"]
+    if unsure:
+        lines.append(f"Vanaf {unsure[0]} is het nog een verwachting; kijk dan nog eens.")
+    return {"generated_for": days[0]["date"], "lines": lines[:5], "text": " ".join(lines[:5])}
+
+
 def run(retrain: bool = True) -> dict:
     OUT.mkdir(exist_ok=True)
     t0 = pd.Timestamp.now(tz="UTC")
@@ -223,10 +290,12 @@ def run(retrain: bool = True) -> dict:
     for day, g in series.groupby(series.index.normalize()):
         s3, m3 = metrics.cheapest_window(g, 3)
         whole = full[full.index.normalize() == day].tz_convert("UTC")
+        day_hours = [h for h in hours if h["time"].startswith(day.date().isoformat())]
         days.append({"date": day.date().isoformat(), "mean": round(float(g.mean()), 4), "min": round(float(g.min()), 4),
                      "max": round(float(g.max()), 4), "cheapest_3h_start": s3.isoformat() if not pd.isna(s3) else None,
                      "explanation": explain(g.tz_convert("UTC"), weather),
-                     "parts": explain_parts(whole, weather)})
+                     "parts": explain_parts(whole, weather),
+                     "confidence": confidence(day_hours)})
     # Quarter-hour prices for today and tomorrow (advanced planner); never fatal.
     quarters = []
     try:
@@ -244,6 +313,7 @@ def run(retrain: bool = True) -> dict:
         "top_cheap": [{"time": t.isoformat(), "price": round(float(v), 4)} for t, v in series.nsmallest(5).items()],
         "top_expensive": [{"time": t.isoformat(), "price": round(float(v), 4)} for t, v in series.nlargest(5).items()],
         "week_mean": round(float(series.mean()), 4),
+        "week_summary": week_summary(days, series),
     }
     # Backtest accuracy for the app (backlog 15): out/metrics.json, refreshed by hand after each backtest.
     if (OUT / "metrics.json").exists():

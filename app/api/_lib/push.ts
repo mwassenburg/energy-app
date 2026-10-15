@@ -6,10 +6,12 @@ import { allIn } from './pricing';
 
 export type Routine = { enabled: boolean; days: boolean[]; hour: number; mode: 'full' | 'target'; socTarget: number; socAssumed: number };
 /** Alleen wat nodig is om een bericht te maken; geen kenteken, merk of adresgegevens. */
-export type PushSettings = { hasEV: boolean; routine: Routine; profile: Profile; alerts?: boolean };
-export type Subscriber = { sub: PushSubscriptionJSON; settings: PushSettings; createdAt: string; lastSent?: string };
+/** Backlog 44: melding kort voor het goedkoopste blok van de dag. days: ma..zo; night: ook tussen 23:00 en 07:00. */
+export type BlockAlert = { enabled: boolean; hours: number; days: boolean[]; night?: boolean };
+export type PushSettings = { hasEV: boolean; routine: Routine; profile: Profile; alerts?: boolean; blockAlert?: BlockAlert; weekly?: boolean };
+export type Subscriber = { sub: PushSubscriptionJSON; settings: PushSettings; createdAt: string; lastSent?: string; lastBlockSent?: string; lastWeeklySent?: string };
 type PushSubscriptionJSON = { endpoint: string; expirationTime?: number | null; keys: { p256dh: string; auth: string } };
-type Forecast = { meta: { generated_at: string }; hours: Hour[]; quarters?: { time: string; price: number }[] };
+type Forecast = { meta: { generated_at: string }; hours: Hour[]; quarters?: { time: string; price: number }[]; week_summary?: { lines: string[]; text: string } };
 
 const TZ = 'Europe/Amsterdam';
 export const idFor = (endpoint: string) => createHash('sha256').update(endpoint).digest('hex').slice(0, 32);
@@ -17,6 +19,13 @@ const path = (id: string) => `subs/${id}.json`;
 
 export async function saveSubscriber(s: Subscriber): Promise<void> {
   await put(path(idFor(s.sub.endpoint)), JSON.stringify(s), { access: 'private', allowOverwrite: true, contentType: 'application/json' });
+}
+export async function getSubscriber(endpoint: string): Promise<Subscriber | null> {
+  try {
+    const r = await get(path(idFor(endpoint)), { access: 'private' });
+    if (r && r.statusCode === 200) return JSON.parse(await new Response(r.stream).text());
+  } catch { /* niet gevonden */ }
+  return null;
 }
 export async function deleteSubscriber(endpoint: string): Promise<void> {
   await del(path(idFor(endpoint)));
@@ -156,3 +165,44 @@ export function composeMessage(fc: Forecast, s: PushSettings, now = nlParts()): 
 }
 function iso(ms: number): string { return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(ms)).replace(' ', 'T'); }
 function fmtMs(ms: number): string { return iso(ms).slice(11, 16); }
+
+// ---- Backlog 44: "goedkoopste blok begint over 30 minuten". Wordt elke 15 minuten aangeroepen (api/push/block);
+// stuurt als het goedkoopste blok van vandaag (over de hele dag, echte prijzen) tussen 15 en 45 minuten na nu begint.
+export const BLOCK_LEAD_MIN = 30;
+export function blockMessage(fc: Forecast, s: PushSettings, now = nlParts()): Message | null {
+  const b = s.blockAlert;
+  if (!b?.enabled) return null;
+  const n = Math.min(3, Math.max(1, Math.round(b.hours || 3)));
+  const key = now.slice(0, 10);
+  const dow = (new Date(key + 'T12:00:00').getDay() + 6) % 7;
+  if (!b.days?.[dow]) return null;
+  const hs = fc.hours.filter((h) => h.time.startsWith(key) && h.source === 'epex');
+  if (hs.length < 23) return null;
+  let best = -1, bm = Infinity;
+  for (let i = 0; i + n <= hs.length; i++) { let t = 0; for (let j = i; j < i + n; j++) t += hs[j].price; if (t / n < bm) { bm = t / n; best = i; } }
+  if (best < 0) return null;
+  const start = hs[best].time;
+  const startH = parseInt(start.slice(11, 13), 10);
+  if (!b.night && (startH >= 23 || startH < 7)) return null;
+  const minutesTo = (new Date(start).getTime() - Date.now()) / 60000;
+  if (minutesTo < BLOCK_LEAD_MIN - 15 || minutesTo > BLOCK_LEAD_MIN + 15) return null;
+  const sup = s.profile.supplier ?? 'generic';
+  const end = `${String((startH + n) % 24).padStart(2, '0')}:00`;
+  return {
+    title: `Over ${Math.round(minutesTo)} minuten begint het goedkoopste blok`,
+    body: `${hhmm(start)} tot ${end}, gemiddeld ${eur(allIn(bm, sup))} per kWh. Zet de was, de vaatwasser of de auto aan.`,
+    tag: `block-${key}`, url: '/?tab=today',
+  };
+}
+
+// ---- Backlog 47: weekbericht op zondagavond, uit forecast.json.week_summary (gemaakt door het model).
+export function weeklyMessage(fc: Forecast, s: PushSettings, now = nlParts()): Message | null {
+  if (!s.weekly) return null;
+  const ws = fc.week_summary;
+  if (!ws?.lines?.length) return null;
+  const key = now.slice(0, 10);
+  if (new Date(key + 'T12:00:00').getDay() !== 0) return null;  // zondag
+  const hm = now.slice(11, 16);
+  if (hm < '19:00' || hm >= '20:00') return null;
+  return { title: 'Zo ziet de stroomweek eruit', body: ws.lines.join(' '), tag: `week-${key}`, url: '/?tab=week' };
+}
