@@ -58,11 +58,12 @@ class BiasCorrector:
         corr = np.array([t["corr"].get(k, 0.0) for k in keys])
         return forecast - corr
 
-    def record(self, fc: pd.DataFrame, anchor_day: pd.Timestamp) -> None:
+    def record(self, fc: pd.DataFrame, anchor_day: pd.Timestamp, prices_complete: bool = True) -> None:
         rec = fc[["raw", "forecast", "horizon"]].copy()
         rec["anchor_day"] = pd.Timestamp(anchor_day).date().isoformat()
+        rec["prices_complete"] = bool(prices_complete)  # D9: lets track.py leave gap-affected runs out
         rec = rec.rename(columns={"raw": "forecast_raw"})
-        rec = rec[["forecast_raw", "forecast", "horizon", "anchor_day"]]
+        rec = rec[["forecast_raw", "forecast", "horizon", "anchor_day", "prices_complete"]]
         hist = pd.concat([self.history, rec])
         hist.index.name = "time"
         # keep the latest forecast per (hour, horizon) only

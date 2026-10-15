@@ -34,10 +34,19 @@ export type DayPart = {
 
 export type Score = { n_hours?: number; mae?: number; bias?: number; within5?: number; direction?: number; bullseye?: number; bullseye_1h?: number; window_cost?: number; window_dh?: number };
 export type TrackSide = { days: number; n_hours: number; by_horizon: Record<string, Score>; headline: Score | null };
+export type TrackPeriod = { ours: TrackSide; ww: TrackSide };
+export type Accuracy = {
+  window: string; days: number; method: string;
+  by_horizon: Record<string, Score>;
+  naive?: Record<string, Score>;
+  by_month_h1_3?: Record<string, number>;
+};
 export type Track = {
   generated_at: string;
   prices_complete?: boolean;
   price_gap_hours?: number;
+  /** Sinds okt 2026: "7", "30" en "30_schoon" (zonder runs met een gat in de prijsdata, beide kanten dezelfde uren). */
+  periods?: Record<string, TrackPeriod>;
   ours: TrackSide;
   wattwanneer_self_reported: (Score & { generated_at?: string }) | null;
   wattwanneer_scored_by_us: TrackSide;
@@ -49,6 +58,7 @@ export type Health = { ok: boolean; generated_at?: string; anchor_day?: string; 
 export type Forecast = {
   meta: { generated_at: string; anchor_day: string; holdout_mae: Record<string, number>; unit: string; price_basis: string; price_source?: string | null; price_license?: string | null };
   track?: Track;
+  accuracy?: Accuracy;
   health?: Health;
   hours: Hour[];
   quarters?: { time: string; price: number }[];
