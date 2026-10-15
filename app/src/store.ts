@@ -26,6 +26,24 @@ export type LedgerEntry = {
   windows: { startMs: number; endMs: number; kwh: number; forecast?: boolean }[];
   status: 'planned' | 'charged' | 'skipped';
   realisedSaving: number | null;
+  realised?: Realised; // gemeten bij de laadpaal; ontbreekt zolang realisedSaving een verwachting is
   auto?: boolean; // made by the routine
   need?: { mode: string; socNow: number; socTarget: number; km: number; kwh: number };
+};
+
+/**
+ * Wat de laadpaal werkelijk meldde voor één plan (api/zaptec.ts). Zolang dit veld ontbreekt is
+ * realisedSaving de besparing die het plan voorspelde, niet een meting.
+ */
+export type Realised = {
+  source: 'zaptec';
+  at: string;            // wanneer gemeten
+  user: string | null;   // wiens sessies zijn geteld (null = alle gebruikers van de laadpaal)
+  kwh: number;           // gemeten kWh in en rond het plan
+  cost: number;          // wat die kWh kostten tegen de echte uurprijs
+  hours: number;         // aantal uren met een harde meting
+  estKwh: number;        // kWh in dezelfde periode die Zaptec over de uren verdeelde (geen harde meting)
+  estCost: number;
+  estSaving: number;     // besparing die daar nog bij zou komen als je die uren meetelt
+  missingPrice: boolean; // van minstens één uur was de beursprijs niet op te halen
 };
