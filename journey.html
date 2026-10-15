@@ -33,7 +33,7 @@
 const DOELEN = [
   { doel: "Vijf mensen die niet Mattijs zijn, openen de app minstens twee keer per week",
     deadline: "31 oktober 2026",
-    meten: "Testgroep: Maarten, Leo, Sander, een middelgebruiker en Joris, precies vijf mensen die niet Mattijs zijn. Nog afspreken hoe we het openen meten.", },
+    meten: "Testgroep: Maarten, Leo, Sander, een middelgebruiker en Joris, precies vijf mensen die niet Mattijs zijn. Meten: Vercel Web Analytics (D4, live sinds 15 okt) telt bezoeken, geen unieke personen; daarom per tester ook navragen hoe vaak ze de app openen.", },
 ];
 
 const FASES = [
@@ -75,6 +75,7 @@ const EPICS = {
   appstore: "Naar de App Store",
   tips: "Tips met affiliate-link",
   leverancier: "Leverancieradvies",
+  ontwerp: "Ontwerp en huisstijl",
   eenvoud: "Eenvoudig en leesbaar",
   bronnen: "Databronnen en model",
 };
@@ -116,7 +117,7 @@ const ITEMS = [
   { id: "35", cat: "ux", epic: "blik", type: "story",
     story: "Als gebruiker wil ik een melding krijgen als de stroom erg duur of zelfs negatief wordt, zodat ik er iets mee kan zonder zelf te kijken.", titel: "Melding bij hoge of negatieve prijzen",
     fase: "dagelijks", niveau: "alle", door: "Joris", horizon: "nu", status: "klaar",
-    notitie: "Joris: \"Notificatie bij hoge of negatieve prijzen\".\nVoorstel Claude: naar boven gehaald, omdat dit mensen twee keer per week de app laat openen zonder dat ze eraan hoeven te denken (doel). Bouwt voort op de bestaande pushmelding \"prijzen van morgen zijn binnen\".\nBesluit Mattijs (14 okt): akkoord.\n15 okt (ochtend): gebouwd door Claude op branch nacht/feedback-joris-batch-1-3, in de pull request \"Feedback Joris batch 1 tot 4\". Live zodra die gemerged is. Gebouwd: de dagelijkse melding zet negatieve prijzen of dure uren van morgen bovenaan (dure uren: jouw prijs minstens 40 ct en minstens 1,35 keer het gemiddelde van de komende dagen; na testen afstellen). Aan/uit onder Meer › Meldingen, standaard aan.\n15 okt 10:00: live gezet (pull request #6 gemerged)." },
+    notitie: "Joris: \"Notificatie bij hoge of negatieve prijzen\".\nVoorstel Claude: naar boven gehaald, omdat dit mensen twee keer per week de app laat openen zonder dat ze eraan hoeven te denken (doel). Bouwt voort op de bestaande pushmelding \"prijzen van morgen zijn binnen\".\nBesluit Mattijs (14 okt): akkoord.\n15 okt (ochtend): gebouwd door Claude op branch nacht/feedback-joris-batch-1-3, in de pull request \"Feedback Joris batch 1 tot 4\". Live zodra die gemerged is. Gebouwd: de dagelijkse melding zet negatieve prijzen of dure uren van morgen bovenaan (dure uren: jouw prijs minstens 40 ct en minstens 1,35 keer het gemiddelde van de komende dagen; na testen afstellen). Aan/uit onder Meer › Meldingen, standaard aan.\n15 okt 10:00: live gezet (pull request #6 gemerged).\nNa de eerste week met testers bekijken of de waarschuwing voor dure uren niet te vaak of te weinig afgaat (drempels HIGH_MIN en HIGH_FACTOR in app/api/_lib/push.ts)." },
   { id: "17", cat: "ux", epic: "zon", type: "story",
     story: "Als gebruiker met zonnepanelen wil ik zien hoeveel mijn panelen opleveren, zodat ik weet wat ze me waard zijn.", titel: "Opbrengst van de zonnepanelen tonen",
     fase: "dagelijks", niveau: "alle", door: "Joris", horizon: "nu", status: "klaar",
@@ -167,7 +168,7 @@ const ITEMS = [
   { id: "33", cat: "ux", epic: "blik", type: "story",
     story: "Als gebruiker wil ik met mijn vinger over de grafiek schuiven en een bolletje zien dat de prijs van dat moment toont, zodat ik niet precies op een staaf hoef te mikken.", titel: "Bolletje volgt je vinger over de grafiek en toont de prijs",
     fase: "dagelijks", niveau: "alle", door: "Joris", horizon: "nu", status: "klaar",
-    notitie: "Joris: \"Bij grafiek je kan over de grafiek bewegen en dan volgt een bolletje de grafiek en laat prijs zien. Nu moet je op de barchart mikken.\" Besluit Mattijs (14 okt): akkoord.\n15 okt (nacht): gebouwd door Claude op branch nacht/feedback-joris-batch-1-3, in de pull request \"Feedback Joris batch 1 tot 4\". Live zodra die gemerged is. Gebouwd: met de muis bewegen of met de vinger schuiven; een bolletje en een label met tijd en prijs volgen. Verticaal scrollen over de grafiek blijft mogelijk.\n15 okt 10:00: live gezet (pull request #6 gemerged)." },
+    notitie: "Joris: \"Bij grafiek je kan over de grafiek bewegen en dan volgt een bolletje de grafiek en laat prijs zien. Nu moet je op de barchart mikken.\" Besluit Mattijs (14 okt): akkoord.\n15 okt (nacht): gebouwd door Claude op branch nacht/feedback-joris-batch-1-3, in de pull request \"Feedback Joris batch 1 tot 4\". Live zodra die gemerged is. Gebouwd: met de muis bewegen of met de vinger schuiven; een bolletje en een label met tijd en prijs volgen. Verticaal scrollen over de grafiek blijft mogelijk.\n15 okt 10:00: live gezet (pull request #6 gemerged).\nAandachtspunt: op het web getest met muis en vinger; de variant voor de native iOS- en Android-app (responder) is nog niet getest. Meenemen bij de eerste native build (A4, TestFlight)." },
   { id: "26", cat: "ux", epic: "uitleg", type: "story",
     story: "Als nieuwe gebruiker wil ik in één plaatje zien waaruit mijn stroomprijs bestaat, zodat ik snap wat \"jouw prijs\" is.", titel: "Uitlegblok met gestapelde blokken: beursprijs + inkoopvergoeding + energiebelasting = totaalprijs",
     fase: "onboarding", niveau: "alle", door: "Mattijs", horizon: "nu", status: "open",
@@ -175,6 +176,9 @@ const ITEMS = [
   { id: "29", cat: "ux", epic: "navigatie", type: "regel", titel: "Alleen relevante onderdelen tonen",
     fase: "alle", niveau: "alle", door: "Mattijs", horizon: "nu", status: "open",
     notitie: "Learning van NextEnergy. Zoals Laadplan verdwijnt zonder EV, zo ook geen terugleververvelden zonder zonnepanelen. Principe bevestigd in het gesprek; geen apart screenshot." },
+  { id: "40", cat: "ux", epic: "ontwerp", type: "taak", titel: "Design System en nieuw ontwerp voor de dagelijkse schermen",
+    fase: null, niveau: null, door: "Mattijs", horizon: "volgende", status: "open",
+    notitie: "Toegevoegd 15 okt. Aanpak staat in claude/stappenplan-redesign.md in het project: eerst een Design System uit de huidige code (kleuren, letters, afstanden, knoppen, stoplicht, grafiek), dan een Design-canvas met Week en Vandaag in Eenvoudig en Uitgebreid en het laadplan, kiezen met Joris, daarna pas bouwen. Starten na de eerste testfeedback; bij voorkeur vóór de laadplan-ronde (3, 9, 11, 38, 4), zodat die naar een gekozen ontwerp bouwt." },
   { id: "23", cat: "ux", epic: "blik", type: "story",
     story: "Als gebruiker wil ik onder de grafiek in twee korte regels de prijs van nu en het goedkoopste tijdvak zien, zodat ik het antwoord heb zonder de grafiek te lezen.", titel: "Twee compacte regels onder de grafiek (geen gasprijs)",
     fase: "dagelijks", niveau: "alle", door: "Mattijs", horizon: "volgende", status: "open",
@@ -209,6 +213,9 @@ const ITEMS = [
   { id: "D2", cat: "data", epic: "bronnen", type: "taak", titel: "NED-voorspelling van productie en vraag als extra input en controle voor het model",
     fase: null, niveau: null, door: "Joris", horizon: "volgende", status: "open",
     notitie: "Joris: \"Ik heb een nieuwe API gemaakt bij Nationaal Energie dashboard (ned.nl/datacatalogus). Daar kunnen we 7 dagen forecast van elektriciteitsproductie en vraag ophalen. Dit kunnen we als extra validatie voor het algoritme gebruiken.\" Plus \"dit soort grafieken\" (ned.nl, totale elektriciteitsproductie).\nToelichting Claude: \"ik heb een nieuwe API gemaakt\" betekent dat Joris een account met API-sleutel bij ned.nl heeft aangemaakt; het gaat niet over WattWanneer. Een NED-sleutel is gratis na registratie. Nog nagaan: hoe ver de voorspellingen echt vooruit kijken (Joris noemt 7 dagen) en of de gebruiksvoorwaarden commercieel gebruik toestaan (zie D1).\nGebruik: als modelinput of als controle naast de eigen weersvoorspelling, en mogelijk als uitleggrafiek bij 25." },
+  { id: "D5", cat: "data", epic: "bronnen", type: "taak", titel: "Voorspelling op dag +2 en +3 en het goedkoopste blok (bullseye) verbeteren",
+    fase: null, niveau: null, door: "Mattijs", horizon: "volgende", status: "open",
+    notitie: "Toegevoegd 15 okt. Op de interne pagina (D3) is WattNu op dag +1 gelijkwaardig aan WattWanneer, maar op dag +2 en +3 zit WattWanneer vaker dichter bij de echte prijs, en het raakt het goedkoopste blok van 3 uur vaker precies. Dat blok is voor gebruikers het belangrijkste. Eerst analyseren waar en waarom (per dag vooruit, per uur, per weertype), dan maximaal drie verbeteringen. Uitwerking: Fable-prompt 1 in claude/fable-prompts.md, samen met D2 (NED) en het vervolg van 25 (verklarende zin per dagdeel). Let op: 7 dagen live meting is weinig." },
   { id: "19", cat: "ux", epic: "navigatie", type: "story",
     story: "Als gebruiker wil ik mijn leverancier, auto en zonnepanelen op één plek onder Meer vinden, zodat ik weet waar ik iets aanpas, zonder in te loggen.", titel: "Profiel in het menu",
     fase: "plannen", niveau: "alle", door: "Joris", horizon: "volgende", status: "klaar",
