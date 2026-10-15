@@ -3,17 +3,29 @@ import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 
 import { Pills, Small } from './ui';
 import { NumField } from '../screens/PlanScreen';
 import { lookupPlate, formatPlate, type PlateInfo } from '../rdw';
-import { connectionKwFor, solarWp, SOLAR_DIRS, EMPTY_SOLAR, WP_PER_PANEL, type Profile, type SolarByDir } from '../planner';
+import { connectionKwFor, solarWp, defaultChargeKw, SOLAR_DIRS, EMPTY_SOLAR, WP_PER_PANEL, type Profile, type SolarByDir } from '../planner';
+import { useSettings } from '../settings';
 import { C } from '../theme';
 
-export const CHARGE_KW = [{ v: 3.7, l: '3,7 kW' }, { v: 7.4, l: '7,4 kW' }, { v: 11, l: '11 kW' }, { v: 22, l: '22 kW' }];
+// Backlog 3: de autovelden in gewone woorden. Accugezondheid, marge, laadvermogen en aansluiting
+// zijn technisch; in de weergave Eenvoudig blijven ze verborgen met verstandige standaardwaarden
+// (100% gezondheid, 10% marge, 11 kW of 3,7 kW bij een kleine accu, 3x25 A), in Uitgebreid staan
+// ze er als vragen zonder jargon.
+export const CHARGE_KW = [{ v: 3.7, l: 'Langzaam (3,7 kW)' }, { v: 7.4, l: 'Gewoon (7,4 kW)' }, { v: 11, l: 'Snel (11 kW)' }, { v: 22, l: 'Heel snel (22 kW)' }];
 export const AMPS = [16, 25, 35, 40];
+const SOH = [{ v: 100, l: 'Als nieuw' }, { v: 95, l: 'Paar jaar oud (95%)' }, { v: 90, l: 'Ouder (90%)' }, { v: 85, l: 'Oud (85%)' }, { v: 80, l: 'Veel gebruikt (80%)' }, { v: 75, l: 'Versleten (75%)' }];
+const MARGIN = [{ v: 0, l: 'Niets' }, { v: 5, l: 'Beetje (5%)' }, { v: 10, l: 'Normaal (10%)' }, { v: 15, l: 'Wat meer (15%)' }, { v: 20, l: 'Ruim (20%)' }];
+
+function useSimple(): boolean {
+  try { return useSettings().simple; } catch { return true; }
+}
 
 // Past het profiel aan op basis van RDW-gegevens. Accu en verbruik alleen overschrijven als RDW ze kent.
+// Het laadvermogen volgt de accugrootte: een plug-in hybride (kleine accu) laadt thuis meestal op 3,7 kW.
 export function applyPlate(info: PlateInfo): Partial<Profile> {
   return {
     plate: info.plate, make: info.make, model: info.model, year: info.year, rangeKm: info.rangeKm,
-    ...(info.batteryKwhEst ? { batteryKwh: info.batteryKwhEst } : {}),
+    ...(info.batteryKwhEst ? { batteryKwh: info.batteryKwhEst, chargeKw: defaultChargeKw(info.batteryKwhEst) } : {}),
     ...(info.kwhPer100km ? { kwhPer100km: info.kwhPer100km } : {}),
   };
 }
@@ -55,31 +67,45 @@ function ReadOnly({ label, value }: { label: string; value: string }) {
   );
 }
 
+function Q({ children }: { children: React.ReactNode }) { return <Text style={styles.q}>{children}</Text>; }
+
 export function CarFields({ p, setProfile }: { p: Profile; setProfile: (patch: Partial<Profile>) => void }) {
+  const simple = useSimple();
   const phases = p.phases ?? 3, amps = p.amps ?? 25;
   const setConn = (ph: number, a: number) => setProfile({ phases: ph as 1 | 3, amps: a, connectionKw: connectionKwFor(ph, a) });
   const known = !!p.plate;
+  const usable = p.batteryKwh * ((p.sohPct ?? 100) / 100);
   return (
     <View>
       <PlateLookup plate={p.plate} onResult={(info) => setProfile(applyPlate(info))} onClear={() => setProfile({ plate: undefined, make: undefined, model: undefined, year: undefined, rangeKm: undefined })} />
-      <Small>{known ? 'Merk, model, bouwjaar en actieradius komen van de RDW en zijn niet aan te passen. Accu is een schatting (actieradius × verbruik); corrigeer hem als je het beter weet.' : 'Vul je kenteken in en we halen merk, model, bouwjaar, verbruik en actieradius op bij de RDW.'}</Small>
+      <Small>{known ? 'Merk, model, bouwjaar en actieradius komen van de RDW. De accu is een schatting; verbeter hem als je het beter weet.' : 'Vul je kenteken in, dan halen we merk, model, verbruik en actieradius op bij de RDW. Zonder kenteken kun je de accu en het verbruik hieronder zelf invullen.'}</Small>
       <View style={styles.grid}>
-        <ReadOnly label="Merk" value={p.make ?? '–'} />
-        <ReadOnly label="Model" value={p.model ?? '–'} />
-        <ReadOnly label="Bouwjaar" value={p.year ? String(p.year) : '–'} />
-        <ReadOnly label="Actieradius (km)" value={p.rangeKm ? String(p.rangeKm) : '–'} />
+        {known && <ReadOnly label="Merk" value={p.make ?? '–'} />}
+        {known && <ReadOnly label="Model" value={p.model ?? '–'} />}
+        {known && !simple && <ReadOnly label="Bouwjaar" value={p.year ? String(p.year) : '–'} />}
+        {known && <ReadOnly label="Actieradius (km)" value={p.rangeKm ? String(p.rangeKm) : '–'} />}
         <NumField label="Accu (kWh)" value={p.batteryKwh} onChange={(v) => setProfile({ batteryKwh: v })} />
-        <NumField label="Verbruik (kWh/100 km)" value={p.kwhPer100km} onChange={(v) => setProfile({ kwhPer100km: v })} />
+        <NumField label="Verbruik (kWh per 100 km)" value={p.kwhPer100km} onChange={(v) => setProfile({ kwhPer100km: v })} />
       </View>
-      <Pills label="Accugezondheid" options={[100, 95, 90, 85, 80, 75].map((v) => ({ v, l: `${v}%` }))} value={p.sohPct ?? 100} onChange={(v) => setProfile({ sohPct: v })} />
-      <Small>Bruikbaar: {(p.batteryKwh * ((p.sohPct ?? 100) / 100)).toFixed(0)} kWh. Een accu verliest per jaar ongeveer 1 tot 2% capaciteit; de auto toont de gezondheid vaak onder Accu of Service.</Small>
-      <Pills label="Marge" options={[0, 5, 10, 15, 20].map((v) => ({ v, l: `${v}%` }))} value={p.marginPct ?? 10} onChange={(v) => setProfile({ marginPct: v })} />
-      <Small>Extra kWh bovenop de berekende behoefte. AC-laden verliest zelf al ±10% tussen stekker en accu; zet hoger als je liever wat ruimer laadt.</Small>
-      <Pills label="Laadvermogen AC (kW)" options={CHARGE_KW} value={p.chargeKw} onChange={(v) => setProfile({ chargeKw: v })} />
-      <Small>Het laagste van wat je auto en je laadpunt aankunnen. Thuis meestal 3,7 (1-fase 16 A), 7,4 (1-fase 32 A) of 11 kW (3-fase 16 A).</Small>
-      <Pills label="Aansluiting thuis" options={[{ v: 1, l: '1-fase' }, { v: 3, l: '3-fase' }]} value={phases} onChange={(v) => setConn(v, amps)} />
-      <Pills options={AMPS.map((a) => ({ v: a, l: `${a} A` }))} value={amps} onChange={(v) => setConn(phases, v)} />
-      <Small>= {p.connectionKw.toFixed(1).replace('.', ',')} kW beschikbaar. Staat op je meterkast of de factuur van je netbeheerder; de meeste woningen hebben 1x35 A of 3x25 A.</Small>
+      {simple ? (
+        <Small>Een volle accu is ongeveer {p.kwhPer100km > 0 ? Math.round((usable * 100) / p.kwhPer100km / 5) * 5 : 0} km. We rekenen met {String(p.chargeKw).replace('.', ',')} kW laden thuis en wat extra marge; dat is onder Meer › Weergave Uitgebreid aan te passen.</Small>
+      ) : (
+        <View>
+          <Q>Hoe snel laadt de auto thuis?</Q>
+          <Pills options={CHARGE_KW} value={p.chargeKw} onChange={(v) => setProfile({ chargeKw: v })} />
+          <Small>Staat op je laadpaal of in de auto. Twijfel je? Een gewoon stopcontact is Langzaam, de meeste laadpalen thuis doen Snel (11 kW), plug-in hybrides vaak Langzaam of Gewoon.</Small>
+          <Q>Hoeveel extra laden voor de zekerheid?</Q>
+          <Pills options={MARGIN} value={p.marginPct ?? 10} onChange={(v) => setProfile({ marginPct: v })} />
+          <Small>Een deel van de stroom gaat onderweg naar de accu verloren (ongeveer een tiende). Daarom plannen we standaard iets extra; kies Ruim als je liever zeker weet dat de auto vol is.</Small>
+          <Q>Hoe is de conditie van de accu?</Q>
+          <Pills options={SOH} value={p.sohPct ?? 100} onChange={(v) => setProfile({ sohPct: v })} />
+          <Small>Een accu kan elk jaar iets minder opslaan. Bruikbaar nu: {usable.toFixed(0)} kWh. De auto toont dit vaak onder Accu of Service; weet je het niet, laat dan Als nieuw staan.</Small>
+          <Q>Hoe zwaar is je aansluiting thuis?</Q>
+          <Pills options={[{ v: 1, l: '1 fase' }, { v: 3, l: '3 fasen' }]} value={phases} onChange={(v) => setConn(v, amps)} />
+          <Pills options={AMPS.map((a) => ({ v: a, l: `${a} A` }))} value={amps} onChange={(v) => setConn(phases, v)} />
+          <Small>Staat op de hoofdschakelaar in je meterkast, bijvoorbeeld 1x35 A of 3x25 A. Samen {p.connectionKw.toFixed(1).replace('.', ',')} kW; we waarschuwen als laden plus huishouden daar overheen gaat. Twijfel je? Laat het staan.</Small>
+        </View>
+      )}
     </View>
   );
 }
@@ -108,6 +134,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
   field: { flexBasis: '47%', flexGrow: 1, marginTop: 6 },
   fieldL: { fontSize: 12, color: C.muted, marginBottom: 4 },
+  q: { fontSize: 15, fontWeight: '700', color: C.ink, marginTop: 12 },
   input: { borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, fontWeight: '600', color: C.ink, backgroundColor: '#fff', letterSpacing: 1 },
   ro: { borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, fontWeight: '600', color: C.muted, backgroundColor: '#F4F6F3' },
   btn: { backgroundColor: C.ink, borderRadius: 10, paddingHorizontal: 16, justifyContent: 'center' },

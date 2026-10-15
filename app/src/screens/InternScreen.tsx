@@ -57,6 +57,10 @@ export default function InternScreen({ data }: { data: Forecast }) {
       <H1>WattNu tegenover WattWanneer</H1>
       <P muted>Alleen voor intern gebruik. Laatste 7 dagen, gemeten tegen de echte EPEX-prijzen.</P>
       <Card style={{ marginTop: 14 }}>
+        <H2>Bronbewaking</H2>
+        <BronStatus data={data} />
+      </Card>
+      <Card>
         <H2>Samenvatting</H2>
         <TrackTable data={data} />
       </Card>
@@ -76,6 +80,35 @@ export default function InternScreen({ data }: { data: Forecast }) {
           <Small>Run van {labelDay(data.meta.generated_at)} {data.meta.generated_at.slice(11, 16)}{data.health.duration_s ? `, ${Math.round(data.health.duration_s / 60)} min` : ''}.</Small>
         </Card>
       )}
+    </View>
+  );
+}
+
+/** Backlog D6: welke prijsbron de laatste run gebruikte en of de prijzen van morgen binnen zijn. */
+function BronStatus({ data }: { data: Forecast }) {
+  const h = data.health;
+  const src = h?.price_source ?? data.meta.price_source ?? null;
+  const lic = h?.price_license ?? data.meta.price_license ?? null;
+  const check = h?.checks?.price_source;
+  const tomorrow = h?.tomorrow_published;
+  const now = new Date();
+  const nlHour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hour12: false }).format(now));
+  const laat = tomorrow === false && nlHour >= 14;
+  const rows: [string, string, boolean | null][] = [
+    ['Prijsbron laatste run', src === 'energy-charts' ? 'Energy-Charts (hoofdbron)' : src === 'entsoe' ? 'ENTSO-E (terugval)' : src ? String(src) : 'onbekend (oude run, zonder bronveld)', src == null ? null : src === 'energy-charts'],
+    ['Licentie volgens de bron', lic ?? 'niet gemeld', lic ? lic.includes('CC BY') : null],
+    ['Prijzen van morgen', tomorrow == null ? 'onbekend' : tomorrow ? `binnen (ankerdag ${h?.anchor_day ?? data.meta.anchor_day})` : laat ? 'NOG NIET BINNEN, na 14:00' : 'nog niet, verwacht rond 13:00', tomorrow == null ? null : tomorrow ? true : !laat],
+  ];
+  return (
+    <View>
+      {rows.map(([l, v, ok]) => (
+        <View key={l} style={styles.trow}>
+          <Text style={[styles.tcell, { flex: 2, textAlign: 'left' }]}>{ok == null ? '·' : ok ? '✓' : '✗'} {l}</Text>
+          <Text style={[styles.tcell, { flex: 3 }, ok === false && { color: C.warn, fontWeight: '700' }]}>{v}</Text>
+        </View>
+      ))}
+      {check?.info && <Small>{check.info}</Small>}
+      <Small>Ontbreken de prijzen van morgen bij de herkansing van 14:10 nog, dan stuurt api/cron/refresh een melding naar het ntfy-topic (ALERT_NTFY_TOPIC op Vercel).</Small>
     </View>
   );
 }

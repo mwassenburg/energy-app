@@ -49,7 +49,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } else if (ageH > MAX_AGE_HOURS || !hasTomorrow) {
     reason = 'forecast verouderd';
   }
-  if (!reason) return res.status(200).json({ dispatched: false, reason: 'niet nodig, forecast is vers', ...state });
+
+  // Bronbewaking (backlog D6): de prijzen van morgen horen rond 13:00 NL binnen te zijn. Is dat bij de
+  // herkansing van 14:10 (of later) nog niet zo, dan krijgen Mattijs en Joris een melding via ntfy.sh.
+  // Topic staat in ALERT_NTFY_TOPIC; zonder topic wordt alleen gelogd.
+  let alerted = false;
+  if (slot === 'prices' && !hasTomorrow && hourNL(now) >= 14) {
+    const src = fc.health?.checks?.price_source?.info ?? fc.meta.price_source ?? 'onbekend';
+    alerted = await alert(`Prijzen van morgen (${wanted}) zijn om ${timeNL(now)} nog niet binnen. Laatste run ${fc.meta.generated_at.slice(0, 16)}, ankerdag ${anchor}, bron: ${src}. Kijk op /intern.`);
+  }
+  if (!reason) return res.status(200).json({ dispatched: false, reason: 'niet nodig, forecast is vers', alerted, ...state });
 
   const token = process.env.GH_WORKFLOW_TOKEN;
   if (!token) return res.status(500).json({ error: 'GH_WORKFLOW_TOKEN ontbreekt', ...state });
@@ -65,6 +74,31 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Pushmeldingen regelt de workflow zelf: die gaan uit zodra een run voor het eerst de prijzen van morgen heeft.
     body: JSON.stringify({ ref: 'main', inputs: { send_push: 'false', slot } }),
   });
-  if (gh.status !== 204) return res.status(502).json({ error: `workflow dispatch ${gh.status}`, detail: await gh.text(), ...state });
-  return res.status(200).json({ dispatched: true, reason, ...state });
+  if (gh.status !== 204) return res.status(502).json({ error: `workflow dispatch ${gh.status}`, detail: await gh.text(), alerted, ...state });
+  return res.status(200).json({ dispatched: true, reason, alerted, ...state });
+}
+
+function hourNL(now: Date): number {
+  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hour12: false }).format(now));
+}
+function timeNL(now: Date): string {
+  return new Intl.DateTimeFormat('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }).format(now);
+}
+
+// Melding naar een ntfy.sh-topic (gratis, zonder account; abonneren in de ntfy-app op je telefoon).
+async function alert(message: string): Promise<boolean> {
+  const topic = process.env.ALERT_NTFY_TOPIC;
+  console.warn('[bronbewaking]', message);
+  if (!topic) return false;
+  try {
+    const r = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+      method: 'POST',
+      headers: { Title: 'WattNu: prijzen van morgen ontbreken', Priority: 'high', Tags: 'warning' },
+      body: message,
+    });
+    return r.ok;
+  } catch (e) {
+    console.warn('[bronbewaking] ntfy mislukt', e);
+    return false;
+  }
 }

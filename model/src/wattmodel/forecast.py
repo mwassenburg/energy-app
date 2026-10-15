@@ -151,6 +151,15 @@ def run(retrain: bool = True) -> dict:
             raise RuntimeError(f"{len(gaps)} uur ontbreekt ({gaps.min().tz_convert(TZ):%d-%m %H:%M} .. {gaps.max().tz_convert(TZ):%d-%m %H:%M})")
         return "geen gaten in de laatste 30 dagen"
     check("prices_complete", prices_complete)
+    # Bronbewaking (backlog D6): welke prijsbron deze run gebruikte en onder welke licentie.
+    ps = data.PRICE_SOURCE
+    bron = {"energy-charts": "energy-charts (Fraunhofer ISE)", "energyzero": "EnergyZero (terugval)", "entsoe": "ENTSO-E Transparency Platform (terugval)"}.get(ps["primary"] or "", "onbekend")
+    health["checks"]["price_source"] = {
+        "ok": ps["primary"] == "energy-charts",
+        "info": bron + (f"; aanvulling {ps['topup']}" if ps["topup"] else "") + (f"; fouten: {' | '.join(ps['errors'])}" if ps["errors"] else ""),
+    }
+    health["price_source"] = ps["primary"]
+    health["price_license"] = ps["license"]
     era5 = data.load_weather()
     check("weather_archive", lambda: f"tot {era5.index.max().date().isoformat()}")
     weather = live_weather(era5)
@@ -220,7 +229,8 @@ def run(retrain: bool = True) -> dict:
     result = {
         "meta": {"generated_at": pd.Timestamp.now(tz=TZ).isoformat(), "anchor_day": anchor.date().isoformat(),
                  "holdout_mae": {str(k): round(v, 4) for k, v in model.holdout_mae.items()},
-                 "unit": "EUR/kWh", "price_basis": "EPEX day-ahead NL, kaal (excl. belasting, opslag, btw)"},
+                 "unit": "EUR/kWh", "price_basis": "EPEX day-ahead NL, kaal (excl. belasting, opslag, btw)",
+                 "price_source": ps["primary"], "price_license": ps["license"]},
         "hours": hours, "quarters": quarters, "windows": windows, "days": days,
         "top_cheap": [{"time": t.isoformat(), "price": round(float(v), 4)} for t, v in series.nsmallest(5).items()],
         "top_expensive": [{"time": t.isoformat(), "price": round(float(v), 4)} for t, v in series.nlargest(5).items()],

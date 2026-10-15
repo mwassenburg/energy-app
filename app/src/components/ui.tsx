@@ -8,8 +8,8 @@ function useSimple(): boolean {
   try { return useSettings().simple; } catch { return false; }
 }
 
-export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
-  return <View style={[s.card, style]}>{children}</View>;
+export function Card({ children, style, testID }: { children: React.ReactNode; style?: ViewStyle; testID?: string }) {
+  return <View style={[s.card, style]} testID={testID}>{children}</View>;
 }
 export function H1({ children }: { children: React.ReactNode }) {
   const simple = useSimple();

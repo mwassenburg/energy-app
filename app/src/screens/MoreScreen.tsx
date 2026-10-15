@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Linking } from 'react-native';
 import type { Forecast } from '../types';
 import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
 import { fmt, labelDay, labelFull, hourOf, SUPPLIERS, SUPPLIER_OPTIONS, SUPPLIERS_UPDATED } from '../lib';
@@ -95,7 +95,17 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
         ))}
       </Card>
 
-      <Small>Prijzen zijn de Nederlandse beursprijs voor stroom per uur. "Jouw prijs" telt energiebelasting, leveranciersopslag en btw erbij; vaste maandkosten niet. Aan de voorspelling kunnen geen rechten worden ontleend. Bronnen: energy-charts.info (CC BY 4.0), EnergyZero, Open-Meteo.</Small>
+      <Card>
+        <H2>Bronnen</H2>
+        <Bron naam="Stroomprijzen" tekst="Day-ahead-beursprijs voor Nederland, gepubliceerd door Bundesnetzagentur | SMARD.de onder CC BY 4.0, opgehaald via Energy-Charts (Fraunhofer ISE)." links={[['smard.de', 'https://www.smard.de/en/datennutzung'], ['energy-charts.info', 'https://www.energy-charts.info/']]} />
+        <Bron naam="Terugval voor prijzen" tekst="Als Energy-Charts niet bereikbaar is: ENTSO-E Transparency Platform (bron van publicatie) en EnergyZero." links={[['transparency.entsoe.eu', 'https://transparency.entsoe.eu/']]} />
+        <Bron naam="Weer en zon" tekst="Weersverwachting voor het model en de zonverwachting van je panelen: Open-Meteo (CC BY 4.0)." links={[['open-meteo.com', 'https://open-meteo.com/']]} />
+        <Bron naam="Auto op kenteken" tekst="Open data van de RDW (CC0)." links={[['opendata.rdw.nl', 'https://opendata.rdw.nl/']]} />
+        <Bron naam="Leveranciersopslagen" tekst={`Tarieven van de leveranciers zelf, verzameld via overstappen.nl; bijgewerkt ${SUPPLIERS_UPDATED}. Controleer altijd je eigen contract.`} links={[['overstappen.nl', 'https://www.overstappen.nl/energie/leveranciers/dynamisch/']]} />
+        <Small>Laatste run {labelDay(data.meta.generated_at)} {data.meta.generated_at.slice(11, 16)}, prijsbron: {bronLabel(data)}. WattNu is onafhankelijk en wordt niet gesponsord door een leverancier.</Small>
+      </Card>
+
+      <Small>Prijzen zijn de Nederlandse beursprijs voor stroom per uur. "Jouw prijs" telt energiebelasting, leveranciersopslag en btw erbij; vaste maandkosten niet. Aan de voorspelling kunnen geen rechten worden ontleend.</Small>
       <View style={{ height: 30 }} />
     </View>
   );
@@ -178,6 +188,28 @@ function PushToggle() {
   );
 }
 
+/** Welke prijsbron de laatste dagelijkse run gebruikte (backlog D6). Oudere forecast.json heeft het veld nog niet. */
+export function bronLabel(data: Forecast): string {
+  const src = data.health?.price_source ?? data.meta.price_source;
+  if (src === 'energy-charts') return 'Energy-Charts (SMARD, CC BY 4.0)';
+  if (src === 'entsoe') return 'ENTSO-E (terugval)';
+  return src ? String(src) : 'Energy-Charts';
+}
+
+function Bron({ naam, tekst, links }: { naam: string; tekst: string; links: [string, string][] }) {
+  return (
+    <View style={styles.bron}>
+      <Text style={styles.bronNaam}>{naam}</Text>
+      <Text style={styles.bronTekst}>{tekst}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {links.map(([l, url]) => (
+          <Pressable key={url} onPress={() => Linking.openURL(url)} accessibilityRole="link"><Text style={styles.link}>{l} ›</Text></Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function Rec({ title, v, when, tone }: { title: string; v: number; when: string; tone: 'good' | 'bad' }) {
   return (
     <View style={styles.rec}>
@@ -215,5 +247,8 @@ const styles = StyleSheet.create({
   yv: { width: 60, textAlign: 'right', color: C.ink, fontSize: 13 },
   yn: { width: 64, textAlign: 'right', color: C.muted, fontSize: 12 },
   faq: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line },
+  bron: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.line },
+  bronNaam: { fontSize: 14, fontWeight: '700', color: C.ink },
+  bronTekst: { fontSize: 14, color: C.ink, marginVertical: 2, lineHeight: 20 },
   q: { fontSize: 15, fontWeight: '600', color: C.ink, marginBottom: 4 },
 });
