@@ -22,8 +22,11 @@ export type Session = {
   energy: number; // kWh volgens de sessie zelf
   details: { ms: number; energy: number }[];
 };
-/** Een stukje laden: van..tot in ms sinds 1970 met de kWh die er in dat stukje ging. */
-export type Slice = { from: number; to: number; kwh: number };
+/**
+ * Een stukje laden: van..tot in ms sinds 1970 met de kWh die er in dat stukje ging.
+ * `est` staat aan als de begrenzing een schatting is (uit een samengevouwen interval).
+ */
+export type Slice = { from: number; to: number; kwh: number; est?: true };
 
 /** Veld uit een Zaptec-antwoord, ongeacht of het in camelCase of PascalCase staat. */
 function f<T>(o: any, name: string): T | undefined {
@@ -135,14 +138,39 @@ export function slices(s: Session): Slice[] {
   const steps = pts.slice(1).map((p, i) => p.ms - pts[i].ms).filter((d) => d > 0);
   const step = steps.length ? steps.slice().sort((a, b) => a - b)[Math.floor(steps.length / 2)] : 300_000;
 
-  const out: Slice[] = [];
+  const ruw: Slice[] = [];
   for (let i = 0; i < pts.length; i++) {
     const to = pts[i].ms;
     const prev = i > 0 ? pts[i - 1].ms : Math.min(Number.isFinite(s.startMs) ? s.startMs : to - step, to);
     const kwh = cumulative ? pts[i].energy - (i > 0 ? pts[i - 1].energy : 0) : pts[i].energy;
-    if (kwh > 0 && to > prev) out.push({ from: prev, to, kwh });
+    if (kwh > 0 && to > prev) ruw.push({ from: prev, to, kwh });
   }
-  return out;
+  return ruw.map((x) => (x.to - x.from > COARSE_MS ? tegenVermogen(x, vermogen(ruw)) : x));
+}
+
+/** Het sterkste gemeten uurvermogen van een sessie (kW), uit de stukjes die wél fijn gemeld zijn. */
+function vermogen(ruw: Slice[]): number {
+  const fijn = ruw.filter((x) => x.to - x.from <= COARSE_MS && x.to > x.from).map((x) => x.kwh / ((x.to - x.from) / 3600_000));
+  return fijn.length ? Math.max(...fijn) : NaN;
+}
+
+/**
+ * Een samengevouwen interval opnieuw plaatsen. In zo'n interval is maar een deel van de tijd
+ * geladen (gemeten over 60 dagen: 25 van de 39 bevatten 0 kWh, en de rest ongeveer 10,5 kWh —
+ * bij een paal die 10,8 kW doet dus zo'n uur laden in een venster van vier uur). Uitsmeren over
+ * het hele interval zet de kWh dan in de verkeerde uren, en die schelen in prijs.
+ *
+ * We leggen de energie daarom tegen het einde van het interval, met het vermogen dat in dezelfde
+ * sessie gemeten is: na zo'n interval loopt het laden in het eerstvolgende gemeten uur op vol
+ * vermogen door, dus het laden sloot op dat uur aan. Lukt dat niet (geen fijn gemeten uur, of het
+ * zou langer duren dan het interval), dan blijft het uitsmeren over het hele interval.
+ * Hoe dan ook blijft het een schatting: `est` gaat aan.
+ */
+function tegenVermogen(x: Slice, kW: number): Slice {
+  if (!Number.isFinite(kW) || kW <= 0) return { ...x, est: true };
+  const duur = (x.kwh / kW) * 3600_000;
+  if (!(duur > 0) || duur >= x.to - x.from) return { ...x, est: true };
+  return { from: x.to - duur, to: x.to, kwh: x.kwh, est: true };
 }
 
 /**
@@ -162,12 +190,13 @@ export function hourly(all: Slice[]): Map<number, { kwh: number; est: number }> 
   for (const s of all) {
     const span = s.to - s.from;
     if (span <= 0) continue;
+    const geschat = s.est === true || span > COARSE_MS;
     for (let h = Math.floor(s.from / H) * H; h < s.to; h += H) {
       const overlap = Math.min(s.to, h + H) - Math.max(s.from, h);
       if (overlap <= 0) continue;
       const kwh = (s.kwh * overlap) / span;
       const cur = out.get(h) ?? { kwh: 0, est: 0 };
-      out.set(h, { kwh: cur.kwh + kwh, est: cur.est + (span > COARSE_MS ? kwh : 0) });
+      out.set(h, { kwh: cur.kwh + kwh, est: cur.est + (geschat ? kwh : 0) });
     }
   }
   return out;
