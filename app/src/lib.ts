@@ -20,7 +20,7 @@ export function allIn(price: number, supplier: string): number {
 }
 
 export function fmt(p: number, digits = 2): string {
-  const sign = p < 0 ? '-' : '';
+  const sign = p < 0 ? '-\u2060' : ''; // woordverbinder: het minteken blijft aan het bedrag vast
   return `${sign}€${Math.abs(p).toFixed(digits).replace('.', ',')}`;
 }
 
@@ -50,6 +50,11 @@ export function labelDay(iso: string, long = false): string {
 export function labelFull(iso: string): string {
   const dow = new Date(iso.slice(0, 10) + 'T12:00:00').getDay();
   return `${DAYS_LONG[dow]} ${parseInt(iso.slice(8, 10), 10)} ${MONTHS[parseInt(iso.slice(5, 7), 10) - 1]} ${iso.slice(0, 4)}`;
+}
+/** "do 15": dagnaam en dag, voor de weekgrafiek (backlog 14). */
+export function labelTiny(iso: string): string {
+  const dow = new Date(iso.slice(0, 10) + 'T12:00:00').getDay();
+  return `${DAYS[dow]} ${parseInt(iso.slice(8, 10), 10)}`;
 }
 export function labelShort(iso: string): string {
   const dow = new Date(iso.slice(0, 10) + 'T12:00:00').getDay();

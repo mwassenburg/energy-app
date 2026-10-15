@@ -6,7 +6,7 @@ import { allIn } from './pricing';
 
 export type Routine = { enabled: boolean; days: boolean[]; hour: number; mode: 'full' | 'target'; socTarget: number; socAssumed: number };
 /** Alleen wat nodig is om een bericht te maken; geen kenteken, merk of adresgegevens. */
-export type PushSettings = { hasEV: boolean; routine: Routine; profile: Profile };
+export type PushSettings = { hasEV: boolean; routine: Routine; profile: Profile; alerts?: boolean };
 export type Subscriber = { sub: PushSubscriptionJSON; settings: PushSettings; createdAt: string; lastSent?: string };
 type PushSubscriptionJSON = { endpoint: string; expirationTime?: number | null; keys: { p256dh: string; auth: string } };
 type Forecast = { meta: { generated_at: string }; hours: Hour[]; quarters?: { time: string; price: number }[] };
@@ -61,6 +61,52 @@ const dayWord = (key: string) => (key === dayKey(0) ? 'vandaag' : key === dayKey
 
 export type Message = { title: string; body: string; tag: string; url: string };
 
+// ---- Backlog 35: waarschuwing bij negatieve of hoge prijzen (in het dagelijkse bericht, zodra de prijzen van morgen er zijn)
+// Hoog = jouw prijs minstens HIGH_MIN per kWh én minstens HIGH_FACTOR keer het gemiddelde van de komende dagen. Afstellen na testen.
+export const HIGH_MIN = 0.40;
+export const HIGH_FACTOR = 1.35;
+const ct = (v: number) => `${(v * 100).toFixed(1).replace('.', ',')} ct`;
+type Alert = { kind: 'negatief' | 'hoog'; title: string; line: string };
+/** Langste aaneengesloten blok uren dat aan `test` voldoet. */
+function longestRun(hs: Hour[], test: (h: Hour) => boolean): { i: number; n: number } | null {
+  let best: { i: number; n: number } | null = null;
+  for (let i = 0; i < hs.length; i++) {
+    if (!test(hs[i])) continue;
+    let j = i; while (j + 1 < hs.length && test(hs[j + 1])) j++;
+    if (!best || j - i + 1 > best.n) best = { i, n: j - i + 1 };
+    i = j;
+  }
+  return best;
+}
+export function priceAlert(fc: Forecast, key: string, supplier: string, now = nlParts()): Alert | null {
+  const hs = fc.hours.filter((h) => h.time.startsWith(key) && h.time.slice(0, 16) > now && h.source === 'epex');
+  if (!hs.length) return null;
+  const when = dayWord(key);
+  const span = (r: { i: number; n: number }) => `${hhmm(hs[r.i].time)} tot ${String((parseInt(hhmm(hs[r.i].time), 10) + r.n) % 24).padStart(2, '0')}:00`;
+  const neg = longestRun(hs, (h) => h.price < 0);
+  if (neg) {
+    const low = Math.min(...hs.slice(neg.i, neg.i + neg.n).map((h) => h.price));
+    return {
+      kind: 'negatief',
+      title: `${when[0].toUpperCase()}${when.slice(1)} negatieve stroomprijs ${span(neg)}`,
+      line: `De beursprijs zakt ${when} onder nul (laagste ${ct(low)}). Je betaalt dan vooral belasting en opslag, ongeveer ${ct(allIn(low, supplier))} per kWh: ideaal voor de auto, de was en de vaatwasser.`,
+    };
+  }
+  const future = fc.hours.filter((h) => h.time.slice(0, 16) > now).map((h) => allIn(h.price, supplier));
+  const mean = future.reduce((a, b) => a + b, 0) / Math.max(1, future.length);
+  const limit = Math.max(HIGH_MIN, HIGH_FACTOR * mean);
+  const high = longestRun(hs, (h) => allIn(h.price, supplier) >= limit);
+  if (high) {
+    const top = Math.max(...hs.slice(high.i, high.i + high.n).map((h) => allIn(h.price, supplier)));
+    return {
+      kind: 'hoog',
+      title: `${when[0].toUpperCase()}${when.slice(1)} dure stroom ${span(high)}`,
+      line: `${when[0].toUpperCase()}${when.slice(1)} van ${span(high)} kost stroom tot ${ct(top)} per kWh. Laat de auto, de droger en de vaatwasser dan uit.`,
+    };
+  }
+  return null;
+}
+
 /** Eén bericht per abonnee per dag: het routineplan als er een routine is, anders het goedkoopste venster van morgen. */
 export function composeMessage(fc: Forecast, s: PushSettings, now = nlParts()): Message | null {
   const p = s.profile;
@@ -75,9 +121,11 @@ export function composeMessage(fc: Forecast, s: PushSettings, now = nlParts()): 
         const w = plan.windows.slice(0, 2).map((x) => `${fmtMs(x.startMs)} tot ${fmtMs(x.endMs)}`).join(' en ');
         const first = plan.windows[0];
         const forecastNote = plan.containsForecast ? ' Deels op verwachte prijzen.' : '';
+        const tomorrowKey = fc.hours.some((h) => h.time.startsWith(dayKey(1)) && h.source === 'epex') ? dayKey(1) : dayKey(0);
+        const alert = s.alerts === false ? null : priceAlert(fc, tomorrowKey, p.supplier ?? 'generic', now);
         return {
           title: `Laden ${dayWord(iso(first.startMs).slice(0, 10))} ${w}`,
-          body: `${plan.needKwh.toFixed(0)} kWh voor ${eur(plan.cost)}, ${eur(plan.saving)} goedkoper dan direct laden. Zet je autotimer op ${fmtMs(first.startMs)}.${forecastNote}`,
+          body: `${plan.needKwh.toFixed(0)} kWh voor ${eur(plan.cost)}, ${eur(plan.saving)} goedkoper dan direct laden. Zet je autotimer op ${fmtMs(first.startMs)}.${forecastNote}${alert ? ` ${alert.line}` : ''}`,
           tag: `plan-${dl}`, url: '/?tab=plan',
         };
       }
@@ -92,6 +140,14 @@ export function composeMessage(fc: Forecast, s: PushSettings, now = nlParts()): 
   const sup = p.supplier ?? 'generic';
   const H = (i: number) => parseInt(hhmm(hs[i].time).slice(0, 2), 10);
   const span = (i: number) => `${String(H(i)).padStart(2, '0')}:00 tot ${String((H(i) + 3) % 24).padStart(2, '0')}:00`;
+  const alert = s.alerts === false ? null : priceAlert(fc, key, sup, now);
+  if (alert) {
+    return {
+      title: alert.title,
+      body: `${alert.line} Goedkoopste 3 uur: ${span(c.i)}, gemiddeld ${eur(allIn(c.mean, sup))} per kWh.`,
+      tag: `alert-${key}`, url: '/?tab=tomorrow',
+    };
+  }
   return {
     title: `Goedkoopst ${dayWord(key)} ${span(c.i)}`,
     body: `Gemiddeld ${eur(allIn(c.mean, sup))} per kWh. Duurst ${span(e.i)}, ${eur(allIn(e.mean, sup))}. Was, vaatwasser of auto: plan ze in het groene venster.`,

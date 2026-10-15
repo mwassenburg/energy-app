@@ -36,8 +36,8 @@ export function PlateLookup({ plate, onResult, onClear }: { plate?: string; onRe
     <View>
       <Text style={styles.fieldL}>Kenteken</Text>
       <View style={styles.row}>
-        <TextInput value={txt} onChangeText={(t) => { setTxt(t.toUpperCase()); if (onClear && !t) onClear(); }} placeholder="XX-999-X" autoCapitalize="characters" autoCorrect={false} maxLength={8} style={[styles.input, { flex: 1 }]} onSubmitEditing={run} />
-        <Pressable onPress={run} disabled={busy || txt.length < 6} style={[styles.btn, (busy || txt.length < 6) && { opacity: 0.5 }]}>
+        <TextInput value={txt} onChangeText={(t) => { setTxt(t.toUpperCase()); if (onClear && !t) onClear(); }} placeholder="XX-999-X" autoCapitalize="characters" autoCorrect={false} maxLength={8} style={[styles.input, { flex: 1, minWidth: 0, width: 0 }]} onSubmitEditing={run} />
+        <Pressable onPress={run} disabled={busy || txt.length < 6} style={[styles.btn, { flexShrink: 0 }, (busy || txt.length < 6) && { opacity: 0.5 }]}>
           {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnT}>Ophalen</Text>}
         </Pressable>
       </View>
@@ -98,7 +98,7 @@ export function SolarFields({ p, setProfile }: { p: Profile; setProfile: (patch:
           <NumField key={d} label={`${label(d)} (${mode === 'wp' ? 'Wp' : 'panelen'})`} value={vals[d]} onChange={(v) => setDir(d, v)} />
         ))}
       </View>
-      <Small>Totaal {(total / 1000).toFixed(1).replace('.', ',')} kWp{mode === 'panels' ? ` (${WP_PER_PANEL} Wp per paneel)` : ''}. Zuid levert het meest, oost vooral 's ochtends, west 's middags en avonds. Vanaf 1 januari 2027 (einde salderen) plant WattNu hiermee het laden op je eigen zon.</Small>
+      <Small>Totaal {(total / 1000).toFixed(1).replace('.', ',')} kWp{mode === 'panels' ? ` (${WP_PER_PANEL} Wp per paneel)` : ''}. Zuid levert het meest, oost vooral 's ochtends, west 's middags en avonds. WattNu toont hiermee de verwachte opbrengst per uur in de grafiek en op Vandaag, Morgen en Week. Vanaf 1 januari 2027 (einde salderen) wordt zelf gebruiken belangrijker.</Small>
     </View>
   );
 }

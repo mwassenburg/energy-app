@@ -12,6 +12,15 @@ import MoreScreen from './src/screens/MoreScreen';
 import Onboarding from './src/screens/Onboarding';
 import { ensureRoutinePlan } from './src/plans';
 import { syncPush } from './src/push';
+import InternScreen from './src/screens/InternScreen';
+import { inject as injectAnalytics } from '@vercel/analytics';
+
+// Meten hoe vaak testers de app openen (doel: 5 mensen, 2x per week). Alleen op het web; zonder cookies.
+// Werkt pas nadat Web Analytics in het Vercel-project is aangezet.
+if (Platform.OS === 'web' && typeof window !== 'undefined' && !window.location.pathname.startsWith('/intern')) {
+  try { injectAnalytics(); } catch {}
+}
+const IS_INTERN = Platform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname.startsWith('/intern');
 
 type Tab = 'week' | 'today' | 'tomorrow' | 'plan' | 'more';
 const ALL_TABS: { v: Tab; l: string; icon: string }[] = [
@@ -25,13 +34,13 @@ const ALL_TABS: { v: Tab; l: string; icon: string }[] = [
 export default function App() {
   return (
     <SettingsProvider>
-      <Shell />
+      {IS_INTERN ? <InternShell /> : <Shell />}
     </SettingsProvider>
   );
 }
 
 function Shell() {
-  const { s, transform, unitLabel, ledger, setLedger } = useSettings();
+  const { s, set, transform, unitLabel, ledger, setLedger, simple } = useSettings();
   const [tab, setTab] = useState<Tab>(() => {
     // Deep link vanuit een pushmelding: /?tab=plan
     try { const t = new URLSearchParams(window.location.search).get('tab') as Tab | null; return t && ['week', 'today', 'tomorrow', 'plan', 'more'].includes(t) ? t : 'week'; } catch { return 'week'; }
@@ -64,7 +73,7 @@ function Shell() {
     if (!s.onboarded || !s.push) return;
     const t = setTimeout(() => { syncPush(s).catch(() => {}); }, 1500);
     return () => clearTimeout(t);
-  }, [s.push, s.hasEV, s.routine, s.profile, s.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.push, s.hasEV, s.routine, s.profile, s.onboarded, s.alerts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tabs = ALL_TABS.filter((t) => t.v !== 'plan' || s.hasEV);
   const activeTab: Tab = tabs.some((t) => t.v === tab) ? tab : 'week';
@@ -74,7 +83,7 @@ function Shell() {
     return (
       <SafeAreaView style={styles.root}>
         <StatusBar style="dark" />
-        <Onboarding />
+        <Onboarding data={data} />
       </SafeAreaView>
     );
   }
@@ -91,9 +100,18 @@ function Shell() {
             </Text>
           )}
         </View>
-        <Pressable onPress={() => setTab('more')} style={styles.basis}>
-          <Text style={styles.basisT}>{s.priceBasis === 'allin' ? `Jouw prijs · ${supplierName}` : 'Beursprijs'}</Text>
-        </Pressable>
+        <View style={styles.headRight}>
+          {/* Backlog 30: weergave Eenvoudig of Uitgebreid, altijd binnen handbereik */}
+          <Pressable onPress={() => set({ view: simple ? 'uitgebreid' : 'eenvoudig' })} style={styles.basis}
+            accessibilityRole="switch" accessibilityState={{ checked: !simple }} accessibilityLabel="Weergave uitgebreid">
+            <Text style={styles.basisT}>{simple ? 'Eenvoudig' : 'Uitgebreid'} ⇄</Text>
+          </Pressable>
+          {!simple && (
+            <Pressable onPress={() => setTab('more')} style={[styles.basis, { flexShrink: 1 }]}>
+              <Text style={styles.basisT} numberOfLines={1}>{s.priceBasis === 'allin' ? `Jouw prijs · ${supplierName}` : 'Beursprijs'}</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}>
         {!data && !err && <ActivityIndicator color={C.accent} style={{ marginTop: 60 }} />}
@@ -128,6 +146,7 @@ const styles = StyleSheet.create({
   brand: { fontSize: 20, fontWeight: '800', color: C.accent, letterSpacing: -0.3 },
   stamp: { fontSize: 11, color: C.muted, marginTop: 1 },
   stampStale: { color: C.warn, fontWeight: '700' },
+  headRight: { flexDirection: 'row', gap: 6, flexShrink: 1, justifyContent: 'flex-end', alignItems: 'center', marginLeft: 8 },
   basis: { backgroundColor: C.bg, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: C.line },
   basisT: { fontSize: 12, fontWeight: '600', color: C.ink },
   content: { padding: 16, maxWidth: 820, width: '100%', alignSelf: 'center' },
@@ -137,6 +156,20 @@ const styles = StyleSheet.create({
   tabbar: { flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingBottom: Platform.OS === 'ios' ? 14 : 6, paddingTop: 6 },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 4 },
   tabIcon: { fontSize: 18 },
-  tabText: { fontSize: 10, color: C.muted, marginTop: 2 },
+  tabText: { fontSize: 12, color: C.muted, marginTop: 2 },
   tabOn: { color: C.accent, fontWeight: '700' },
 });
+
+/** Interne pagina (backlog D3), alleen voor Mattijs en Joris: /intern. */
+function InternShell() {
+  const [data, setData] = useState<Forecast | null>(null);
+  useEffect(() => { loadForecast().then(setData).catch(() => {}); }, []);
+  return (
+    <SafeAreaView style={styles.root}>
+      <StatusBar style="dark" />
+      <ScrollView contentContainerStyle={styles.content}>
+        {data ? <InternScreen data={data} /> : <ActivityIndicator color={C.accent} style={{ marginTop: 60 }} />}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

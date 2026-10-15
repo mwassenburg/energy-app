@@ -87,7 +87,7 @@ export default function PlanScreen({ data }: { data: Forecast }) {
               <Small>WattNu maakt het plan voor je volgende routine-moment automatisch. Routine aanpassen kan onder Meer.</Small>
             </View>
           ) : (
-            <P muted>Je routine staat uit. Zet hem aan onder Meer, dan plant WattNu elke dag voor je.</P>
+            <P muted>Je routine staat nog uit. Kies onder Meer › Mijn instellingen je dagen en tijd en zet hem aan; pas dan plant WattNu elke dag voor je. Tot die tijd maak je hieronder zelf een plan, en WattNu vraagt alleen naar plannen die je zelf maakte.</P>
           )}
         </Card>
       )}

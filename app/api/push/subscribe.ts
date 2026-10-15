@@ -8,7 +8,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const { subscription, settings } = req.body ?? {};
       if (!subscription?.endpoint || !subscription?.keys?.p256dh || !settings?.profile || !settings?.routine) return res.status(400).json({ error: 'bad request' });
       if (!/^https:\/\//.test(subscription.endpoint) || JSON.stringify(req.body).length > 8000) return res.status(400).json({ error: 'bad request' });
-      await saveSubscriber({ sub: subscription, settings: { hasEV: !!settings.hasEV, routine: settings.routine, profile: settings.profile }, createdAt: new Date().toISOString() });
+      await saveSubscriber({ sub: subscription, settings: { hasEV: !!settings.hasEV, routine: settings.routine, profile: settings.profile, alerts: settings.alerts !== false }, createdAt: new Date().toISOString() });
       return res.status(200).json({ ok: true });
     }
     if (req.method === 'DELETE') {
