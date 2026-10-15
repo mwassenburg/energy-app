@@ -21,6 +21,7 @@ import pandas as pd
 import requests
 
 from . import metrics
+from .bias import latest_runs
 from .data import DATA_DIR
 
 log = logging.getLogger(__name__)
@@ -44,7 +45,7 @@ def ours(prices: pd.Series, history_path: Path = OUT / "forecast_history.parquet
     out = {"days": days, "by_horizon": {}, "n_hours": 0, "headline": None}
     if not history_path.exists():
         return out
-    h = pd.read_parquet(history_path)
+    h = latest_runs(pd.read_parquet(history_path))
     if clean:
         h = h[~h["anchor_day"].isin(GAP_ANCHORS)]
         if "prices_complete" in h:
@@ -58,6 +59,39 @@ def ours(prices: pd.Series, history_path: Path = OUT / "forecast_history.parquet
             out["by_horizon"][str(int(k))] = _round(s)
     out["headline"] = out["by_horizon"].get("1")
     out["n_hours"] = int(out["headline"]["n_hours"]) if out["headline"] else 0
+    return out
+
+
+def by_slot(prices: pd.Series, history_path: Path = OUT / "forecast_history.parquet", days: int = 30) -> dict:
+    """D10: does the morning run (fresh weather) beat the afternoon run (fresh prices) on the same
+    target hours? Per slot and horizon: MAE and bullseye_1h, only on hours that every slot forecast."""
+    out = {"days": days, "slots": {}, "note": "zelfde doeluren voor alle slots; alleen rijen met een slot (sinds okt 2026)"}
+    if not history_path.exists():
+        return out
+    h = pd.read_parquet(history_path)
+    if "slot" not in h:
+        return out
+    h = h.dropna(subset=["slot"])
+    h = h[~h["anchor_day"].isin(GAP_ANCHORS)]
+    if "prices_complete" in h:
+        h = h[h["prices_complete"].fillna(True).astype(bool)]
+    h["actual"] = prices.reindex(h.index).values
+    h = h.dropna(subset=["actual"])
+    h = h[h.index > prices.index.max() - pd.Timedelta(days=days)]
+    if h.empty:
+        return out
+    slots = sorted(h["slot"].unique())
+    for k, g in h.groupby("horizon"):
+        # common support: (time) present for every slot
+        counts = g.reset_index().groupby("time")["slot"].nunique()
+        common = counts[counts == len(slots)].index
+        gg = g[g.index.isin(common)]
+        if len(gg) < 24 * 3:
+            continue
+        for slot, gs in gg.groupby("slot"):
+            s_ = metrics.score(gs["forecast"], gs["actual"])
+            if s_:
+                out["slots"].setdefault(slot, {})[str(int(k))] = {m: round(s_[m], 4) for m in ("mae", "bias", "bullseye", "bullseye_1h", "n_hours")}
     return out
 
 
@@ -176,6 +210,7 @@ def build(prices: pd.Series) -> dict:
         "prices_complete": gaps.empty,
         "price_gap_hours": int(len(gaps)),
         "periods": periods,
+        "by_slot": by_slot(prices),
         "ours": o,
         "wattwanneer_self_reported": t_self,
         "wattwanneer_scored_by_us": t_scored,

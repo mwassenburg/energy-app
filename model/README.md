@@ -5,8 +5,16 @@ Reverse-engineered rebuild of the WattWanneer forecast model, from their public 
 ```
 pip install -e .
 python -m wattmodel.forecast                       # daily run -> out/forecast.json
-python -m wattmodel.backtest 2026-06-01 2026-09-06 # honest rolling backtest
+python -m wattmodel.backtest 2026-06-01 2026-10-13 --every 14 --write-metrics  # honest rolling backtest
 ```
+
+Backtest needs the archived Open-Meteo runs (`data/prev_runs_2026.parquet`, not in git). From a laptop:
+`python data/fetch_prev_runs.py data 2026-10-01 2026-10-31` writes `data/prev_runs_<start>_<end>.csv.gz`;
+`backtest.load_prev_runs()` merges every csv.gz next to the parquet. The run prints the summary per horizon,
+the naive baselines ("zelfde uur vorige week") and the breakdown per month, hour and weather type (`analysis.py`);
+`--write-metrics` refreshes `out/metrics.json`, which `forecast.py` ships to the app as `accuracy` (backlog 15).
+The live history (`out/forecast_history.parquet`) keeps one row per hour, horizon and run slot (ochtend,
+middag, avond) so morning and afternoon runs can be compared (`track.by_slot`, backlog D10).
 
 Data (all key-less): EPEX NL from energy-charts.info, ERA5 + forecasts from Open-Meteo, holidays via `holidays`.
 Note: the Open-Meteo archive rate-limits shared cloud IPs; `data/fetch_weather.py` and `data/fetch_prev_runs.py`

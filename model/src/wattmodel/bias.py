@@ -7,6 +7,7 @@ shrunk toward zero when few observations are available.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import holidays
@@ -23,6 +24,31 @@ def day_type(index: pd.DatetimeIndex) -> np.ndarray:
     return np.where(off, "off", "work")
 
 
+def run_slot(now: pd.Timestamp | None = None) -> str:
+    """Which run of the day this is (D10): WATT_SLOT from the workflow (weather/prices/...) or,
+    without it, from the local hour: before 10:00 ochtend, 10:00 to 16:00 middag, later avond."""
+    env = os.environ.get("WATT_SLOT", "")
+    if env in ("weather", "prices", "safety-net", "manual", "reserve"):
+        now = now or pd.Timestamp.now(tz=TZ)
+        if env == "prices":
+            return "middag"
+        if env == "weather":
+            return "ochtend" if now.hour < 12 else "avond"
+    now = now or pd.Timestamp.now(tz=TZ)
+    return "ochtend" if now.hour < 10 else "middag" if now.hour < 16 else "avond"
+
+
+def latest_runs(history: pd.DataFrame) -> pd.DataFrame:
+    """One row per (time, horizon): the most recent run. Old rows without run_at count as oldest."""
+    if history.empty:
+        return history
+    h = history.reset_index()
+    if "run_at" in h:
+        h = h.sort_values(["time", "horizon", "run_at"], na_position="first")
+    keep = ~h.duplicated(["time", "horizon"], keep="last")
+    return h[keep].set_index("time").sort_index()
+
+
 class BiasCorrector:
     def __init__(self, path: Path, lookback_days: int = 7, min_obs: int = 3, max_shift: float = 0.05):
         self.path = path
@@ -35,7 +61,8 @@ class BiasCorrector:
         """Mean error per (hour, daytype) over the last `lookback_days` of horizon-1 forecasts."""
         if self.history.empty:
             return None
-        h = self.history[self.history["horizon"] == 1].copy()
+        h = latest_runs(self.history)
+        h = h[h["horizon"] == 1].copy()
         h["actual"] = prices.reindex(h.index).values
         h = h.dropna(subset=["actual"])
         cutoff = h.index.max() - pd.Timedelta(days=self.lookback_days)
@@ -62,11 +89,18 @@ class BiasCorrector:
         rec = fc[["raw", "forecast", "horizon"]].copy()
         rec["anchor_day"] = pd.Timestamp(anchor_day).date().isoformat()
         rec["prices_complete"] = bool(prices_complete)  # D9: lets track.py leave gap-affected runs out
+        now = pd.Timestamp.now(tz=TZ)
+        rec["run_at"] = now.tz_convert("UTC")  # D10: which run made this row
+        rec["slot"] = run_slot(now)
         rec = rec.rename(columns={"raw": "forecast_raw"})
-        rec = rec[["forecast_raw", "forecast", "horizon", "anchor_day", "prices_complete"]]
+        rec = rec[["forecast_raw", "forecast", "horizon", "anchor_day", "prices_complete", "run_at", "slot"]]
         hist = pd.concat([self.history, rec])
         hist.index.name = "time"
-        # keep the latest forecast per (hour, horizon) only
-        keep = ~hist.reset_index().duplicated(["time", "horizon"], keep="last").values
+        if "slot" not in hist or hist["slot"].isna().all():
+            hist["slot"] = hist.get("slot", pd.Series(index=hist.index, dtype=object))
+        # D10: keep the latest forecast per (hour, horizon, slot), so morning and afternoon runs can be
+        # compared later; rows from before the slot column exist once per (hour, horizon).
+        key = hist.reset_index()[["time", "horizon", "slot"]].astype({"slot": object})
+        keep = ~key.duplicated(["time", "horizon", "slot"], keep="last").values
         self.history = hist[keep].sort_index()
         self.history.to_parquet(self.path)
