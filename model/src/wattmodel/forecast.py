@@ -60,6 +60,7 @@ def explain(row_day: pd.DataFrame, weather: pd.DataFrame) -> str:
 
 # Backlog 25: one short sentence per part of the day. The app prefixes the part word itself
 # ("Vanmiddag", "Morgenavond", "Zaterdagnacht"); `text` is the neutral form for lists.
+CLAUSES = {"de wind valt weg", "de wind trekt aan", "de zon ontbreekt"}
 PARTS = [("nacht", 0, 6, "'s Nachts"), ("ochtend", 6, 12, "'s Ochtends"), ("middag", 12, 18, "'s Middags"), ("avond", 18, 24, "'s Avonds")]
 
 
@@ -108,13 +109,21 @@ def explain_parts(day_prices: pd.Series, weather: pd.DataFrame) -> list[dict]:
             if not np.isnan(tp) and tp < 5:
                 reasons.append("kou")
             if not reasons:
-                reasons.append("de wind valt weg" if wp < wind_day - 3 else "veel vraag")
+                # Night above the day mean is usually a sunny midday pulling the mean down, not demand.
+                if wp < wind_day - 3:
+                    reasons.append("de wind valt weg")
+                elif part == "nacht":
+                    reasons.append("de zon ontbreekt" if float(rad.mean()) > 80 else "weinig aanbod")
+                else:
+                    reasons.append("veel vraag")
         reasons = reasons[:2]
         if verdict == "gemiddeld":
             tail = "rond het daggemiddelde"
         else:
             word = "goedkoper" if verdict == "lager" else "duurder"
-            tail = f"{word} door {reasons[0]}" if len(reasons) == 1 else f"{word}: {reasons[0]} en {reasons[1]}"
+            # Noun phrases take "door"; a clause ("de wind valt weg") takes a colon.
+            clause = any(r in CLAUSES for r in reasons)
+            tail = (f"{word}: {reasons[0]}" if clause else f"{word} door {reasons[0]}") if len(reasons) == 1 else f"{word}: {reasons[0]} en {reasons[1]}"
         out.append({"part": part, "start": int(a), "end": int(b), "mean": round(p_mean / 100, 4), "delta": round(delta / 100, 4),
                     "verdict": verdict, "reasons": reasons, "tail": tail, "text": f"{label} {tail}."})
     return out
@@ -187,7 +196,7 @@ def run(retrain: bool = True) -> dict:
     bias = BiasCorrector(OUT / "forecast_history.parquet")
     fc["raw"] = fc["forecast"]
     fc["forecast"] = bias.apply(fc["forecast"], prices)
-    bias.record(fc, anchor)
+    bias.record(fc, anchor, prices_complete=health["checks"].get("prices_complete", {}).get("ok", True))
 
     now = pd.Timestamp.now(tz="UTC").floor("h")
     known = prices[prices.index >= now.tz_convert(TZ).normalize().tz_convert("UTC")]
@@ -236,6 +245,12 @@ def run(retrain: bool = True) -> dict:
         "top_expensive": [{"time": t.isoformat(), "price": round(float(v), 4)} for t, v in series.nlargest(5).items()],
         "week_mean": round(float(series.mean()), 4),
     }
+    # Backtest accuracy for the app (backlog 15): out/metrics.json, refreshed by hand after each backtest.
+    if (OUT / "metrics.json").exists():
+        try:
+            result["accuracy"] = json.loads((OUT / "metrics.json").read_text())
+        except Exception as e:  # noqa: BLE001
+            log.warning("metrics.json unreadable: %s", e)
     # Live track record vs WattWanneer (never fatal) and health summary.
     from . import track
     try:

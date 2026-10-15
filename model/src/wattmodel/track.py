@@ -21,6 +21,7 @@ import pandas as pd
 import requests
 
 from . import metrics
+from .bias import latest_runs
 from .data import DATA_DIR
 
 log = logging.getLogger(__name__)
@@ -34,11 +35,21 @@ def _round(d: dict) -> dict:
     return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in d.items()}
 
 
-def ours(prices: pd.Series, history_path: Path = OUT / "forecast_history.parquet", days: int = 7) -> dict:
+# Runs whose price series missed a whole day (D9): the lag features were NaN and the forecasts
+# collapsed by ~10 ct. Since 15 Oct the history carries prices_complete per row; these are the
+# anchor days from before that, found in the git history of prices_nl.parquet.
+GAP_ANCHORS = {"2026-09-14", "2026-09-15", "2026-09-16", "2026-09-17", "2026-10-11", "2026-10-12"}
+
+
+def ours(prices: pd.Series, history_path: Path = OUT / "forecast_history.parquet", days: int = 7, clean: bool = False) -> dict:
     out = {"days": days, "by_horizon": {}, "n_hours": 0, "headline": None}
     if not history_path.exists():
         return out
-    h = pd.read_parquet(history_path)
+    h = latest_runs(pd.read_parquet(history_path))
+    if clean:
+        h = h[~h["anchor_day"].isin(GAP_ANCHORS)]
+        if "prices_complete" in h:
+            h = h[h["prices_complete"].fillna(True).astype(bool)]
     h["actual"] = prices.reindex(h.index).values
     h = h.dropna(subset=["actual"])
     h = h[h.index > prices.index.max() - pd.Timedelta(days=days)]
@@ -48,6 +59,39 @@ def ours(prices: pd.Series, history_path: Path = OUT / "forecast_history.parquet
             out["by_horizon"][str(int(k))] = _round(s)
     out["headline"] = out["by_horizon"].get("1")
     out["n_hours"] = int(out["headline"]["n_hours"]) if out["headline"] else 0
+    return out
+
+
+def by_slot(prices: pd.Series, history_path: Path = OUT / "forecast_history.parquet", days: int = 30) -> dict:
+    """D10: does the morning run (fresh weather) beat the afternoon run (fresh prices) on the same
+    target hours? Per slot and horizon: MAE and bullseye_1h, only on hours that every slot forecast."""
+    out = {"days": days, "slots": {}, "note": "zelfde doeluren voor alle slots; alleen rijen met een slot (sinds okt 2026)"}
+    if not history_path.exists():
+        return out
+    h = pd.read_parquet(history_path)
+    if "slot" not in h:
+        return out
+    h = h.dropna(subset=["slot"])
+    h = h[~h["anchor_day"].isin(GAP_ANCHORS)]
+    if "prices_complete" in h:
+        h = h[h["prices_complete"].fillna(True).astype(bool)]
+    h["actual"] = prices.reindex(h.index).values
+    h = h.dropna(subset=["actual"])
+    h = h[h.index > prices.index.max() - pd.Timedelta(days=days)]
+    if h.empty:
+        return out
+    slots = sorted(h["slot"].unique())
+    for k, g in h.groupby("horizon"):
+        # common support: (time) present for every slot
+        counts = g.reset_index().groupby("time")["slot"].nunique()
+        common = counts[counts == len(slots)].index
+        gg = g[g.index.isin(common)]
+        if len(gg) < 24 * 3:
+            continue
+        for slot, gs in gg.groupby("slot"):
+            s_ = metrics.score(gs["forecast"], gs["actual"])
+            if s_:
+                out["slots"].setdefault(slot, {})[str(int(k))] = {m: round(s_[m], 4) for m in ("mae", "bias", "bullseye", "bullseye_1h", "n_hours")}
     return out
 
 
@@ -82,11 +126,15 @@ def wattwanneer_self_reported() -> dict | None:
         return None
 
 
-def wattwanneer_scored(prices: pd.Series, days: int = 7) -> dict:
-    """Score their stored snapshots with our own metric code, per horizon."""
+def wattwanneer_scored(prices: pd.Series, days: int = 7, clean: bool = False) -> dict:
+    """Score their stored snapshots with our own metric code, per horizon. With clean=True the
+    cells that our gap-affected runs produced are dropped here too (snapshot day D = our anchor D+1),
+    so both sides are judged on the same hours."""
     frames = []
     for f in sorted(WW_DIR.glob("*.json")):
         D = pd.Timestamp(f.stem)
+        if clean and (D + pd.Timedelta(days=1)).date().isoformat() in GAP_ANCHORS:
+            continue
         for r in json.loads(f.read_text()):
             if r["src"] != "model" or r["p"] is None:
                 continue
@@ -150,10 +198,19 @@ def build(prices: pd.Series) -> dict:
         log.warning("track log append failed: %s", e)
     from .data import price_gaps
     gaps = price_gaps(prices, days=30)
+    # Longer windows for /intern: 7 days is noise for bullseye (n=7); 30 days says something, and
+    # "schoon" leaves out the runs that had a hole in the price series (both sides, same cells).
+    periods = {
+        "7": {"ours": o, "ww": t_scored},
+        "30": {"ours": ours(prices, days=30), "ww": wattwanneer_scored(prices, days=30)},
+        "30_schoon": {"ours": ours(prices, days=30, clean=True), "ww": wattwanneer_scored(prices, days=30, clean=True)},
+    }
     return {
         "generated_at": pd.Timestamp.now(tz=TZ).isoformat(),
         "prices_complete": gaps.empty,
         "price_gap_hours": int(len(gaps)),
+        "periods": periods,
+        "by_slot": by_slot(prices),
         "ours": o,
         "wattwanneer_self_reported": t_self,
         "wattwanneer_scored_by_us": t_scored,

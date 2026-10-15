@@ -15,10 +15,75 @@ const FAQ: { q: string; a: string }[] = [
   { q: 'Wat is een dynamisch energiecontract?', a: 'Je betaalt elk uur een andere prijs: de beursprijs van dat uur. De prijzen voor morgen worden elke dag rond 13:00 bekend. Op zonnige weekendmiddagen kan de prijs naar nul of eronder, op windstille winteravonden richting 40 cent. Boven op de beursprijs komen energiebelasting, de opslag van je leverancier en btw.' },
   { q: 'Wat betaal ik echt per kWh?', a: 'Jouw prijs: de beursprijs plus de opslag van je leverancier (2 tot 3 cent), energiebelasting (€0,0916 per kWh in 2026) en daarover 21% btw. Kies onder Mijn instellingen je leverancier, dan rekent WattNu met jouw prijs. Een beursprijs van 5 cent wordt zo ongeveer 20 cent.' },
   { q: 'Hoe werkt de voorspelling?', a: 'WattNu heeft van ruim tien jaar stroomprijzen geleerd hoe wind, zon, temperatuur, feestdagen en het weekpatroon de prijs bepalen. Elke dag rekent het met de nieuwste weersverwachting voor Nederland, de Noordzee en Duitsland de prijzen voor de komende zeven dagen uit. Daarna corrigeert het zichzelf met de fouten van de afgelopen week.' },
-  { q: 'Hoe nauwkeurig is dat?', a: 'We vergelijken elke dag onze verwachting met de echte prijzen: hoeveel cent we er gemiddeld naast zitten, hoe vaak we binnen 5 cent zitten en of het goedkoopste blok van 3 uur klopte. De cijfers staan hieronder bij Hoe goed is de voorspelling.' },
+  { q: 'Hoe nauwkeurig is dat?', a: 'We toetsen de voorspelling achteraf aan de echte prijzen, met alleen de informatie die er op dat moment was: hoeveel cent we er gemiddeld naast zaten, en of het goedkoopste blok van 3 uur op het juiste moment lag. Voor morgen zitten we gemiddeld ruim 2 cent naast de echte prijs en ligt het goedkoopste blok in 19 van de 20 dagen binnen een uur goed. Een week vooruit wordt dat ruim 3 cent. De cijfers staan hieronder bij Hoe goed is de voorspelling.' },
   { q: 'Waarom worden prijzen soms negatief?', a: 'Bij overschot: als wind, zon en basislast samen meer produceren dan het net kwijt kan, dalen prijzen door nul en betalen producenten om hun stroom kwijt te raken. Dat gebeurt vooral op zonnige weekendmiddagen en feestdagen in de buurlanden, en het komt elk jaar vaker voor.' },
   { q: 'Welke leveranciers hebben dynamische tarieven?', a: 'Onder andere Tibber, Frank Energie, Zonneplan, EnergyZero, ANWB Energie en NextEnergy. Ze volgen allemaal dezelfde beursprijs; het verschil zit in de opslag per kWh en de vaste maandbijdrage. Deze app is leverancier-onafhankelijk.' },
 ];
+
+const ct1 = (v?: number) => v == null ? '–' : `${(v * 100).toFixed(1).replace('.', ',')} ct`;
+const pct0 = (v?: number) => v == null ? '–' : `${Math.round(v * 100)}%`;
+
+/**
+ * Backlog 15: trefzekerheid in gewone taal. Bron: data.accuracy (backtest, uit model/out/metrics.json) en
+ * data.track.periods["30_schoon"] (live, laatste 30 dagen). Oude forecast.json zonder accuracy valt terug op holdout_mae.
+ */
+function Trefzekerheid({ data }: { data: Forecast }) {
+  const acc = data.accuracy;
+  const live = data.track?.periods?.['30_schoon']?.ours;
+  if (!acc) {
+    const mae = data.meta.holdout_mae;
+    return (
+      <View>
+        <P muted>Hoeveel cent de voorspelling gemiddeld naast de echte prijs zat, per dag vooruit.</P>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {Object.entries(mae).map(([k, v]) => (<Stat key={k} value={ct1(v)} label={k === '1' ? 'voor morgen' : `${k} dagen vooruit`} />))}
+        </View>
+      </View>
+    );
+  }
+  const h1 = acc.by_horizon['1'], h7 = acc.by_horizon['7'];
+  const naive = acc.naive?.vorige_week;
+  const [a, b] = acc.window.split('..');
+  const maand = (iso: string) => ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][parseInt(iso.slice(5, 7), 10) - 1];
+  const keys = Object.keys(acc.by_horizon).sort((x, y) => +x - +y);
+  return (
+    <View>
+      <P>
+        Voor morgen zit de voorspelling gemiddeld <Text style={styles.sterk}>{ct1(h1?.mae)}</Text> naast de echte beursprijs, en het goedkoopste blok van 3 uur ligt in <Text style={styles.sterk}>{pct0(h1?.bullseye_1h)}</Text> van de dagen binnen een uur goed.
+        Een week vooruit wordt dat {ct1(h7?.mae)} en {pct0(h7?.bullseye_1h)}. Wie toch in ons blok laadt terwijl een ander uur net goedkoper was, betaalt gemiddeld {h1?.window_cost == null ? '–' : `${(h1.window_cost * 100).toFixed(2).replace('.', ',')} ct`} per kWh te veel.
+      </P>
+      <View style={styles.trow}>
+        <Text style={[styles.tcell, styles.thead, { flex: 1.6, textAlign: 'left' }]}>Dag vooruit</Text>
+        <Text style={[styles.tcell, styles.thead]}>Ernaast</Text>
+        <Text style={[styles.tcell, styles.thead]}>Blok ±1 uur</Text>
+        <Text style={[styles.tcell, styles.thead]}>Blok exact</Text>
+      </View>
+      {keys.map((k) => {
+        const r = acc.by_horizon[k];
+        return (
+          <View key={k} style={styles.trow}>
+            <Text style={[styles.tcell, { flex: 1.6, textAlign: 'left' }]}>{k === '1' ? 'Morgen' : `+${k} dagen`}</Text>
+            <Text style={[styles.tcell, styles.tbold]}>{ct1(r.mae)}</Text>
+            <Text style={styles.tcell}>{pct0(r.bullseye_1h)}</Text>
+            <Text style={styles.tcell}>{pct0(r.bullseye)}</Text>
+          </View>
+        );
+      })}
+      {naive && (
+        <View style={styles.trow}>
+          <Text style={[styles.tcell, { flex: 1.6, textAlign: 'left', color: C.muted }]}>Zonder model: "zelfde als vorige week"</Text>
+          <Text style={[styles.tcell, { color: C.muted }]}>{ct1(naive.mae)}</Text>
+          <Text style={[styles.tcell, { color: C.muted }]}>{pct0(naive.bullseye_1h)}</Text>
+          <Text style={[styles.tcell, { color: C.muted }]}>{pct0(naive.bullseye)}</Text>
+        </View>
+      )}
+      <Small>
+        Gemeten over {acc.days} dagen, {maand(a)} tot en met {maand(b)} {b.slice(0, 4)}, achteraf en eerlijk: per dag alleen met de prijzen en weersverwachting die er toen waren. "Blok exact" is streng: in de vlakke middagdip schelen twee uren vaak minder dan een halve cent, dan is het exacte uur een muntworp. Daarom tellen we ook "binnen 1 uur".
+        {live?.headline?.mae != null ? ` In de praktijk, afgelopen 30 dagen: ${ct1(live.headline.mae)} ernaast voor morgen en ${pct0(live.headline.bullseye_1h)} binnen een uur.` : ''}
+      </Small>
+    </View>
+  );
+}
 
 export default function MoreScreen({ data, transform }: { data: Forecast; transform: (p: number) => number }) {
   const [tab, setTab] = useState<'hour' | 'day' | 'year'>('hour');
@@ -76,13 +141,7 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
 
       <Card>
         <H2>Hoe goed is de voorspelling?</H2>
-        <P muted>Hoeveel cent de voorspelling gemiddeld naast de echte prijs zat, per dag vooruit. Gemeten over 98 dagen, van juni tot en met september 2026.</P>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {Object.entries(mae).map(([k, v]) => (
-            <Stat key={k} value={`${(v * 100).toFixed(1).replace('.', ',')} ct`} label={k === '1' ? 'voor morgen' : `${k} dagen vooruit`} />
-          ))}
-        </View>
-        <Small>Sinds oktober meten we dit ook elke dag in de praktijk.</Small>
+        <Trefzekerheid data={data} />
       </Card>
 
       <Card>
@@ -233,6 +292,7 @@ const styles = StyleSheet.create({
   tcell: { flex: 1, fontSize: 13, color: C.ink, textAlign: 'right' },
   thead: { color: C.muted, fontSize: 11, textTransform: 'uppercase' },
   tbold: { fontWeight: '700', color: C.accent },
+  sterk: { fontWeight: '700', color: C.ink },
   verdict: { marginTop: 10, fontSize: 15, fontWeight: '700', color: C.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   rec: { flexBasis: '47%', flexGrow: 1, backgroundColor: C.bg, borderRadius: 10, padding: 12 },
