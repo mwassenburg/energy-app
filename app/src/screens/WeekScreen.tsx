@@ -10,9 +10,14 @@ import Verdict from '../components/Verdict';
 import ActivePlan from '../components/ActivePlan';
 import DaysScreen from './DaysScreen';
 import { useSettings } from '../settings';
+import { useSolar, alignSolar } from '../solar';
+import SolarCard from '../components/SolarCard';
+import { sunStyles } from '../components/SunToggle';
 
 export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }: { data: Forecast; transform: (p: number) => number; unitLabel: string; onOpenPlanner?: () => void }) {
-  const { simple } = useSettings();
+  const { s, set, simple } = useSettings();
+  const solar = useSolar(s.profile);
+  const showSolar = s.showSolar !== false;
   const [win, setWin] = useState(3);
   const [showDays, setShowDays] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
@@ -35,13 +40,22 @@ export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }
       <CheapestWindow upcoming={hours} start={cw?.start ?? null} mean={cw?.mean ?? null} win={win} setWin={setWin} transform={transform} explanation={explanation} />
 
       <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 6 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
           <H2>7 dagen vooruit</H2>
+          {solar && (
+            <Pressable onPress={() => set({ showSolar: !showSolar })} style={[sunStyles.pill, showSolar && sunStyles.pillOn]} accessibilityRole="switch" accessibilityState={{ checked: showSolar }}>
+              <Text style={[sunStyles.pillT, showSolar && sunStyles.pillTOn]}>☀ Zon {showSolar ? 'aan' : 'uit'}</Text>
+            </Pressable>
+          )}
+        </View>
+        <View>
           <Small>gem. {fmt(weekMean, 3)} · {unitLabel}</Small>
         </View>
-        <PriceChart hours={hours} transform={transform} nowIndex={nowIndex} highlight={cw ? { start: cw.start, end: cw.start + win } : null} mode="week" />
+        <PriceChart hours={hours} transform={transform} nowIndex={nowIndex} highlight={cw ? { start: cw.start, end: cw.start + win } : null} mode="week" solar={showSolar ? alignSolar(solar, hours.map((h) => h.time)) : undefined} />
         <Small>Bijgewerkt {agoLabel(data.meta.generated_at)}.</Small>
       </Card>
+
+      <SolarCard data={data} transform={transform} solar={solar} scope="week" />
 
       <Card>
         <Pressable onPress={() => setShowDays(!showDays)} accessibilityRole="button">

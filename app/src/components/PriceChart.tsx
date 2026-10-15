@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, LayoutChangeEvent, Platform, GestureResponderEvent } from 'react-native';
-import Svg, { Rect, Line, Text as SvgText, G, Circle } from 'react-native-svg';
+import Svg, { Rect, Line, Text as SvgText, G, Circle, Path } from 'react-native-svg';
 import type { Hour } from '../types';
 import { C } from '../theme';
 import { fmt, hourOf, labelShort, dateKey } from '../lib';
@@ -14,6 +14,7 @@ type Props = {
   nowIndex?: number;
   height?: number;
   mode: 'week' | 'day' | 'quarter';
+  solar?: number[]; // backlog 10: verwachte zonnestroom in kWh per staaf (zelfde volgorde als hours)
 };
 
 const FONT = Platform.select({ web: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif', default: undefined });
@@ -23,7 +24,7 @@ const ct = (v: number) => `${(v * 100).toFixed(1).replace('.', ',')} ct`;
  * Staafgrafiek met prijzen. Backlog 33: schuif met je vinger (of beweeg de muis) over de grafiek;
  * een bolletje volgt de grafiek en toont tijd en prijs, zonder precies op een staaf te hoeven mikken.
  */
-export default function PriceChart({ hours, transform, highlight, highlights, nowIndex, height = 230, mode }: Props) {
+export default function PriceChart({ hours, transform, highlight, highlights, nowIndex, height = 230, mode, solar }: Props) {
   const { simple } = useSettings();
   const [width, setWidth] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
@@ -36,6 +37,16 @@ export default function PriceChart({ hours, transform, highlight, highlights, no
   const min = Math.min(0, ...vals);
   const y = (v: number) => padT + (max - v) / (max - min) * hgt;
   const bw = w / Math.max(hours.length, 1);
+  // Zon (10): eigen schaal, tekent als gele lijn met lichte vulling over de prijzen heen.
+  const sMax = solar ? Math.max(0.05, ...solar) : 0;
+  const ys = (k: number) => padT + hgt - (k / sMax) * hgt * 0.92;
+  const solarPath = useMemo(() => {
+    if (!solar || !solar.some((k) => k > 0.01) || width === 0) return null;
+    const pts = solar.map((k, i) => `${(padL + i * bw + bw / 2).toFixed(1)},${ys(k).toFixed(1)}`);
+    const line = `M${pts.join(' L')}`;
+    const area = `${line} L${(padL + (solar.length - 1) * bw + bw / 2).toFixed(1)},${padT + hgt} L${(padL + bw / 2).toFixed(1)},${padT + hgt} Z`;
+    return { line, area };
+  }, [solar, width, bw, sMax]); // eslint-disable-line react-hooks/exhaustive-deps
   const ticks = useMemo(() => {
     const step = niceStep((max - min) / 4);
     const out: number[] = [];
@@ -74,7 +85,8 @@ export default function PriceChart({ hours, transform, highlight, highlights, no
     const cx = padL + sel * bw + bw / 2;
     const cy = y(v);
     const when = `${labelShort(selected.time)} ${mode === 'quarter' ? selected.time.slice(11, 16) : hourOf(selected.time) + 'u'}`;
-    const label = `${when} · ${ct(v)}${selected.source === 'forecast' ? ' verwacht' : ''}`;
+    const sk = solar?.[sel];
+    const label = `${when} · ${ct(v)}${selected.source === 'forecast' ? ' verwacht' : ''}${sk != null && sk >= 0.05 ? ` · zon ${sk.toFixed(1).replace('.', ',')} kWh` : ''}`;
     const tipW = Math.min(label.length * (fs * 0.6) + 20, width - 8);
     const tx = Math.min(Math.max(cx - tipW / 2, 4), width - tipW - 4);
     const dotColor = v < 0 ? C.neg : selected.source === 'epex' ? C.epex : '#5E9A80';
@@ -117,6 +129,13 @@ export default function PriceChart({ hours, transform, highlight, highlights, no
               );
             })}
             <Line x1={padL} x2={width - padR} y1={y(0)} y2={y(0)} stroke={C.muted} strokeWidth={1} />
+            {solarPath && (
+              <G>
+                <Path d={solarPath.area} fill={C.sun} opacity={0.18} />
+                <Path d={solarPath.line} stroke={C.sunInk} strokeWidth={2} fill="none" />
+                <SvgText fontFamily={FONT} x={width - padR} y={padT - 8} fontSize={fs - 1} fill={C.sunInk} textAnchor="end">{`zon tot ${sMax.toFixed(1).replace('.', ',')} kWh/u`}</SvgText>
+              </G>
+            )}
             {mode === 'week'
               ? dayStarts.map((i, j) => {
                 const next = dayStarts[j + 1] ?? hours.length;
@@ -134,7 +153,7 @@ export default function PriceChart({ hours, transform, highlight, highlights, no
           </Svg>
         </View>
       )}
-      <Text style={[styles.hint, simple && styles.hintBig]}>Schuif met je vinger over de grafiek voor tijd en prijs. Donkergroen = zeker, lichtgroen = verwacht.</Text>
+      <Text style={[styles.hint, simple && styles.hintBig]}>Schuif met je vinger over de grafiek voor tijd en prijs. Donkergroen = zeker, lichtgroen = verwacht.{solarPath ? ' Geel = verwachte stroom van je zonnepanelen.' : ''}</Text>
     </View>
   );
 }

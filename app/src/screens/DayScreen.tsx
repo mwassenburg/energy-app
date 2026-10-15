@@ -15,9 +15,15 @@ import { C } from '../theme';
 import Verdict from '../components/Verdict';
 import CheapestWindow from '../components/CheapestWindow';
 import { useSettings } from '../settings';
+import { useSolar, alignSolar } from '../solar';
+import SolarCard from '../components/SolarCard';
+import { sunStyles } from '../components/SunToggle';
+import { Pressable } from 'react-native';
 
 export default function DayScreen({ data, transform, unitLabel, offset }: { data: Forecast; transform: (p: number) => number; unitLabel: string; offset: 0 | 1 }) {
-  const { simple } = useSettings();
+  const { s, set, simple } = useSettings();
+  const solar = useSolar(s.profile);
+  const showSolar = s.showSolar !== false;
   const [win, setWin] = useState(3);
   const [pwin, setPwin] = useState(3);
   const [res, setRes] = useState<1 | 4>(1); // 1 = per uur, 4 = per kwartier
@@ -57,12 +63,19 @@ export default function DayScreen({ data, transform, unitLabel, offset }: { data
           <Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
               <H2>{r === 4 ? 'Kwartierprijzen' : 'Uurprijzen'} {offset === 0 ? 'vandaag' : 'morgen'}</H2>
+              {solar && r === 1 && (
+                <Pressable onPress={() => set({ showSolar: !showSolar })} style={[sunStyles.pill, showSolar && sunStyles.pillOn]} accessibilityRole="switch" accessibilityState={{ checked: showSolar }}>
+                  <Text style={[sunStyles.pillT, showSolar && sunStyles.pillTOn]}>☀ Zon {showSolar ? 'aan' : 'uit'}</Text>
+                </Pressable>
+              )}
               {hasQuarters && !simple && <Pills options={[{ v: 1, l: 'Uur' }, { v: 4, l: 'Kwartier' }]} value={res} onChange={(v) => setRes(v as 1 | 4)} />}
             </View>
-            <PriceChart hours={hours} transform={transform} nowIndex={nowIndex} mode={r === 4 ? 'quarter' : 'day'}
+            <PriceChart hours={hours} transform={transform} nowIndex={nowIndex} mode={r === 4 ? 'quarter' : 'day'} solar={showSolar && r === 1 ? alignSolar(solar, hours.map((h) => h.time)) : undefined}
               highlight={cw ? { start: offsetIdx + cw.start, end: offsetIdx + cw.start + win * r } : null} />
             {r === 4 && <Small>Kwartierprijzen zijn de echte marktresolutie; de meeste leveranciers rekenen het uurgemiddelde af (Tibber en ANWB per kwartier).</Small>}
           </Card>
+
+          <SolarCard data={data} transform={transform} solar={solar} scope={offset === 0 ? 'today' : 'tomorrow'} />
 
           {!simple && pw && (
             <Card>

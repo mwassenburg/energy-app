@@ -13,6 +13,8 @@ export const C = {
   forecast: '#8FB8A5',
   epex: '#0F7B4F',
   neg: '#2F6DB5',
+  sun: '#F2B705', // zonnestroom (vulling)
+  sunInk: '#9A6B00', // zonnestroom (lijn en tekst, leesbaar op wit)
 };
 
 export const R = 14;

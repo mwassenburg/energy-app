@@ -168,6 +168,12 @@ function PushToggle() {
       {!supported && <Small>Meldingen werken in deze browser niet. {isIosNotInstalled() ? 'Op iPhone: zet WattNu eerst op je beginscherm (Delen › Zet op beginscherm) en open hem van daaruit.' : 'Gebruik Chrome of Edge, of installeer de app op je beginscherm.'}</Small>}
       {supported && !msg && <Small>{s.hasEV && s.routine.enabled ? 'Eén melding per dag met je laadplan voor de routine en de tijd voor je autotimer.' : 'Eén melding per dag met het goedkoopste en duurste venster van morgen, in jouw prijs.'}</Small>}
       {msg && <Small>{msg}</Small>}
+      {s.push && (
+        <View>
+          <Pills label="Waarschuwing bij negatieve of hoge prijzen" options={[{ v: 'yes', l: 'Aan' }, { v: 'no', l: 'Uit' }]} value={s.alerts === false ? 'no' : 'yes'} onChange={(v) => set({ alerts: v === 'yes' })} />
+          <Small>Zakt de stroomprijs morgen onder nul of wordt hij erg duur, dan staat dat bovenaan in je dagelijkse melding.</Small>
+        </View>
+      )}
     </View>
   );
 }

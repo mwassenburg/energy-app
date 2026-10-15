@@ -73,7 +73,7 @@ function Shell() {
     if (!s.onboarded || !s.push) return;
     const t = setTimeout(() => { syncPush(s).catch(() => {}); }, 1500);
     return () => clearTimeout(t);
-  }, [s.push, s.hasEV, s.routine, s.profile, s.onboarded]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.push, s.hasEV, s.routine, s.profile, s.onboarded, s.alerts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tabs = ALL_TABS.filter((t) => t.v !== 'plan' || s.hasEV);
   const activeTab: Tab = tabs.some((t) => t.v === tab) ? tab : 'week';
