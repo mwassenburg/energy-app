@@ -1,7 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
 import { fmt, fmtCt, labelDay, SUPPLIERS } from '../lib';
+import { fmtDay, fmtTime, eur } from '../plans';
+import { applyRealised, reconcile, type Realisation } from '../realised';
+import { useSettings } from '../settings';
+import { load, save } from '../store';
 import { C } from '../theme';
 import { byDay, loadCharging, type ZaptecReport } from '../zaptec';
 
@@ -14,22 +18,34 @@ import { byDay, loadCharging, type ZaptecReport } from '../zaptec';
 const PERIODS = [{ v: 7, l: '7 dagen' }, { v: 30, l: '30 dagen' }];
 
 export default function ChargerScreen({ code, supplier }: { code: string; supplier: string }) {
+  const { ledger, setLedger } = useSettings();
   const [days, setDays] = useState(7);
   const [open, setOpen] = useState<string | null>(null);
+  const [user, setUser] = useState<string>(() => load<{ u: string }>('wattnu.intern.user', { u: '' }).u);
+  const kiesUser = (u: string) => { setUser(u); save('wattnu.intern.user', { u }); };
   const [data, setData] = useState<ZaptecReport | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
 
-  const load = useCallback(() => {
+  const haal = useCallback(() => {
     setBusy(true);
-    loadCharging(code, days, supplier)
+    loadCharging(code, days, supplier, user)
       .then((r) => { setData(r); setErr(null); })
       .catch((e) => setErr(String(e?.message ?? e)))
       .finally(() => setBusy(false));
-  }, [code, days, supplier]);
-  useEffect(() => { load(); }, [load]);
+  }, [code, days, supplier, user]);
+  useEffect(() => { haal(); }, [haal]);
+
+  // De gemeten besparing hoort bij één persoon: zonder filter zouden de sessies van de anderen
+  // meetellen, dus schrijven we alleen terug als er op een naam gefilterd is.
+  useEffect(() => {
+    if (!data?.user) return;
+    setLedger((l) => applyRealised(l, data));
+  }, [data, setLedger]);
 
   const dagen = data ? byDay(data.hours) : [];
+  const plannen = useMemo<Realisation[]>(() => (data?.user ? reconcile(ledger, data) : []), [ledger, data]);
+  const gemeten = plannen.filter((r) => r.state === 'measured' || r.state === 'nothing' || r.state === 'outside');
 
   return (
     <View>
@@ -41,6 +57,16 @@ export default function ChargerScreen({ code, supplier }: { code: string; suppli
       <View style={{ marginTop: 10 }}>
         <Pills options={PERIODS} value={days} onChange={setDays} />
       </View>
+      {data && data.users.length > 1 && (
+        <View style={{ marginTop: 8 }}>
+          <Pills
+            label="Wie laadde er?"
+            options={[{ v: '', l: 'Iedereen' }, ...data.users.map((u) => ({ v: u.name ?? '', l: `${u.name ?? 'onbekend'} (${u.kwh.toFixed(0)} kWh)` }))]}
+            value={user}
+            onChange={kiesUser}
+          />
+        </View>
+      )}
 
       {busy && !data && <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />}
       {err && (
@@ -51,7 +77,7 @@ export default function ChargerScreen({ code, supplier }: { code: string; suppli
             Staan ZAPTEC_USERNAME en ZAPTEC_PASSWORD al in de Vercel-omgeving? Zonder die twee kan de
             server niet bij de laadpaal.
           </Small>
-          <Pressable onPress={load} style={styles.btn}><Text style={styles.btnT}>Opnieuw</Text></Pressable>
+          <Pressable onPress={haal} style={styles.btn}><Text style={styles.btnT}>Opnieuw</Text></Pressable>
         </Card>
       )}
 
@@ -108,6 +134,59 @@ export default function ChargerScreen({ code, supplier }: { code: string; suppli
           ))}
 
           <Card>
+            <H2>Besparing per plan</H2>
+            {!data.user && (
+              <P muted>
+                De laadpaal is gedeeld. Kies hierboven wie er laadde; dan zetten we de gemeten uren naast je
+                laadplannen. Met "Iedereen" zouden de sessies van de anderen in jouw besparing meelopen.
+              </P>
+            )}
+            {data.user && !gemeten.length && <P muted>Geen bevestigde laadplannen in deze periode.</P>}
+            {data.user && gemeten.map((r) => (
+              <View key={r.entry.id} style={styles.plan}>
+                <View style={styles.planHead}>
+                  <Text style={styles.planT}>{fmtDay(r.entry.deadlineMs)} {fmtTime(r.entry.deadlineMs)} · plan {r.entry.needKwh.toFixed(0)} kWh{r.entry.auto ? ' · routine' : ''}</Text>
+                  <Text style={[styles.planV, r.state !== 'measured' && { color: C.muted }]}>
+                    {r.state === 'measured' ? eur(r.saving) : r.state === 'nothing' ? 'niets gemeten' : 'buiten periode'}
+                  </Text>
+                </View>
+                {r.state === 'outside' ? (
+                  <Small>Dit plan valt (deels) buiten de opgevraagde periode of loopt nog; kies een langere periode om het te meten.</Small>
+                ) : (
+                  <>
+                    <View style={styles.trow}>
+                      <Text style={[styles.tcell, styles.thead, { textAlign: 'left' }]}>Gemeten</Text>
+                      <Text style={[styles.tcell, styles.thead]}>Werkelijk</Text>
+                      <Text style={[styles.tcell, styles.thead]}>Meteen laden</Text>
+                      <Text style={[styles.tcell, styles.thead]}>Vooraf gedacht</Text>
+                    </View>
+                    <View style={styles.trow}>
+                      <Text style={[styles.tcell, { textAlign: 'left' }]}>{r.m.kwh.toFixed(1).replace('.', ',')} kWh in {r.m.hours} uur</Text>
+                      <Text style={[styles.tcell, styles.tbold]}>{fmt(r.m.cost)}</Text>
+                      <Text style={styles.tcell}>{fmt(r.m.kwh * r.m.naivePerKwh)}</Text>
+                      <Text style={styles.tcell}>{fmt(r.entry.plannedSaving)}</Text>
+                    </View>
+                    <Small>
+                      Tegen {fmtCt(r.m.naivePerKwh)} per kWh als je bij aankomst meteen was gaan laden (de prijs die
+                      het plan daarvoor rekende), toegepast op wat er echt in ging.
+                      {r.m.estKwh > 0.05
+                        ? ` Daarnaast ${r.m.estKwh.toFixed(1).replace('.', ',')} kWh in uren die de laadpaal in één keer meldde (~): die zijn over de uren verdeeld, geen harde meting, en tellen hier niet mee. Mét die uren zou de besparing ${eur((r.state === 'measured' ? r.saving : 0) + r.m.estSaving)} zijn.`
+                        : ' Alle kWh in deze periode zijn per uur gemeten.'}
+                      {r.m.missingPrice ? ' Van minstens één uur miste de beursprijs, dus dit bedrag is een ondergrens.' : ''}
+                      {r.state === 'nothing' ? ' Het plan staat op "geladen", maar in deze periode liep er geen stroom naar de auto onder deze naam. De besparing staat daarom op nul.' : ''}
+                    </Small>
+                  </>
+                )}
+              </View>
+            ))}
+            <Small>
+              De besparing komt uit de uren van de laadpaal in en rond het plan (vanaf het eerste venster, tot
+              even na het klaar-moment), tegen de echte beursprijs van dat uur. Elk uur gaat naar maximaal één
+              plan. Overgeslagen plannen blijven op nul staan: niets geladen is geen gemiste besparing.
+            </Small>
+          </Card>
+
+          <Card>
             <H2>Sessies</H2>
             {!data.sessions.length && <P muted>Geen sessies in deze periode.</P>}
             {data.sessions.map((s) => (
@@ -147,4 +226,8 @@ const styles = StyleSheet.create({
   tcell: { flex: 1, fontSize: 14, color: C.ink, textAlign: 'right' },
   thead: { color: C.muted, fontSize: 11, textTransform: 'uppercase' },
   tbold: { fontWeight: '700', color: C.accent },
+  plan: { marginTop: 10, paddingTop: 8, borderTopWidth: 1, borderTopColor: C.line },
+  planHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+  planT: { flex: 1, fontSize: 14, color: C.ink },
+  planV: { fontSize: 15, fontWeight: '800', color: C.accent },
 });

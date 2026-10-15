@@ -1,6 +1,7 @@
 // Laadgeschiedenis van de Zaptec-laadpaal, per klokuur, met de echte beursprijs van dat uur
 // en wat het uur kostte bij de ingestelde leverancier. Alleen voor de interne pagina: de
-// aanroep moet dezelfde toegangscode meesturen als /intern (drempel, geen beveiliging).
+// aanroep moet dezelfde toegangscode meesturen als /intern (drempel, geen beveiliging). De laadpaal
+// is gedeeld; met ?user=<naam> tellen alleen de sessies van die persoon mee in de uren en totalen.
 // Omgeving op Vercel: ZAPTEC_USERNAME, ZAPTEC_PASSWORD, eventueel ZAPTEC_CHARGER_ID.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash } from 'node:crypto';
@@ -31,13 +32,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const days = Math.min(Math.max(parseInt(String(req.query.days ?? '7'), 10) || 7, 1), 60);
   const supplier = String(req.query.supplier ?? 'generic');
+  // De laadpaal is gedeeld: met ?user=<naam> gaan alleen de sessies van die persoon in de uren mee.
+  const wantUser = String(req.query.user ?? '').trim();
   const toMs = Math.ceil(Date.now() / H) * H;
   const fromMs = toMs - days * 24 * H;
 
   try {
     const list = await chargers().catch(() => []);
     const pick = process.env.ZAPTEC_CHARGER_ID ?? (list.length === 1 ? list[0].id : undefined);
-    const ss = await sessions(fromMs, toMs, pick);
+    const all = await sessions(fromMs, toMs, pick);
+    const users = [...all.reduce((m, s) => {
+      const name = (s.user ?? '').trim() || null;
+      const cur = m.get(name) ?? { name, kwh: 0, sessions: 0 };
+      m.set(name, { name, kwh: cur.kwh + s.energy, sessions: cur.sessions + 1 });
+      return m;
+    }, new Map<string | null, { name: string | null; kwh: number; sessions: number }>()).values()]
+      .map((u) => ({ ...u, kwh: round(u.kwh, 2) }))
+      .sort((a, b) => b.kwh - a.kwh);
+    const ss = wantUser ? all.filter((s) => (s.user ?? '').trim() === wantUser) : all;
     const kwhByHour = hourly(ss.flatMap(slices));
 
     let prices = new Map<number, number>();
@@ -67,9 +79,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       charger: pick ? (list.find((c) => c.id === pick)?.name ?? pick) : list.map((c) => c.name).join(', ') || null,
       chargers: list,
       from: amsterdamIso(fromMs), to: amsterdamIso(toMs), days,
+      fromMs, toMs,
       supplier, supplierName: SUPPLIERS[supplier]?.name ?? supplier,
+      user: wantUser || null, users,
       hours,
-      sessions: ss
+      sessions: all // altijd alle sessies: zo blijft te zien wie er nog laadt, ook met een filter
         .filter((s) => s.endMs >= fromMs)
         .sort((a, b) => b.startMs - a.startMs)
         .map((s) => ({
