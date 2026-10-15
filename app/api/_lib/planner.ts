@@ -29,13 +29,30 @@ export type Profile = {
 export type Mode = 'full' | 'target' | 'km' | 'kwh';
 export type Need = { mode: Mode; socNow: number; socTarget: number; km: number; kwh: number };
 
+// ---------------------------------------------------------------------------------------------
+// Behoefte in kWh. Deze functies staan letterlijk ook in app/src/planner.ts (de app toont de
+// omrekening direct, zonder serverronde). Wijzig ze altijd samen; tests/planner-parity.test.ts
+// controleert dat beide hetzelfde rekenen.
+// ---------------------------------------------------------------------------------------------
 export function usableKwh(p: Profile): number { return p.batteryKwh * ((p.sohPct ?? 100) / 100); }
+/** Kilometers die een volle, bruikbare accu oplevert (voor de tekst "meer dan een volle accu"). */
+export function fullRangeKm(p: Profile): number { return p.kwhPer100km > 0 ? (usableKwh(p) * 100) / p.kwhPer100km : 0; }
+/** Behoefte vóór de marge, begrensd op wat de accu kan bevatten (km en kWh kunnen daar overheen vragen). */
+export function rawNeedKwh(n: Need, p: Profile): { kwh: number; capped: boolean } {
+  const cap = usableKwh(p);
+  let raw: number;
+  if (n.mode === 'kwh') raw = Math.max(0, n.kwh);
+  else if (n.mode === 'km') raw = (Math.max(0, n.km) * p.kwhPer100km) / 100;
+  else {
+    const target = n.mode === 'full' ? 100 : n.socTarget;
+    raw = Math.max(0, (cap * (target - n.socNow)) / 100);
+  }
+  const capped = (n.mode === 'kwh' || n.mode === 'km') && raw > cap + 1e-9;
+  return { kwh: capped ? cap : raw, capped };
+}
 export function needKwh(n: Need, p: Profile): number {
   const margin = 1 + (p.marginPct ?? 10) / 100; // laadverlies + marge, ook op km en kWh
-  if (n.mode === 'kwh') return Math.max(0, n.kwh) * margin;
-  if (n.mode === 'km') return (n.km * p.kwhPer100km) / 100 * margin;
-  const target = n.mode === 'full' ? 100 : n.socTarget;
-  return Math.max(0, (usableKwh(p) * (target - n.socNow)) / 100) * margin;
+  return rawNeedKwh(n, p).kwh * margin;
 }
 
 export type PlanHour = Hour & { priceIn: number; kwh: number; dur: number }; // dur in hours (1 or 0.25)
@@ -107,10 +124,11 @@ export function makePlan(hours: Hour[], nowIso: string, deadlineIso: string, nee
     .filter((c) => c.dur === 1 || nowIso.length < 16 || c.time.slice(0, 16) >= nowIso.slice(0, 16));
   const availH = cands.reduce((s, c) => s + c.dur, 0);
   const base = { needKwh: kwhNeed, chargeKw: kw, nHours: Math.ceil(kwhNeed / kw - 1e-9), hours: [], windows: [], cost: 0, naiveCost: 0, saving: 0, savingPct: 0, containsForecast: false, feasible: false, usedKnownInstead: false, knownAlternative: null };
-  if (kwhNeed <= 0.05) return { ...base, feasible: false, reason: 'Er hoeft niets geladen te worden.' };
+  if (kwhNeed <= 0.05) return { ...base, feasible: false, reason: 'De accu is al vol genoeg; er hoeft niets geladen te worden.' };
   const chosen = select(cands, kwhNeed, kw);
   if (!chosen) {
-    return { ...base, feasible: false, reason: `Niet haalbaar: ${kwhNeed.toFixed(0)} kWh vraagt ${(kwhNeed / kw).toFixed(1)} uur laden op ${kw} kW, maar er is maar ${availH.toFixed(0)} uur tot de deadline. Verschuif de deadline of verhoog het laadvermogen.` };
+    const needH = kwhNeed / kw;
+    return { ...base, feasible: false, reason: `Dat past niet meer: hiervoor is ongeveer ${needH < 1 ? 'een' : needH.toFixed(0)} uur laden nodig en er ${availH < 1.5 ? 'is' : 'zijn'} nog maar ${availH.toFixed(0)} uur tot het klaar-moment. Kies een later moment of laad minder.` };
   }
   // naive = charge from plug-in onward: earliest slots first
   const naiveCands = [...cands].sort((a, b) => a.time.localeCompare(b.time)).map((h) => ({ ...h }));

@@ -20,13 +20,15 @@
     "@types/react": "~19.2.2",
     "@types/web-push": "^3.6.4",
     "@vercel/node": "^13.0.1",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test:planner": "tsx tests/planner-parity.test.ts"
   },
   "private": true
 }

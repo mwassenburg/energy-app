@@ -19,7 +19,8 @@ export type Settings = {
   showSolar?: boolean; // backlog 10: zonnestroom in de grafiek (standaard aan als er panelen zijn)
   alerts?: boolean; // backlog 35: melding bij negatieve of hoge prijzen (standaard aan zodra meldingen aan staan)
 };
-export const DEFAULT_ROUTINE: Routine = { enabled: false, days: [true, true, true, true, true, false, false], hour: 7, mode: 'full', socTarget: 80, socAssumed: 40 };
+// Standaard tot 80%: dat raden de meeste autofabrikanten aan voor dagelijks gebruik. Bestaande routines houden hun eigen keuze.
+export const DEFAULT_ROUTINE: Routine = { enabled: false, days: [true, true, true, true, true, false, false], hour: 7, mode: 'target', socTarget: 80, socAssumed: 40 };
 export const DEFAULT_SETTINGS: Settings = { onboarded: false, level: 'plannen', hasEV: true, priceBasis: 'allin', profile: DEFAULT_PROFILE, routine: DEFAULT_ROUTINE, view: 'eenvoudig' };
 export const QUARTER_SUPPLIERS = new Set(Object.entries(SUPPLIERS).filter(([, v]) => v.quarter).map(([k]) => k));
 

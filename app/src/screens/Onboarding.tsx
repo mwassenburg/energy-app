@@ -5,6 +5,7 @@ import { SUPPLIERS, SUPPLIER_OPTIONS } from '../lib';
 import { useSettings, QUARTER_SUPPLIERS, type Level } from '../settings';
 import { C } from '../theme';
 import { PlateLookup, applyPlate, CHARGE_KW } from '../components/CarFields';
+import { defaultChargeKw } from '../planner';
 import type { PlateInfo } from '../rdw';
 import type { Forecast } from '../types';
 import Verdict from '../components/Verdict';
@@ -73,7 +74,7 @@ export default function Onboarding({ data }: { data: Forecast | null }) {
         <Card>
           <H1>Heb je een elektrische auto?</H1>
           <P muted>Vul je kenteken in, dan halen we accu en verbruik op bij de RDW. Of kies een grootte.</P>
-          <PlateLookup onResult={(i) => { setInfo(i); setCar('plate'); }} onClear={() => { setInfo(null); if (car === 'plate') setCar(1); }} />
+          <PlateLookup onResult={(i) => { setInfo(i); setCar('plate'); if (i.batteryKwhEst) setChargeKw(defaultChargeKw(i.batteryKwhEst)); }} onClear={() => { setInfo(null); if (car === 'plate') setCar(1); }} />
           {car === 'plate' && info && (
             <View style={styles.found}>
               <Text style={styles.foundT}>{info.make} {info.model}{info.year ? ` (${info.year})` : ''}</Text>
