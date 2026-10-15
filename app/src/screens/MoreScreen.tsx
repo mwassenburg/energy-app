@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, Linking } from 'react-native';
 import type { Forecast } from '../types';
 import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
 import { fmt, labelDay, labelFull, hourOf, SUPPLIERS, SUPPLIER_OPTIONS, SUPPLIERS_UPDATED } from '../lib';
-import { useSettings, QUARTER_SUPPLIERS, type Level, type ViewMode } from '../settings';
+import { useSettings, QUARTER_SUPPLIERS, DEFAULT_BLOCK_ALERT, type BlockAlert, type Level, type ViewMode } from '../settings';
 import { CarFields, SolarFields } from '../components/CarFields';
 import { pushSupported, isIosNotInstalled, enablePush, disablePush } from '../push';
 import { C } from '../theme';
@@ -241,7 +241,40 @@ function PushToggle() {
         <View>
           <Pills label="Waarschuwing bij negatieve of hoge prijzen" options={[{ v: 'yes', l: 'Aan' }, { v: 'no', l: 'Uit' }]} value={s.alerts === false ? 'no' : 'yes'} onChange={(v) => set({ alerts: v === 'yes' })} />
           <Small>Zakt de stroomprijs morgen onder nul of wordt hij erg duur, dan staat dat bovenaan in je dagelijkse melding.</Small>
+          <BlockAlertSettings />
+          <Pills label="Weekbericht op zondagavond" options={[{ v: 'yes', l: 'Aan' }, { v: 'no', l: 'Uit' }]} value={s.weekly ? 'yes' : 'no'} onChange={(v) => set({ weekly: v === 'yes' })} />
+          <Small>Zondag rond 19:00 één bericht in gewone taal: welke dagen goedkoop zijn, wanneer het duur wordt en het beste moment om te laden.</Small>
         </View>
+      )}
+    </View>
+  );
+}
+
+/** Backlog 44: melding kort voordat het goedkoopste blok van de dag begint. */
+function BlockAlertSettings() {
+  const { s, set } = useSettings();
+  const b = { ...DEFAULT_BLOCK_ALERT, ...(s.blockAlert ?? {}) };
+  const upd = (patch: Partial<BlockAlert>) => set({ blockAlert: { ...b, ...patch } });
+  const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+  return (
+    <View>
+      <Pills label="Seintje als het goedkoopste blok begint" options={[{ v: 'yes', l: 'Aan' }, { v: 'no', l: 'Uit' }]} value={b.enabled ? 'yes' : 'no'} onChange={(v) => upd({ enabled: v === 'yes' })} />
+      {b.enabled ? (
+        <View>
+          <Small>Een half uur voordat het goedkoopste blok van vandaag begint: tijd om de was, de vaatwasser of de auto aan te zetten. Eén seintje per dag.</Small>
+          <Pills label="Hoe lang moet het blok zijn?" options={[1, 2, 3].map((n) => ({ v: n, l: `${n} uur` }))} value={b.hours} onChange={(n) => upd({ hours: n })} />
+          <Text style={styles.subH}>Op welke dagen?</Text>
+          <View style={styles.dayRow}>
+            {DAYS.map((d, i) => (
+              <Pressable key={d} onPress={() => { const days = [...b.days]; days[i] = !days[i]; upd({ days }); }} style={[styles.day, b.days[i] && styles.dayOn]} accessibilityRole="checkbox" accessibilityState={{ checked: b.days[i] }}>
+                <Text style={[styles.dayT, b.days[i] && { color: '#fff' }]}>{d}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Pills label="Ook 's nachts (23:00 tot 07:00)?" options={[{ v: 'yes', l: 'Ja' }, { v: 'no', l: 'Nee' }]} value={b.night ? 'yes' : 'no'} onChange={(v) => upd({ night: v === 'yes' })} />
+        </View>
+      ) : (
+        <Small>Een half uur voordat het goedkoopste blok van de dag begint, zonder de app te openen.</Small>
       )}
     </View>
   );

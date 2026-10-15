@@ -18,7 +18,11 @@ export type Settings = {
   view: ViewMode;
   showSolar?: boolean; // backlog 10: zonnestroom in de grafiek (standaard aan als er panelen zijn)
   alerts?: boolean; // backlog 35: melding bij negatieve of hoge prijzen (standaard aan zodra meldingen aan staan)
+  blockAlert?: BlockAlert; // backlog 44: melding kort voor het goedkoopste blok van de dag (opt-in)
+  weekly?: boolean; // backlog 47: weekbericht op zondagavond (opt-in)
 };
+export type BlockAlert = { enabled: boolean; hours: number; days: boolean[]; night?: boolean }; // days: ma..zo
+export const DEFAULT_BLOCK_ALERT: BlockAlert = { enabled: false, hours: 3, days: [true, true, true, true, true, true, true], night: false };
 // Standaard tot 80%: dat raden de meeste autofabrikanten aan voor dagelijks gebruik. Bestaande routines houden hun eigen keuze.
 export const DEFAULT_ROUTINE: Routine = { enabled: false, days: [true, true, true, true, true, false, false], hour: 7, mode: 'target', socTarget: 80, socAssumed: 40 };
 export const DEFAULT_SETTINGS: Settings = { onboarded: false, level: 'plannen', hasEV: true, priceBasis: 'allin', profile: DEFAULT_PROFILE, routine: DEFAULT_ROUTINE, view: 'eenvoudig' };

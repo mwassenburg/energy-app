@@ -20,7 +20,7 @@ export default function DaysScreen({ data, transform, embedded }: { data: Foreca
           <Card key={d.date}>
             <View style={styles.head}>
               <Text style={styles.day}>{labelDay(d.date + 'T12:00:00', true)}</Text>
-              <Text style={[styles.badge, isForecast ? styles.badgeF : styles.badgeE]}>{isForecast ? 'verwacht' : 'zeker'}</Text>
+              <Text style={[styles.badge, (d.confidence ?? (isForecast ? 'vrij zeker' : 'zeker')) === 'zeker' ? styles.badgeE : d.confidence === 'onzeker' ? styles.badgeU : styles.badgeF]}>{d.confidence ?? (isForecast ? 'verwacht' : 'zeker')}</Text>
             </View>
             <View style={styles.barWrap}>
               <View style={[styles.bar, { left: `${Math.max(0, lo) / max * 100}%`, width: `${Math.max(2, (hi - Math.max(0, lo)) / max * 100)}%` }]} />
@@ -66,6 +66,7 @@ const styles = StyleSheet.create({
   badge: { fontSize: 11, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' },
   badgeE: { backgroundColor: C.accentSoft, color: C.accent },
   badgeF: { backgroundColor: '#EEF1EC', color: C.muted },
+  badgeU: { backgroundColor: C.warnSoft, color: C.warn },
   barWrap: { height: 10, backgroundColor: '#EEF1EC', borderRadius: 5, marginVertical: 6, position: 'relative' },
   bar: { position: 'absolute', top: 0, height: 10, backgroundColor: C.forecast, borderRadius: 5 },
   mark: { position: 'absolute', top: -2, width: 3, height: 14, backgroundColor: C.ink, borderRadius: 2 },

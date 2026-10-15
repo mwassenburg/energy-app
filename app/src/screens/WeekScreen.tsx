@@ -14,6 +14,27 @@ import { useSolar, alignSolar } from '../solar';
 import SolarCard from '../components/SolarCard';
 import { sunStyles } from '../components/SunToggle';
 
+/** Backlog 45: hoe zeker de voorspelling per dag is, in één regel onder de weekgrafiek. */
+function ConfidenceLine({ days }: { days: Forecast['days'] }) {
+  const withC = days.filter((d) => d.confidence);
+  if (!withC.length) return null;
+  const groups: { label: string; days: string[] }[] = [];
+  for (const d of withC) {
+    const name = labelDay(d.date + 'T12:00:00').split(' ')[0];
+    const g = groups[groups.length - 1];
+    if (g && g.label === d.confidence) g.days.push(name); else groups.push({ label: d.confidence!, days: [name] });
+  }
+  const span = (ds: string[]) => (ds.length <= 2 ? ds.join(' en ') : `${ds[0]} t/m ${ds[ds.length - 1]}`);
+  const color = (l: string) => (l === 'zeker' ? C.accent : l === 'vrij zeker' ? C.ink : C.warn);
+  return (
+    <Text style={styles.conf}>
+      {groups.map((g, i) => (
+        <Text key={i}>{i > 0 ? ' · ' : ''}{span(g.days)} <Text style={{ color: color(g.label), fontWeight: '700' }}>{g.label}</Text></Text>
+      ))}
+    </Text>
+  );
+}
+
 export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }: { data: Forecast; transform: (p: number) => number; unitLabel: string; onOpenPlanner?: () => void }) {
   const { s, set, simple } = useSettings();
   const solar = useSolar(s.profile);
@@ -21,6 +42,7 @@ export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }
   const [win, setWin] = useState(3);
   const [showDays, setShowDays] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const [showWeek, setShowWeek] = useState(false);
   const now = nowIso();
   const hours = useMemo(() => data.hours.filter((h) => h.time.slice(0, 13) >= now), [data, now]);
   const cw = useMemo(() => cheapestWindow(hours, win), [hours, win]);
@@ -33,6 +55,17 @@ export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }
     <View>
       <H1>Deze week</H1>
       <Verdict hours={data.hours} transform={transform} scope="week" days={data.days} />
+      {!!data.week_summary?.lines?.length && (
+        <Card style={styles.weekCard}>
+          <Pressable onPress={() => setShowWeek(!showWeek)} accessibilityRole="button">
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><H2>Zo ziet de stroomweek eruit</H2><Text style={{ color: C.muted }}>{showWeek ? '▾' : '▸'}</Text></View>
+          </Pressable>
+          {(showWeek ? data.week_summary.lines : data.week_summary.lines.slice(0, 2)).map((l, i) => (
+            <Text key={i} style={[styles.weekLine, simple && styles.weekLineBig]}>{l}</Text>
+          ))}
+          {!showWeek && data.week_summary.lines.length > 2 && <Small>Tik voor de hele week.</Small>}
+        </Card>
+      )}
       <ActivePlan onOpenPlanner={onOpenPlanner} />
 
       <CheapestWindow upcoming={hours} start={cw?.start ?? null} mean={cw?.mean ?? null} win={win} setWin={setWin} transform={transform} />
@@ -51,6 +84,7 @@ export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }
         </View>
         <PriceChart hours={hours} transform={transform} nowIndex={nowIndex} highlight={cw ? { start: cw.start, end: cw.start + win } : null} mode="week" solar={showSolar ? alignSolar(solar, hours.map((h) => h.time)) : undefined} />
         <Small>Bijgewerkt {agoLabel(data.meta.generated_at)}.</Small>
+        <ConfidenceLine days={data.days} />
       </Card>
 
       <SolarCard data={data} transform={transform} solar={solar} scope="week" />
@@ -99,6 +133,10 @@ function Row({ l, v, tone }: { l: string; v: string; tone: 'good' | 'bad' }) {
 }
 
 const styles = StyleSheet.create({
+  weekCard: { borderColor: '#BFE0CD' },
+  weekLine: { fontSize: 15, color: C.ink, lineHeight: 21, marginTop: 4 },
+  weekLineBig: { fontSize: 17, lineHeight: 24 },
+  conf: { fontSize: 12.5, color: C.muted, marginTop: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line },
   rowL: { color: C.ink, fontSize: 15 },
   rowV: { fontWeight: '700', fontSize: 15 },
