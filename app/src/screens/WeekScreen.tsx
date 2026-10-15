@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import type { Forecast } from '../types';
-import { Card, H1, H2, P, Small } from '../components/ui';
+import { Card, H1, H2, P, Small, Pills } from '../components/ui';
 import PriceChart from '../components/PriceChart';
 import CheapestWindow from '../components/CheapestWindow';
-import { cheapestWindow, fmt, hourOf, labelDay, agoLabel, nowIso, dateKey } from '../lib';
+import { cheapestWindow, fmt, hourOf, labelDay, agoLabel, nowIso, dateKey, todayKey } from '../lib';
 import { C } from '../theme';
 import Verdict from '../components/Verdict';
 import ActivePlan from '../components/ActivePlan';
@@ -44,12 +44,24 @@ export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }
   const [showInfo, setShowInfo] = useState(false);
   const [showWeek, setShowWeek] = useState(false);
   const now = nowIso();
-  const hours = useMemo(() => data.hours.filter((h) => h.time.slice(0, 13) >= now), [data, now]);
-  const cw = useMemo(() => cheapestWindow(hours, win), [hours, win]);
+  // Backlog 16 en 27: één grafiek met de keuze Vandaag, Morgen of Week, en in de dagweergave bladeren
+  // naar een andere dag. `scope` is 'week' of de datumsleutel van een dag.
+  const [scope, setScope] = useState<string>('week');
+  const dayKeys = useMemo(() => [...new Set(data.hours.map((h) => dateKey(h.time)))].filter((k) => k >= todayKey(0)), [data]);
+  const weekHours = useMemo(() => data.hours.filter((h) => h.time.slice(0, 13) >= now), [data, now]);
+  // Dagweergave: de hele dag zoals op het tabblad Vandaag, met het nu-streepje; het goedkoopste venster
+  // telt alleen de uren die nog komen.
+  const hours = useMemo(() => (scope === 'week' ? weekHours : data.hours.filter((h) => dateKey(h.time) === scope)), [scope, weekHours, data]);
   const nowIndex = hours.findIndex((h) => h.time.slice(0, 13) === now);
-  const shown = hours.map((h) => transform(h.price));
+  const upcoming = useMemo(() => (nowIndex > 0 ? hours.slice(nowIndex) : hours), [hours, nowIndex]);
+  const cwUp = useMemo(() => cheapestWindow(upcoming, win), [upcoming, win]);
+  const cw = cwUp ? { ...cwUp, start: cwUp.start + Math.max(nowIndex, 0) } : null;
+  const shown = weekHours.map((h) => transform(h.price));
   const weekMean = shown.reduce((a, b) => a + b, 0) / Math.max(shown.length, 1);
-  const sorted = hours.map((h, i) => ({ h, v: shown[i] })).sort((a, b) => a.v - b.v);
+  const sorted = weekHours.map((h, i) => ({ h, v: shown[i] })).sort((a, b) => a.v - b.v);
+  const scopeIdx = dayKeys.indexOf(scope);
+  const scopeTitle = scope === 'week' ? '7 dagen vooruit' : scope === todayKey(0) ? 'Vandaag' : scope === todayKey(1) ? 'Morgen' : labelDay(scope + 'T12:00:00', true).replace(/^./, (c) => c.toUpperCase());
+  const scopeDay = scope === 'week' ? null : data.days.find((d) => d.date === scope);
 
   return (
     <View>
@@ -71,8 +83,18 @@ export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }
       <CheapestWindow upcoming={hours} start={cw?.start ?? null} mean={cw?.mean ?? null} win={win} setWin={setWin} transform={transform} />
 
       <Card>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-          <H2>7 dagen vooruit</H2>
+        {/* Backlog 16: vandaag, morgen of de week in dezelfde grafiek. Backlog 27: in de dagweergave bladeren. */}
+        <Pills options={[{ v: todayKey(0), l: 'Vandaag' }, { v: todayKey(1), l: 'Morgen' }, { v: 'week', l: 'Week' }]} value={dayKeys.includes(scope) && scope !== todayKey(0) && scope !== todayKey(1) ? '' : scope} onChange={(v) => setScope(String(v))} big={simple} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {scope !== 'week' && (
+              <Pressable onPress={() => scopeIdx > 0 && setScope(dayKeys[scopeIdx - 1])} disabled={scopeIdx <= 0} accessibilityLabel="Vorige dag" style={[styles.nav, scopeIdx <= 0 && styles.navOff]}><Text style={styles.navT}>‹</Text></Pressable>
+            )}
+            <H2>{scopeTitle}</H2>
+            {scope !== 'week' && (
+              <Pressable onPress={() => scopeIdx >= 0 && scopeIdx < dayKeys.length - 1 && setScope(dayKeys[scopeIdx + 1])} disabled={scopeIdx < 0 || scopeIdx >= dayKeys.length - 1} accessibilityLabel="Volgende dag" style={[styles.nav, (scopeIdx < 0 || scopeIdx >= dayKeys.length - 1) && styles.navOff]}><Text style={styles.navT}>›</Text></Pressable>
+            )}
+          </View>
           {solar && (
             <Pressable onPress={() => set({ showSolar: !showSolar })} style={[sunStyles.pill, showSolar && sunStyles.pillOn]} accessibilityRole="switch" accessibilityState={{ checked: showSolar }}>
               <Text style={[sunStyles.pillT, showSolar && sunStyles.pillTOn]}>☀ Zon {showSolar ? 'aan' : 'uit'}</Text>
@@ -80,11 +102,15 @@ export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }
           )}
         </View>
         <View>
-          <Small>gem. {fmt(weekMean, 3)} · {unitLabel}</Small>
+          <Small>{scope === 'week' ? `gem. ${fmt(weekMean, 3)}` : scopeDay ? `gem. ${fmt(transform(scopeDay.mean), 3)}` : ''} · {unitLabel}{scopeDay?.confidence && scopeDay.confidence !== 'zeker' ? ` · voorspelling ${scopeDay.confidence}` : ''}</Small>
         </View>
-        <PriceChart hours={hours} transform={transform} nowIndex={nowIndex} highlight={cw ? { start: cw.start, end: cw.start + win } : null} mode="week" solar={showSolar ? alignSolar(solar, hours.map((h) => h.time)) : undefined} />
+        {hours.length ? (
+          <PriceChart hours={hours} transform={transform} nowIndex={nowIndex >= 0 ? nowIndex : undefined} highlight={cw ? { start: cw.start, end: cw.start + win } : null} mode={scope === 'week' ? 'week' : 'day'} solar={showSolar ? alignSolar(solar, hours.map((h) => h.time)) : undefined} />
+        ) : (
+          <P muted>Geen prijzen voor deze dag.</P>
+        )}
         <Small>Bijgewerkt {agoLabel(data.meta.generated_at)}.</Small>
-        <ConfidenceLine days={data.days} />
+        {scope === 'week' ? <ConfidenceLine days={data.days} /> : (scopeDay?.parts?.length ? <Text style={styles.dayWhy}>{scopeDay.parts.filter((p) => p.verdict !== 'gemiddeld').map((p) => p.text).join(' ')}</Text> : null)}
       </Card>
 
       <SolarCard data={data} transform={transform} solar={solar} scope="week" />
@@ -137,6 +163,10 @@ const styles = StyleSheet.create({
   weekLine: { fontSize: 15, color: C.ink, lineHeight: 21, marginTop: 4 },
   weekLineBig: { fontSize: 17, lineHeight: 24 },
   conf: { fontSize: 12.5, color: C.muted, marginTop: 4 },
+  dayWhy: { fontSize: 13, color: C.ink, marginTop: 6, lineHeight: 18 },
+  nav: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card },
+  navOff: { opacity: 0.35 },
+  navT: { fontSize: 20, lineHeight: 22, color: C.ink, fontWeight: '700' },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line },
   rowL: { color: C.ink, fontSize: 15 },
   rowV: { fontWeight: '700', fontSize: 15 },
