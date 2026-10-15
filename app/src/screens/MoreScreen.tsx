@@ -12,12 +12,12 @@ const records = require('../../assets/records.json');
 
 const FAQ: { q: string; a: string }[] = [
   { q: 'Wanneer is stroom deze week het goedkoopst?', a: 'Het goedkoopste venster van komende week staat op het tabblad Week groen gemarkeerd. Kies 1 tot 24 uur: voor een EV-laadbeurt past 3 uur meestal precies, een wasmachine heeft aan 2 uur genoeg en een warmtepomp-opwarmcyclus zit beter bij 5 uur.' },
-  { q: 'Wat is een dynamisch energiecontract?', a: 'Je betaalt elk uur de EPEX day-ahead marktprijs. Die wordt elke dag rond 13:00 gepubliceerd voor alle uren van de volgende dag. Op zonnige weekendmiddagen kan de prijs naar nul of eronder, op windstille winteravonden richting 40 cent. Boven die kale prijs komen energiebelasting, leveranciersopslag en btw.' },
-  { q: 'Wat betaal ik echt per kWh?', a: 'De all-in prijs: kale marktprijs plus leveranciersopslag (2 tot 3 cent), energiebelasting (€0,0916 per kWh in 2026) en daarover 21% btw. Zet de schakelaar bovenin op All-in en kies je leverancier. Een kale prijs van 5 cent wordt zo ongeveer 20 cent all-in.' },
-  { q: 'Hoe werkt de voorspelling?', a: 'Een gradient-boosting model per dag vooruit (1 tot 7), dagelijks hertraind op ruim tien jaar EPEX-prijzen met extra gewicht voor recente maanden. Inputs: weersverwachting (wind op 100 m, zoninstraling, temperatuur, bewolking) op vijf plekken in NL, de Noordzee en Duitsland, zonnestand, feestdagen in NL, DE, BE en FR, en het prijsprofiel van de laatste dagen en weken. Een zelflerende correctielaag haalt de systematische fout per uur en dagtype van de laatste 7 dagen eruit.' },
-  { q: 'Hoe nauwkeurig is dat?', a: 'We meten het dagelijks tegen de echte EPEX-prijzen: het aandeel uren binnen 5 cent, of de richting per uur klopt, of het goedkoopste 3-uurs venster precies goed zat en hoeveel uur we er gemiddeld naast zitten. De cijfers staan hieronder onder Trefzekerheid.' },
+  { q: 'Wat is een dynamisch energiecontract?', a: 'Je betaalt elk uur een andere prijs: de beursprijs van dat uur. De prijzen voor morgen worden elke dag rond 13:00 bekend. Op zonnige weekendmiddagen kan de prijs naar nul of eronder, op windstille winteravonden richting 40 cent. Boven op de beursprijs komen energiebelasting, de opslag van je leverancier en btw.' },
+  { q: 'Wat betaal ik echt per kWh?', a: 'Jouw prijs: de beursprijs plus de opslag van je leverancier (2 tot 3 cent), energiebelasting (€0,0916 per kWh in 2026) en daarover 21% btw. Kies onder Mijn instellingen je leverancier, dan rekent WattNu met jouw prijs. Een beursprijs van 5 cent wordt zo ongeveer 20 cent.' },
+  { q: 'Hoe werkt de voorspelling?', a: 'WattNu heeft van ruim tien jaar stroomprijzen geleerd hoe wind, zon, temperatuur, feestdagen en het weekpatroon de prijs bepalen. Elke dag rekent het met de nieuwste weersverwachting voor Nederland, de Noordzee en Duitsland de prijzen voor de komende zeven dagen uit. Daarna corrigeert het zichzelf met de fouten van de afgelopen week.' },
+  { q: 'Hoe nauwkeurig is dat?', a: 'We vergelijken elke dag onze verwachting met de echte prijzen: hoeveel cent we er gemiddeld naast zitten, hoe vaak we binnen 5 cent zitten en of het goedkoopste blok van 3 uur klopte. De cijfers staan hieronder bij Hoe goed is de voorspelling.' },
   { q: 'Waarom worden prijzen soms negatief?', a: 'Bij overschot: als wind, zon en basislast samen meer produceren dan het net kwijt kan, dalen prijzen door nul en betalen producenten om hun stroom kwijt te raken. Dat gebeurt vooral op zonnige weekendmiddagen en feestdagen in de buurlanden, en het komt elk jaar vaker voor.' },
-  { q: 'Welke leveranciers hebben dynamische tarieven?', a: 'Onder andere Tibber, Frank Energie, Zonneplan, EnergyZero, ANWB Energie en NextEnergy. Ze volgen allemaal dezelfde EPEX-prijs; het verschil zit in de opslag per kWh en de vaste maandbijdrage. Deze app is leverancier-onafhankelijk.' },
+  { q: 'Welke leveranciers hebben dynamische tarieven?', a: 'Onder andere Tibber, Frank Energie, Zonneplan, EnergyZero, ANWB Energie en NextEnergy. Ze volgen allemaal dezelfde beursprijs; het verschil zit in de opslag per kWh en de vaste maandbijdrage. Deze app is leverancier-onafhankelijk.' },
 ];
 
 export default function MoreScreen({ data, transform }: { data: Forecast; transform: (p: number) => number }) {
@@ -75,14 +75,14 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
       </Card>
 
       <Card>
-        <H2>Trefzekerheid</H2>
-        <P muted>Gemiddelde absolute fout per dag vooruit, gemeten in een eerlijke backtest van 98 dagen (juni t/m september 2026) met de weersverwachting van dat moment.</P>
+        <H2>Hoe goed is de voorspelling?</H2>
+        <P muted>Hoeveel cent de voorspelling gemiddeld naast de echte prijs zat, per dag vooruit. Gemeten over 98 dagen, van juni tot en met september 2026.</P>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {Object.entries(mae).map(([k, v]) => (
-            <Stat key={k} value={`${(v * 100).toFixed(1).replace('.', ',')} ct`} label={`dag +${k}`} />
+            <Stat key={k} value={`${(v * 100).toFixed(1).replace('.', ',')} ct`} label={k === '1' ? 'voor morgen' : `${k} dagen vooruit`} />
           ))}
         </View>
-        <Small>De live track record (binnen 5 cent, richting, bullseye op het 3-uurs venster) vult zich vanaf de eerste week productie.</Small>
+        <Small>Sinds oktober meten we dit ook elke dag in de praktijk.</Small>
       </Card>
 
       <Card>
@@ -95,7 +95,7 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
         ))}
       </Card>
 
-      <Small>Prijzen zijn de Nederlandse day-ahead beursprijs (EPEX). "Jouw prijs" telt energiebelasting, leveranciersopslag en btw erbij; vaste maandkosten niet. Aan de voorspelling kunnen geen rechten worden ontleend. Data: energy-charts.info (CC BY 4.0), EnergyZero, Open-Meteo.</Small>
+      <Small>Prijzen zijn de Nederlandse beursprijs voor stroom per uur. "Jouw prijs" telt energiebelasting, leveranciersopslag en btw erbij; vaste maandkosten niet. Aan de voorspelling kunnen geen rechten worden ontleend. Bronnen: energy-charts.info (CC BY 4.0), EnergyZero, Open-Meteo.</Small>
       <View style={{ height: 30 }} />
     </View>
   );
@@ -113,7 +113,7 @@ function SettingsPanel() {
       <Small>Eenvoudig: grote cijfers en alleen het belangrijkste. Uitgebreid: ook de duurste uren, kwartierprijzen en meer details.</Small>
       <Pills label="Elektrische auto" options={[{ v: 'yes', l: 'Ja' }, { v: 'no', l: 'Nee' }]} value={s.hasEV ? 'yes' : 'no'} onChange={(v) => set({ hasEV: v === 'yes' })} />
       <Pills label="Leverancier" options={[{ v: 'generic', l: 'Anders' }, ...SUPPLIER_OPTIONS]} value={p.supplier} onChange={(v) => setProfile({ supplier: v, quarterPlanning: QUARTER_SUPPLIERS.has(v) })} />
-      <Small>Opslag {((SUPPLIERS[p.supplier]?.markup ?? 0) * 100).toFixed(2).replace('.', ',')} ct/kWh ex btw{SUPPLIERS[p.supplier]?.fixed ? `, vast € ${SUPPLIERS[p.supplier].fixed!.toFixed(2).replace('.', ',')} per maand` : ''} (bron overstappen.nl, bijgewerkt {SUPPLIERS_UPDATED}; check je contract).</Small>
+      <Small>Opslag {((SUPPLIERS[p.supplier]?.markup ?? 0) * 100).toFixed(2).replace('.', ',')} ct/kWh zonder btw{SUPPLIERS[p.supplier]?.fixed ? `, vast € ${SUPPLIERS[p.supplier].fixed!.toFixed(2).replace('.', ',')} per maand` : ''} (bron overstappen.nl, bijgewerkt {SUPPLIERS_UPDATED}; check je contract).</Small>
       <PushToggle />
       <Pills label="Prijsweergave" options={[{ v: 'allin', l: 'Jouw prijs' }, { v: 'kaal', l: 'Beursprijs (geavanceerd)' }]} value={s.priceBasis} onChange={(v) => set({ priceBasis: v as 'allin' | 'kaal' })} />
       {s.hasEV && (
@@ -182,7 +182,7 @@ function Rec({ title, v, when, tone }: { title: string; v: number; when: string;
   return (
     <View style={styles.rec}>
       <Text style={styles.recT}>{title}</Text>
-      <Text style={[styles.recV, { color: tone === 'good' ? C.accent : C.warn }]}>{fmt(v)}/kWh</Text>
+      <Text style={[styles.recV, { color: tone === 'good' ? C.accent : C.warn }]}>{fmt(v)}<Text style={styles.recU}> per kWh</Text></Text>
       <Text style={styles.recW}>{when}</Text>
     </View>
   );
@@ -206,6 +206,7 @@ const styles = StyleSheet.create({
   rec: { flexBasis: '47%', flexGrow: 1, backgroundColor: C.bg, borderRadius: 10, padding: 12 },
   recT: { fontSize: 12, color: C.muted },
   recV: { fontSize: 22, fontWeight: '700', marginVertical: 2 },
+  recU: { fontSize: 13, fontWeight: '600' },
   recW: { fontSize: 12, color: C.ink },
   yrow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
   yl: { width: 40, color: C.ink, fontWeight: '600' },

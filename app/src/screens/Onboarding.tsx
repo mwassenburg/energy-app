@@ -6,6 +6,8 @@ import { useSettings, QUARTER_SUPPLIERS, type Level } from '../settings';
 import { C } from '../theme';
 import { PlateLookup, applyPlate, CHARGE_KW } from '../components/CarFields';
 import type { PlateInfo } from '../rdw';
+import type { Forecast } from '../types';
+import Verdict from '../components/Verdict';
 
 const CARS: { l: string; kwh: number; kw: number }[] = [
   { l: 'Kleine EV (40 kWh)', kwh: 40, kw: 7.4 },
@@ -14,9 +16,10 @@ const CARS: { l: string; kwh: number; kw: number }[] = [
   { l: 'Plug-in hybride (15 kWh)', kwh: 15, kw: 3.7 },
 ];
 
-export default function Onboarding() {
-  const { s, set, setProfile } = useSettings();
-  const [step, setStep] = useState(0);
+export default function Onboarding({ data }: { data: Forecast | null }) {
+  const { s, set, setProfile, transform } = useSettings();
+  // Backlog 1: eerst waarde laten zien (stap -1), pas daarna leverancier en auto vragen.
+  const [step, setStep] = useState(-1);
   const [supplier, setSupplier] = useState(s.profile.supplier);
   const [car, setCar] = useState<number | 'none' | 'plate'>(1);
   const [info, setInfo] = useState<PlateInfo | null>(null);
@@ -31,10 +34,31 @@ export default function Onboarding() {
     set({ onboarded: true, hasEV, level: hasEV ? level : 'kijken', priceBasis: 'allin', routine: { ...s.routine, enabled: false } }); // Backlog 34: de routine gaat pas aan als je hem zelf instelt
   };
 
+  // Eerst rondkijken: met een gemiddeld tarief en zonder auto; alles is later aan te passen onder Meer.
+  const skip = () => set({ onboarded: true, hasEV: false, level: 'kijken', priceBasis: 'allin', routine: { ...s.routine, enabled: false } });
+
+  if (step === -1) {
+    return (
+      <ScrollView contentContainerStyle={styles.wrap}>
+        <Text style={styles.brand}>⚡ WattNu</Text>
+        <H1>Is stroom nu duur of goedkoop?</H1>
+        {data ? <Verdict hours={data.hours} transform={transform} scope="today" days={data.days} /> : <P muted>De prijzen worden geladen…</P>}
+        <P muted>Dit is de prijs bij een gemiddelde leverancier, inclusief belasting. Vertel in drie korte vragen wie je leverancier is en of je een elektrische auto hebt, dan wordt het jouw prijs en jouw advies.</P>
+        <Pressable style={[styles.btn, { marginTop: 16 }]} onPress={() => setStep(0)}>
+          <Text style={styles.btnT}>Maak het persoonlijk</Text>
+        </Pressable>
+        <Pressable style={[styles.btn, styles.btnGhost, { marginTop: 10 }]} onPress={skip}>
+          <Text style={styles.btnGhostT}>Eerst rondkijken</Text>
+        </Pressable>
+        <Small>Je kunt dit later altijd invullen onder Meer.</Small>
+      </ScrollView>
+    );
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
       <Text style={styles.brand}>⚡ WattNu</Text>
-      <Text style={styles.step}>Stap {step + 1} van 3</Text>
+      <Text style={styles.step}>Vraag {step + 1} van 3</Text>
 
       {step === 0 && (
         <Card>
@@ -54,7 +78,7 @@ export default function Onboarding() {
             <View style={styles.found}>
               <Text style={styles.foundT}>{info.make} {info.model}{info.year ? ` (${info.year})` : ''}</Text>
               <Text style={styles.foundX}>{info.batteryKwhEst ? `±${info.batteryKwhEst} kWh accu` : 'accu onbekend'} · {info.kwhPer100km ? `${String(info.kwhPer100km).replace('.', ',')} kWh/100 km` : 'verbruik onbekend'}{info.rangeKm ? ` · ${info.rangeKm} km` : ''}</Text>
-              <Pills label="Laadvermogen AC" options={CHARGE_KW} value={chargeKw} onChange={setChargeKw} />
+              <Pills label="Hoe snel laadt de auto thuis?" options={CHARGE_KW} value={chargeKw} onChange={setChargeKw} />
             </View>
           )}
           <Text style={styles.or}>{car === 'plate' ? 'Of kies toch een grootte:' : 'Zonder kenteken:'}</Text>
@@ -73,7 +97,7 @@ export default function Onboarding() {
       )}
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {step > 0 && <Pressable style={[styles.btn, styles.btnGhost]} onPress={() => setStep(step - 1)}><Text style={styles.btnGhostT}>Terug</Text></Pressable>}
+        <Pressable style={[styles.btn, styles.btnGhost]} onPress={() => setStep(step - 1)}><Text style={styles.btnGhostT}>Terug</Text></Pressable>
         <Pressable style={[styles.btn, { flex: 1 }]} onPress={() => (step < 2 ? setStep(step + 1) : finish())}>
           <Text style={styles.btnT}>{step < 2 ? 'Verder' : 'Klaar'}</Text>
         </Pressable>

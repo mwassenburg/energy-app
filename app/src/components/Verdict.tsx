@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import type { Hour } from '../types';
+import type { Hour, Day } from '../types';
 import { hourOf, nowIso, labelDay, dateKey, cheapestWindow } from '../lib';
 import { C } from '../theme';
 import { useSettings } from '../settings';
@@ -11,7 +11,7 @@ const ct = (eurPerKwh: number) => `${(Math.abs(eurPerKwh) * 100).toFixed(1).repl
  * Openingskaart (backlog 2): is stroom nu goedkoop of duur ten opzichte van het gemiddelde,
  * en wanneer komt het goedkoopste moment. Vandaag vergelijkt met het daggemiddelde, Week met het weekgemiddelde.
  */
-export default function Verdict({ hours, transform, scope }: { hours: Hour[]; transform: (p: number) => number; scope: 'today' | 'week' }) {
+export default function Verdict({ hours, transform, scope, days }: { hours: Hour[]; transform: (p: number) => number; scope: 'today' | 'week'; days?: Day[] }) {
   const { simple } = useSettings();
   const now = nowIso();
   const todayKey = now.slice(0, 10);
@@ -41,6 +41,13 @@ export default function Verdict({ hours, transform, scope }: { hours: Hour[]; tr
     else if (scope === 'today' || dateKey(start.time) === todayKey) when = `Goedkoopste moment vandaag: ${range}, ${gem}.`;
     else when = `Goedkoopste moment deze week: ${labelDay(start.time, true)} ${range}, ${gem}.`;
   }
+  // Backlog 25: één zin waarom. Vandaag: de verklaring van vandaag; Week: waarom de goedkoopste dag goedkoop is.
+  const BLAND = 'Een gemiddelde dag qua vraag en weer.';
+  const whyDay = scope === 'today' ? todayKey : start ? dateKey(start.time) : null;
+  const expl = whyDay ? days?.find((d) => d.date === whyDay)?.explanation : undefined;
+  const why = expl && expl !== BLAND
+    ? (scope === 'today' || whyDay === todayKey ? `Vandaag: ${expl.charAt(0).toLowerCase()}${expl.slice(1)}` : `Waarom ${labelDay(whyDay + 'T12:00:00', true).split(' ')[0]} goedkoop is: ${expl.charAt(0).toLowerCase()}${expl.slice(1)}`)
+    : null;
   const color = tone === 'good' ? C.accent : tone === 'bad' ? C.warn : C.mid;
   const label = tone === 'good' ? 'Goedkoop' : tone === 'bad' ? 'Duur' : 'Normaal';
 
@@ -53,6 +60,7 @@ export default function Verdict({ hours, transform, scope }: { hours: Hour[]; tr
       <Text style={[styles.line1, simple && styles.line1Big]}>{headline}</Text>
       <Text style={[styles.sub, simple && styles.subBig]}>{scope === 'today' ? 'Daggemiddelde' : 'Weekgemiddelde'} {ct(mean)} per kWh{v < 0 ? '. Nu is de prijs negatief.' : '.'}</Text>
       {!!when && <Text style={[styles.line2, simple && styles.line2Big]}>{when}</Text>}
+      {!!why && <Text style={[styles.why, simple && styles.whyBig]}>{why}</Text>}
     </View>
   );
 }
@@ -74,4 +82,6 @@ const styles = StyleSheet.create({
   subBig: { fontSize: 16 },
   line2: { fontSize: 16, color: C.ink, marginTop: 10, lineHeight: 22, fontWeight: '600' },
   line2Big: { fontSize: 19, lineHeight: 26 },
+  why: { fontSize: 15, color: C.ink, marginTop: 8, lineHeight: 21 },
+  whyBig: { fontSize: 17, lineHeight: 24 },
 });

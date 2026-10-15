@@ -48,7 +48,7 @@ export default function DayScreen({ data, transform, unitLabel, offset }: { data
   return (
     <View>
       <H1>{offset === 0 ? 'Vandaag' : 'Morgen'}</H1>
-      {offset === 0 && <Verdict hours={data.hours} transform={transform} scope="today" />}
+      {offset === 0 && <Verdict hours={data.hours} transform={transform} scope="today" days={data.days} />}
       {offset === 1 && <P muted>{isForecast ? 'De prijzen van morgen zijn rond 13:00 bekend. Tot die tijd zie je de verwachting.' : 'De definitieve prijzen voor morgen.'}</P>}
 
       {hours.length === 0 ? (
@@ -72,7 +72,7 @@ export default function DayScreen({ data, transform, unitLabel, offset }: { data
             </View>
             <PriceChart hours={hours} transform={transform} nowIndex={nowIndex} mode={r === 4 ? 'quarter' : 'day'} solar={showSolar && r === 1 ? alignSolar(solar, hours.map((h) => h.time)) : undefined}
               highlight={cw ? { start: offsetIdx + cw.start, end: offsetIdx + cw.start + win * r } : null} />
-            {r === 4 && <Small>Kwartierprijzen zijn de echte marktresolutie; de meeste leveranciers rekenen het uurgemiddelde af (Tibber en ANWB per kwartier).</Small>}
+            {r === 4 && <Small>Per kwartier stelt de beurs de prijs echt vast; de meeste leveranciers rekenen per uur af (Tibber en ANWB per kwartier).</Small>}
           </Card>
 
           <SolarCard data={data} transform={transform} solar={solar} scope={offset === 0 ? 'today' : 'tomorrow'} />

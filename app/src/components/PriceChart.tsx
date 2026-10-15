@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, LayoutChangeEvent, Platform, GestureResponderEv
 import Svg, { Rect, Line, Text as SvgText, G, Circle, Path } from 'react-native-svg';
 import type { Hour } from '../types';
 import { C } from '../theme';
-import { fmt, hourOf, labelShort, dateKey } from '../lib';
+import { fmt, hourOf, labelDay, labelTiny, dateKey } from '../lib';
 import { useSettings } from '../settings';
 
 type Props = {
@@ -84,7 +84,7 @@ export default function PriceChart({ hours, transform, highlight, highlights, no
     const v = vals[sel];
     const cx = padL + sel * bw + bw / 2;
     const cy = y(v);
-    const when = `${labelShort(selected.time)} ${mode === 'quarter' ? selected.time.slice(11, 16) : hourOf(selected.time) + 'u'}`;
+    const when = `${labelDay(selected.time)} ${mode === 'quarter' ? selected.time.slice(11, 16) : hourOf(selected.time) + 'u'}`;
     const sk = solar?.[sel];
     const label = `${when} · ${ct(v)}${selected.source === 'forecast' ? ' verwacht' : ''}${sk != null && sk >= 0.05 ? ` · zon ${sk.toFixed(1).replace('.', ',')} kWh` : ''}`;
     const tipW = Math.min(label.length * (fs * 0.6) + 20, width - 8);
@@ -142,7 +142,7 @@ export default function PriceChart({ hours, transform, highlight, highlights, no
                 return (
                   <G key={i}>
                     {i > 0 && <Line x1={padL + i * bw} x2={padL + i * bw} y1={padT} y2={padT + hgt} stroke={C.line} strokeDasharray="2 3" />}
-                    {(next - i) * bw >= 44 && <SvgText fontFamily={FONT} x={padL + i * bw + 2} y={height - 8} fontSize={fs} fill={C.muted}>{labelShort(hours[i].time)}</SvgText>}
+                    {(next - i) * bw >= 44 && <SvgText fontFamily={FONT} x={padL + i * bw + 2} y={height - 8} fontSize={fs} fill={C.muted}>{labelTiny(hours[i].time)}</SvgText>}
                   </G>
                 );
               })

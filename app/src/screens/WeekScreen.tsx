@@ -28,16 +28,14 @@ export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }
   const shown = hours.map((h) => transform(h.price));
   const weekMean = shown.reduce((a, b) => a + b, 0) / Math.max(shown.length, 1);
   const sorted = hours.map((h, i) => ({ h, v: shown[i] })).sort((a, b) => a.v - b.v);
-  const startH = cw ? hours[cw.start] : null;
-  const explanation = startH ? data.days.find((d) => d.date === dateKey(startH.time))?.explanation : null;
 
   return (
     <View>
       <H1>Deze week</H1>
-      <Verdict hours={data.hours} transform={transform} scope="week" />
+      <Verdict hours={data.hours} transform={transform} scope="week" days={data.days} />
       <ActivePlan onOpenPlanner={onOpenPlanner} />
 
-      <CheapestWindow upcoming={hours} start={cw?.start ?? null} mean={cw?.mean ?? null} win={win} setWin={setWin} transform={transform} explanation={explanation} />
+      <CheapestWindow upcoming={hours} start={cw?.start ?? null} mean={cw?.mean ?? null} win={win} setWin={setWin} transform={transform} />
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>

@@ -83,7 +83,7 @@ function Shell() {
     return (
       <SafeAreaView style={styles.root}>
         <StatusBar style="dark" />
-        <Onboarding />
+        <Onboarding data={data} />
       </SafeAreaView>
     );
   }
