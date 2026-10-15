@@ -34,7 +34,25 @@ export default function DaysScreen({ data, transform, embedded }: { data: Foreca
             {d.cheapest_3h_start && (
               <P>Goedkoopste 3 uur: {hourOf(d.cheapest_3h_start)}:00 tot {(hourOf(d.cheapest_3h_start) + 3) % 24}:00</P>
             )}
-            <Small>{d.explanation}</Small>
+            {d.parts && d.parts.length ? (
+              <View style={styles.parts}>
+                {d.parts.map((p) => {
+                  // Afwijking in de gekozen prijs (beurs of jouw prijs), niet in de kale beursprijs.
+                  const delta = transform(d.mean + p.delta) - transform(d.mean);
+                  return (
+                  <View key={p.part} style={styles.partRow}>
+                    <Text style={[styles.partDelta, p.verdict === 'lager' && { color: C.accent }, p.verdict === 'hoger' && { color: C.warn }]}>
+                      {p.verdict === 'gemiddeld' ? '≈' : `${delta < 0 ? '−' : '+'}${(Math.abs(delta) * 100).toFixed(1).replace('.', ',')} ct`}
+                    </Text>
+                    <Text style={styles.partText}>{p.text}</Text>
+                  </View>
+                  );
+                })}
+                {d.explanation !== 'Een gemiddelde dag qua vraag en weer.' && <Small>{d.explanation}</Small>}
+              </View>
+            ) : (
+              <Small>{d.explanation}</Small>
+            )}
           </Card>
         );
       })}
@@ -54,4 +72,8 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', gap: 16, marginBottom: 6 },
   s: { fontSize: 14, color: C.ink, fontWeight: '600' },
   k: { color: C.muted, fontWeight: '400' },
+  parts: { marginTop: 4, gap: 2 },
+  partRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  partDelta: { width: 58, fontSize: 13, fontWeight: '700', color: C.muted, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  partText: { flex: 1, fontSize: 13, color: C.ink, lineHeight: 18 },
 });

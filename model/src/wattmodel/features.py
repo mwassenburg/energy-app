@@ -97,12 +97,14 @@ def lag_features(prices: pd.Series, index: pd.DatetimeIndex, k: int) -> pd.DataF
     anchor_day = local_day - pd.Timedelta(days=k)
     for stat in ["mean", "std", "min", "max"]:
         df[f"p_anchor_day_{stat}"] = daily[stat].reindex(anchor_day).values
-    week_mean = daily["mean"].rolling(7).mean()
+    week_mean = daily["mean"].rolling(7, min_periods=5).mean()  # survives a missing day
     df["p_week_mean"] = week_mean.reindex(anchor_day).values
-    df["p_week_same_hour_mean"] = sum(p.shift(shift + 24 * i) for i in range(7)) / 7
-    df["p_3w_same_hour_mean"] = sum(p.shift(shift + 24 * i) for i in range(21)) / 21
+    # Mean over the days that are known: a single missing day (energy-charts delivering late) must
+    # not turn these into NaN, which the trees never saw in training and route arbitrarily.
+    df["p_week_same_hour_mean"] = pd.concat([p.shift(shift + 24 * i) for i in range(7)], axis=1).mean(axis=1, skipna=True)
+    df["p_3w_same_hour_mean"] = pd.concat([p.shift(shift + 24 * i) for i in range(21)], axis=1).mean(axis=1, skipna=True)
     # Same hour a week before the target (only known if k >= 7 needs anchor; for k<7 it is in the past anyway).
-    df["p_prev_week_same_hour"] = p.shift(max(168, shift))
+    df["p_prev_week_same_hour"] = p.shift(max(168, shift)).fillna(df["p_week_same_hour_mean"])
     df["p_anchor_prev_hour"] = p.shift(shift + 1)
     df["horizon"] = k
     return df.reindex(index).astype("float32")

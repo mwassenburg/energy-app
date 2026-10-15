@@ -120,25 +120,76 @@ def fetch_quarters(start: dt.date, end: dt.date) -> pd.Series:
     return s if len(s) and (s.index[1] - s.index[0]) <= pd.Timedelta(minutes=15) else pd.Series(dtype="float64")
 
 
+def price_gaps(prices: pd.Series, days: int = 30) -> pd.DatetimeIndex:
+    """Hours missing in the last `days` days (up to the last known hour). A missing day silently
+    breaks the lag features: on 10 Oct 2026 energy-charts delivered that day two days late and the
+    forecasts for 13-15 Oct collapsed by ~10 ct. Hence fill_price_gaps() and the health check."""
+    end = prices.index.max()
+    start = max(prices.index.min(), end - pd.Timedelta(days=days))
+    full = pd.date_range(start, end, freq="1h", tz="UTC")
+    return full.difference(prices.index)
+
+
+def fill_price_gaps(s: pd.Series, days: int = 40) -> pd.Series:
+    """Fill missing hours of the recent past from EnergyZero (identical to EPEX hourly to 0.0 ct;
+    checked 9-12 Oct 2026) and, with a token, ENTSO-E. Returns the series; remaining gaps are
+    reported by price_gaps() and fail the daily run's health check."""
+    gaps = price_gaps(s, days)
+    if gaps.empty:
+        return s
+    log.warning("price series misses %d hours (%s .. %s); filling", len(gaps), gaps.min(), gaps.max())
+    a, b = gaps.min().date() - dt.timedelta(days=1), gaps.max().date() + dt.timedelta(days=1)
+    sources = [("EnergyZero", lambda: fetch_prices_energyzero(a, b))]
+    import os
+    if os.environ.get("ENTSOE_TOKEN"):
+        from .entsoe import fetch_prices as entsoe_prices
+        sources.append(("ENTSO-E", lambda: entsoe_prices("nl", a, b).rename("price")))
+    for name, fn in sources:
+        try:
+            extra = fn().reindex(gaps).dropna()
+        except Exception as e:  # noqa: BLE001
+            log.warning("%s gap fill failed: %s", name, e)
+            continue
+        if len(extra):
+            log.info("%s fills %d of %d missing hours", name, len(extra), len(gaps))
+            s = pd.concat([s, extra]).sort_index()
+            s = s[~s.index.duplicated(keep="first")]
+            gaps = price_gaps(s, days)
+        if gaps.empty:
+            break
+    return s
+
+
 def load_prices(start: dt.date = dt.date(2015, 1, 1), refresh_days: int = 10) -> pd.Series:
     path = DATA_DIR / "prices_nl.parquet"
     today = dt.date.today()
     if path.exists():
         s = pd.read_parquet(path)["price"]
         last = s.index.max().date()
+        a, b = last - dt.timedelta(days=refresh_days), today + dt.timedelta(days=2)
         try:
-            new = fetch_prices(last - dt.timedelta(days=refresh_days), today + dt.timedelta(days=2))
+            new = fetch_prices(a, b)
             PRICE_SOURCE["primary"] = "energy-charts"
         except Exception as e:  # noqa: BLE001
-            import os
+            # energy-charts returns 503s now and then; EnergyZero carries the same hourly prices.
             PRICE_SOURCE["errors"].append(f"energy-charts: {str(e)[:120]}")
-            if not os.environ.get("ENTSOE_TOKEN"):
-                raise
-            log.warning("energy-charts failed (%s); falling back to ENTSO-E", e)
-            from .entsoe import fetch_prices as entsoe_prices
-            new = entsoe_prices("nl", last - dt.timedelta(days=refresh_days), today + dt.timedelta(days=2)).rename("price")
-            PRICE_SOURCE["primary"] = "entsoe"
-            PRICE_SOURCE["license"] = "ENTSO-E Transparency Platform (terugval; day-ahead-prijzen staan niet op de lijst voor vrij hergebruik)"
+            log.warning("energy-charts failed (%s); falling back to EnergyZero", e)
+            try:
+                new = fetch_prices_energyzero(a, b)
+                PRICE_SOURCE["primary"] = "energyzero"
+                PRICE_SOURCE["license"] = "EnergyZero (terugval; ongedocumenteerde API, alleen als noodoplossing)"
+            except Exception as e2:  # noqa: BLE001
+                import os
+                PRICE_SOURCE["errors"].append(f"EnergyZero: {str(e2)[:120]}")
+                if not os.environ.get("ENTSOE_TOKEN"):
+                    raise
+                log.warning("EnergyZero failed too (%s); falling back to ENTSO-E", e2)
+                from .entsoe import fetch_prices as entsoe_prices
+                new = entsoe_prices("nl", a, b).rename("price")
+                PRICE_SOURCE["primary"] = "entsoe"
+                PRICE_SOURCE["license"] = "ENTSO-E Transparency Platform (terugval; day-ahead-prijzen staan niet op de lijst voor vrij hergebruik)"
+        if new.empty:
+            raise RuntimeError("no recent prices from any source")
         s = pd.concat([s[s.index < new.index.min()], new])
     else:
         parts = []
@@ -162,6 +213,7 @@ def load_prices(start: dt.date = dt.date(2015, 1, 1), refresh_days: int = 10) ->
     except Exception as e:  # noqa: BLE001
         log.warning("EnergyZero top-up failed: %s", e)
         PRICE_SOURCE["errors"].append(f"EnergyZero: {str(e)[:120]}")
+    s = fill_price_gaps(s)
     s.to_frame().to_parquet(path)
     PRICE_SOURCE["last_hour"] = s.index.max().tz_convert("Europe/Amsterdam").isoformat()
     return s
