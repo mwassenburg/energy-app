@@ -15,12 +15,24 @@ import { syncPush } from './src/push';
 import InternScreen from './src/screens/InternScreen';
 import { inject as injectAnalytics } from '@vercel/analytics';
 
+// De interne pagina heeft twee ingangen: /intern en /?intern=1. Die tweede is er omdat de
+// SPA-fallback in vercel.json /intern op de deploy niet opving (404 op productie, 16 okt 2026);
+// "/" is een echt bestand en werkt dus altijd, los van de routering.
+function internHere(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  try {
+    return window.location.pathname.startsWith('/intern') || new URLSearchParams(window.location.search).get('intern') === '1';
+  } catch {
+    return false;
+  }
+}
+const IS_INTERN = internHere();
+
 // Meten hoe vaak testers de app openen (doel: 5 mensen, 2x per week). Alleen op het web; zonder cookies.
 // Werkt pas nadat Web Analytics in het Vercel-project is aangezet.
-if (Platform.OS === 'web' && typeof window !== 'undefined' && !window.location.pathname.startsWith('/intern')) {
+if (Platform.OS === 'web' && typeof window !== 'undefined' && !IS_INTERN) {
   try { injectAnalytics(); } catch {}
 }
-const IS_INTERN = Platform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname.startsWith('/intern');
 
 type Tab = 'week' | 'today' | 'tomorrow' | 'plan' | 'more';
 const ALL_TABS: { v: Tab; l: string; icon: string }[] = [
