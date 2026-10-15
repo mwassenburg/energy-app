@@ -67,10 +67,17 @@ def _get(url: str, params: dict, retries: int = 6, backoff: float = 3.0) -> dict
 
 
 # --------------------------------------------------------------------------- prices
+# Which price source the current run used (backlog D6: bronbewaking). Filled by load_prices(),
+# read by forecast.py for health.json and the app. Energy-charts returns a licence field per
+# response; for NL that is "CC BY 4.0 ... from Bundesnetzagentur | SMARD.de" (checked 15 Oct 2026).
+PRICE_SOURCE: dict = {"primary": None, "license": None, "topup": None, "last_hour": None, "errors": []}
+
+
 def fetch_prices(start: dt.date, end: dt.date) -> pd.Series:
     """EPEX day-ahead NL as hourly EUR/kWh, UTC index. Quarter-hour data (since
     Oct 2025) is averaged to hours, which is also how NL suppliers bill."""
     js = _get("https://api.energy-charts.info/price", {"bzn": "NL", "start": start.isoformat(), "end": end.isoformat()})
+    PRICE_SOURCE["license"] = js.get("license_info") or js.get("license")
     idx = pd.to_datetime(js["unix_seconds"], unit="s", utc=True)
     s = pd.Series(js["price"], index=idx, name="price", dtype="float64") / 1000.0
     return s.resample("1h").mean().dropna()
@@ -121,13 +128,17 @@ def load_prices(start: dt.date = dt.date(2015, 1, 1), refresh_days: int = 10) ->
         last = s.index.max().date()
         try:
             new = fetch_prices(last - dt.timedelta(days=refresh_days), today + dt.timedelta(days=2))
+            PRICE_SOURCE["primary"] = "energy-charts"
         except Exception as e:  # noqa: BLE001
             import os
+            PRICE_SOURCE["errors"].append(f"energy-charts: {str(e)[:120]}")
             if not os.environ.get("ENTSOE_TOKEN"):
                 raise
             log.warning("energy-charts failed (%s); falling back to ENTSO-E", e)
             from .entsoe import fetch_prices as entsoe_prices
             new = entsoe_prices("nl", last - dt.timedelta(days=refresh_days), today + dt.timedelta(days=2)).rename("price")
+            PRICE_SOURCE["primary"] = "entsoe"
+            PRICE_SOURCE["license"] = "ENTSO-E Transparency Platform (terugval; day-ahead-prijzen staan niet op de lijst voor vrij hergebruik)"
         s = pd.concat([s[s.index < new.index.min()], new])
     else:
         parts = []
@@ -138,6 +149,7 @@ def load_prices(start: dt.date = dt.date(2015, 1, 1), refresh_days: int = 10) ->
             parts.append(fetch_prices(a, b))
             y += 1
         s = pd.concat(parts)
+        PRICE_SOURCE["primary"] = "energy-charts"
     s = s[~s.index.duplicated(keep="last")].sort_index()
     # Top up with EnergyZero when it already has hours beyond energy-charts (tomorrow after ~13:00).
     try:
@@ -146,9 +158,12 @@ def load_prices(start: dt.date = dt.date(2015, 1, 1), refresh_days: int = 10) ->
         if len(extra):
             log.info("EnergyZero adds %d hours through %s", len(extra), extra.index.max())
             s = pd.concat([s, extra])
+            PRICE_SOURCE["topup"] = f"EnergyZero, {len(extra)} uur tot {extra.index.max().tz_convert('Europe/Amsterdam').strftime('%d-%m %H:%M')}"
     except Exception as e:  # noqa: BLE001
         log.warning("EnergyZero top-up failed: %s", e)
+        PRICE_SOURCE["errors"].append(f"EnergyZero: {str(e)[:120]}")
     s.to_frame().to_parquet(path)
+    PRICE_SOURCE["last_hour"] = s.index.max().tz_convert("Europe/Amsterdam").isoformat()
     return s
 
 

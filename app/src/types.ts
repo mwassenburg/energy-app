@@ -28,10 +28,10 @@ export type Track = {
   verdict_vs_self_reported: string | null;
   verdict_apples_to_apples: string | null;
 };
-export type Health = { ok: boolean; generated_at?: string; anchor_day?: string; tomorrow_published?: boolean; duration_s?: number; checks: Record<string, { ok: boolean; info?: string; error?: string }> };
+export type Health = { ok: boolean; generated_at?: string; anchor_day?: string; tomorrow_published?: boolean; duration_s?: number; price_source?: string | null; price_license?: string | null; checks: Record<string, { ok: boolean; info?: string; error?: string }> };
 
 export type Forecast = {
-  meta: { generated_at: string; anchor_day: string; holdout_mae: Record<string, number>; unit: string; price_basis: string };
+  meta: { generated_at: string; anchor_day: string; holdout_mae: Record<string, number>; unit: string; price_basis: string; price_source?: string | null; price_license?: string | null };
   track?: Track;
   health?: Health;
   hours: Hour[];
