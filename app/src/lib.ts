@@ -126,3 +126,15 @@ export async function loadForecast(): Promise<Forecast> {
   }
   return require('../assets/forecast.json') as Forecast;
 }
+
+/**
+ * Backlog 25: "Vanmiddag", "Morgenavond", "Zaterdagnacht" voor een dagdeel van een dag.
+ * `date` is YYYY-MM-DD, `today` de sleutel van vandaag.
+ */
+export function partPrefix(date: string, part: 'nacht' | 'ochtend' | 'middag' | 'avond', today: string): string {
+  const word = { nacht: 'nacht', ochtend: 'ochtend', middag: 'middag', avond: 'avond' }[part];
+  if (date === today) return `Van${word}`;
+  if (date === todayKey(1)) return `Morgen${word}`;
+  const dow = new Date(date + 'T12:00:00').getDay();
+  return `${DAYS_LONG[dow]}${word}`.replace(/^./, (c) => c.toUpperCase());
+}

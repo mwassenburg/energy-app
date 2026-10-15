@@ -58,6 +58,68 @@ def explain(row_day: pd.DataFrame, weather: pd.DataFrame) -> str:
     return (", en ".join(bits).capitalize() + ".") if bits else "Een gemiddelde dag qua vraag en weer."
 
 
+# Backlog 25: one short sentence per part of the day. The app prefixes the part word itself
+# ("Vanmiddag", "Morgenavond", "Zaterdagnacht"); `text` is the neutral form for lists.
+PARTS = [("nacht", 0, 6, "'s Nachts"), ("ochtend", 6, 12, "'s Ochtends"), ("middag", 12, 18, "'s Middags"), ("avond", 18, 24, "'s Avonds")]
+
+
+def explain_parts(day_prices: pd.Series, weather: pd.DataFrame) -> list[dict]:
+    """Why each part of the day is cheaper or dearer than the day mean, from the same weather
+    features the model uses (wind at 100 m over the five locations, radiation, temperature) plus
+    the demand profile (night = little demand, morning/evening = peak)."""
+    if day_prices.empty:
+        return []
+    local = day_prices.index.tz_convert(TZ)
+    hours = local.hour
+    w = weather.reindex(day_prices.index)
+    wind = w[[c for c in w.columns if c.endswith("wind_speed_100m")]].mean(axis=1)
+    rad = w[[c for c in w.columns if c.endswith("shortwave_radiation")]].mean(axis=1)
+    temp = w["nl_center_temperature_2m"] if "nl_center_temperature_2m" in w else pd.Series(np.nan, index=w.index)
+    day_mean = float(day_prices.mean()) * 100
+    wind_day = float(wind.mean())
+    threshold = max(1.0, 0.08 * abs(day_mean))  # ct
+    offday = local[0].dayofweek >= 5
+    out = []
+    for part, a, b, label in PARTS:
+        m = (hours >= a) & (hours < b)
+        if m.sum() < 3:
+            continue
+        p_mean = float(day_prices[m].mean()) * 100
+        delta = p_mean - day_mean
+        wp, rp, tp = float(wind[m].mean()), float(rad[m].mean()), float(temp[m].mean())
+        verdict = "lager" if delta <= -threshold else "hoger" if delta >= threshold else "gemiddeld"
+        reasons: list[str] = []
+        if verdict == "lager":
+            if part == "middag" and rp > 80:
+                reasons.append("veel zon" if rp > 150 else "zon")
+            if wp > 35 or (wp > 25 and wp > wind_day + 5):
+                reasons.append("veel wind" if wp > 35 else "meer wind")
+            if part == "nacht":
+                reasons.append("weinig vraag")
+            if not reasons:
+                reasons.append("minder vraag" if part == "middag" else "de wind trekt aan" if wp > wind_day + 3 else "minder vraag")
+        elif verdict == "hoger":
+            if wp < 15 or (wp < 25 and wp < wind_day - 5):
+                reasons.append("weinig wind" if wp < 15 else "minder wind")
+            if part in ("ochtend", "avond"):
+                reasons.append("veel vraag" if not offday else "de avondpiek" if part == "avond" else "de ochtendpiek")
+            if part == "middag" and rp < 80:
+                reasons.append("weinig zon")
+            if not np.isnan(tp) and tp < 5:
+                reasons.append("kou")
+            if not reasons:
+                reasons.append("de wind valt weg" if wp < wind_day - 3 else "veel vraag")
+        reasons = reasons[:2]
+        if verdict == "gemiddeld":
+            tail = "rond het daggemiddelde"
+        else:
+            word = "goedkoper" if verdict == "lager" else "duurder"
+            tail = f"{word} door {reasons[0]}" if len(reasons) == 1 else f"{word}: {reasons[0]} en {reasons[1]}"
+        out.append({"part": part, "start": int(a), "end": int(b), "mean": round(p_mean / 100, 4), "delta": round(delta / 100, 4),
+                    "verdict": verdict, "reasons": reasons, "tail": tail, "text": f"{label} {tail}."})
+    return out
+
+
 def run(retrain: bool = True) -> dict:
     OUT.mkdir(exist_ok=True)
     t0 = pd.Timestamp.now(tz="UTC")
@@ -71,12 +133,24 @@ def run(retrain: bool = True) -> dict:
         except Exception as e:  # noqa: BLE001
             health["checks"][name] = {"ok": False, "error": str(e)[:300]}
             if required:
+                # Leave a trace for /intern even though no forecast is written this run.
                 health["ok"] = False
+                health["generated_at"] = pd.Timestamp.now(tz=TZ).isoformat()
+                health["failed_check"] = name
+                (OUT / "health.json").write_text(json.dumps(health, indent=1, ensure_ascii=False))
                 raise
             return False
 
     prices = data.load_prices()
     check("prices_epex", lambda: f"laatste uur {prices.index.max().tz_convert(TZ).isoformat()}")
+
+    def prices_complete():
+        gaps = data.price_gaps(prices, days=30)
+        if len(gaps):
+            # A missing day makes the lag features unreliable; better no new forecast than a wrong one.
+            raise RuntimeError(f"{len(gaps)} uur ontbreekt ({gaps.min().tz_convert(TZ):%d-%m %H:%M} .. {gaps.max().tz_convert(TZ):%d-%m %H:%M})")
+        return "geen gaten in de laatste 30 dagen"
+    check("prices_complete", prices_complete)
     era5 = data.load_weather()
     check("weather_archive", lambda: f"tot {era5.index.max().date().isoformat()}")
     weather = live_weather(era5)
@@ -125,12 +199,16 @@ def run(retrain: bool = True) -> dict:
         if pd.isna(start):
             continue
         windows[str(n)] = {"start": start.isoformat(), "end": (start + pd.Timedelta(hours=n)).isoformat(), "mean_price": round(mean, 4)}
+    # Whole days (today's past hours included) for the explanations, so "vanochtend" keeps a sentence.
+    full = pd.Series({pd.Timestamp(h["time"]): h["price"] for h in hours}).sort_index()
     days = []
     for day, g in series.groupby(series.index.normalize()):
         s3, m3 = metrics.cheapest_window(g, 3)
+        whole = full[full.index.normalize() == day].tz_convert("UTC")
         days.append({"date": day.date().isoformat(), "mean": round(float(g.mean()), 4), "min": round(float(g.min()), 4),
                      "max": round(float(g.max()), 4), "cheapest_3h_start": s3.isoformat() if not pd.isna(s3) else None,
-                     "explanation": explain(g.tz_convert("UTC"), weather)})
+                     "explanation": explain(g.tz_convert("UTC"), weather),
+                     "parts": explain_parts(whole, weather)})
     # Quarter-hour prices for today and tomorrow (advanced planner); never fatal.
     quarters = []
     try:
@@ -157,6 +235,12 @@ def run(retrain: bool = True) -> dict:
     except Exception as e:  # noqa: BLE001
         health["checks"]["track"] = {"ok": False, "error": str(e)[:300]}
     health["checks"]["entsoe"] = {"ok": model.fundamentals is not None, "info": "geladen" if model.fundamentals is not None else "geen token of niet bereikbaar (optioneel)"}
+    # NED snapshot (backlog D2): one file per day so a fair backtest is possible later; never fatal.
+    if os.environ.get("NED_API_KEY"):
+        from . import ned
+        check("ned_snapshot", lambda: f"t/m {ned.snapshot()['through'][:10]}", required=False)
+    else:
+        health["checks"]["ned_snapshot"] = {"ok": True, "info": "geen NED_API_KEY (optioneel)"}
     health["generated_at"] = result["meta"]["generated_at"]
     health["anchor_day"] = anchor.date().isoformat()
     health["duration_s"] = round((pd.Timestamp.now(tz="UTC") - t0).total_seconds())

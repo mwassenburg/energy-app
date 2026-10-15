@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { Hour, Day } from '../types';
-import { hourOf, nowIso, labelDay, dateKey, cheapestWindow } from '../lib';
+import { hourOf, nowIso, labelDay, dateKey, cheapestWindow, partPrefix } from '../lib';
 import { C } from '../theme';
 import { useSettings } from '../settings';
 
@@ -45,9 +45,22 @@ export default function Verdict({ hours, transform, scope, days }: { hours: Hour
   const BLAND = 'Een gemiddelde dag qua vraag en weer.';
   const whyDay = scope === 'today' ? todayKey : start ? dateKey(start.time) : null;
   const expl = whyDay ? days?.find((d) => d.date === whyDay)?.explanation : undefined;
-  const why = expl && expl !== BLAND
+  const whyDayLine = expl && expl !== BLAND
     ? (scope === 'today' || whyDay === todayKey ? `Vandaag: ${expl.charAt(0).toLowerCase()}${expl.slice(1)}` : `Waarom ${labelDay(whyDay + 'T12:00:00', true).split(' ')[0]} goedkoop is: ${expl.charAt(0).toLowerCase()}${expl.slice(1)}`)
     : null;
+  // Backlog 25, vervolg: de zin van het dagdeel. Vandaag: het huidige dagdeel als dat afwijkt, anders het
+  // eerstvolgende goedkopere dagdeel. Week: het dagdeel waarin het goedkoopste venster valt.
+  const parts = whyDay ? days?.find((d) => d.date === whyDay)?.parts : undefined;
+  let whyPart: string | null = null;
+  if (parts && parts.length && whyDay) {
+    const hourNow = parseInt(now.slice(11, 13), 10);
+    const anchorHour = scope === 'today' ? hourNow : start ? hourOf(start.time) : hourNow;
+    const cur = parts.find((p) => anchorHour >= p.start && anchorHour < p.end);
+    let pick = cur && cur.verdict !== 'gemiddeld' ? cur : undefined;
+    if (!pick && scope === 'today') pick = parts.find((p) => p.start > hourNow && p.verdict === 'lager');
+    if (pick) whyPart = `${partPrefix(whyDay, pick.part, todayKey)} ${pick.tail}.`;
+  }
+  const why = whyPart ?? whyDayLine;
   const color = tone === 'good' ? C.accent : tone === 'bad' ? C.warn : C.mid;
   const label = tone === 'good' ? 'Goedkoop' : tone === 'bad' ? 'Duur' : 'Normaal';
 

@@ -39,15 +39,20 @@ def score(forecast: pd.Series, actual: pd.Series, window_hours: int = 3) -> dict
     df_["fd"], df_["ad"] = df_["f"].diff(), df_["a"].diff()
     d = df_.dropna()
     out["direction"] = float((np.sign(d["fd"]) == np.sign(d["ad"])).mean()) if len(d) else np.nan
-    hits, deltas = [], []
+    hits, deltas, costs = [], [], []
     for _, day in df.groupby(df.index.tz_convert(TZ).normalize()):
         if len(day) < 23:
             continue
         sf, _ = cheapest_window(day["f"], window_hours)
-        sa, _ = cheapest_window(day["a"], window_hours)
+        sa, ma = cheapest_window(day["a"], window_hours)
         hits.append(sf == sa)
         deltas.append(abs((sf - sa).total_seconds()) / 3600)
+        # What the user pays extra by charging in our window instead of the truly cheapest one.
+        roll = day["a"].rolling(window_hours).mean().shift(-(window_hours - 1))
+        costs.append(float(roll.loc[sf] - ma) if sf in roll.index and not np.isnan(roll.loc[sf]) else np.nan)
     out["bullseye"] = float(np.mean(hits)) if hits else np.nan
+    out["bullseye_1h"] = float(np.mean(np.array(deltas) <= 1.0)) if deltas else np.nan
     out["window_dh"] = float(np.mean(deltas)) if deltas else np.nan
+    out["window_cost"] = float(np.nanmean(costs)) if costs else np.nan  # EUR/kWh, 0 = perfect
     out["n_days"] = len(hits)
     return out

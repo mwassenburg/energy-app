@@ -37,6 +37,7 @@ jobs:
     timeout-minutes: 45
     env:
       ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+      NED_API_KEY: ${{ secrets.NED_API_KEY }}   # optioneel: dagelijkse NED-snapshot (backlog D2)
     steps:
       - uses: actions/checkout@v4
 
@@ -106,7 +107,9 @@ jobs:
         run: |
           git config user.name "wattnu-bot"
           git config user.email "actions@github.com"
-          git add model/data/*.parquet model/data/track_log.csv model/data/wattwanneer model/out/forecast.json model/out/track.json model/out/health.json model/out/records.json model/out/forecast_history.parquet app/assets/forecast.json app/assets/records.json
+          git add model/data/*.parquet model/data/track_log.csv model/data/wattwanneer model/out/forecast.json
+          [ -d model/data/ned ] && git add model/data/ned || true
+          git add model/out/forecast.json model/out/track.json model/out/health.json model/out/records.json model/out/forecast_history.parquet app/assets/forecast.json app/assets/records.json
           git add model/data/weather_runs_log.csv 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Forecast $(date -u +"%F %H:%M") UTC"
           git push

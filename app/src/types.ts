@@ -16,12 +16,28 @@ export type Day = {
   max: number;
   cheapest_3h_start: string | null;
   explanation: string;
+  /** Backlog 25: per dagdeel waarom de prijs afwijkt van het daggemiddelde (sinds okt 2026; oudere forecast.json heeft dit veld niet). */
+  parts?: DayPart[];
 };
 
-export type Score = { n_hours?: number; mae?: number; bias?: number; within5?: number; direction?: number; bullseye?: number; window_dh?: number };
+export type DayPart = {
+  part: 'nacht' | 'ochtend' | 'middag' | 'avond';
+  start: number; // lokaal uur, inclusief
+  end: number; // lokaal uur, exclusief
+  mean: number; // EUR/kWh
+  delta: number; // EUR/kWh t.o.v. het daggemiddelde
+  verdict: 'lager' | 'hoger' | 'gemiddeld';
+  reasons: string[];
+  tail: string; // "goedkoper door veel zon"; de app zet er zelf "Vanmiddag" of "Morgenavond" voor
+  text: string; // neutrale zin: "'s Middags goedkoper door veel zon."
+};
+
+export type Score = { n_hours?: number; mae?: number; bias?: number; within5?: number; direction?: number; bullseye?: number; bullseye_1h?: number; window_cost?: number; window_dh?: number };
 export type TrackSide = { days: number; n_hours: number; by_horizon: Record<string, Score>; headline: Score | null };
 export type Track = {
   generated_at: string;
+  prices_complete?: boolean;
+  price_gap_hours?: number;
   ours: TrackSide;
   wattwanneer_self_reported: (Score & { generated_at?: string }) | null;
   wattwanneer_scored_by_us: TrackSide;

@@ -88,6 +88,8 @@ const ROWS: { l: string; f: (x?: Score | null) => string }[] = [
   { l: 'Binnen 5 cent', f: (x) => pct(x?.within5) },
   { l: 'Richting correct', f: (x) => pct(x?.direction) },
   { l: 'Bullseye 3u-venster', f: (x) => pct(x?.bullseye) },
+  { l: 'Bullseye binnen 1 uur', f: (x) => pct(x?.bullseye_1h) },
+  { l: 'Kosten van de misser', f: (x) => x?.window_cost == null ? '–' : `${(x.window_cost * 100).toFixed(2).replace('.', ',')} ct/kWh` },
   { l: 'Naast optimaal', f: (x) => hrs(x?.window_dh) },
 ];
 
@@ -110,6 +112,8 @@ function TrackTable({ data }: { data: Forecast }) {
         </View>
       ))}
       <Text style={[styles.verdict, verdict === 'slechter' && { color: C.warn }]}>{label}</Text>
+      {t.prices_complete === false && <Text style={[styles.verdict, { color: C.warn }]}>Let op: {t.price_gap_hours} uur prijsdata ontbreekt in de laatste 30 dagen; de voorspelling kan daardoor ernaast zitten.</Text>}
+      <Small>Bullseye exact is bij een vlakke middagdip een muntworp (de meeste missers zijn één uur verschoven). "Binnen 1 uur" en "kosten van de misser" (wat je extra betaalt door in ons venster te laden) zeggen meer over wat een gebruiker merkt.</Small>
       <Small>Bijgewerkt {labelDay(t.generated_at)} {t.generated_at.slice(11, 16)}. WattWanneer-cijfers van wattwanneer.nl{w?.generated_at ? ` (${w.generated_at.slice(0, 16).replace('T', ' ')})` : ''}.</Small>
     </View>
   );
@@ -127,6 +131,8 @@ function HorizonTable({ data }: { data: Forecast }) {
         <Text style={[styles.tcell, styles.thead]}>Fout WW</Text>
         <Text style={[styles.tcell, styles.thead]}>Bullseye WattNu</Text>
         <Text style={[styles.tcell, styles.thead]}>Bullseye WW</Text>
+        <Text style={[styles.tcell, styles.thead]}>±1u WattNu</Text>
+        <Text style={[styles.tcell, styles.thead]}>±1u WW</Text>
       </View>
       {keys.map((k) => {
         const o = t.ours.by_horizon[k], w = t.wattwanneer_scored_by_us.by_horizon[k];
@@ -138,6 +144,8 @@ function HorizonTable({ data }: { data: Forecast }) {
             <Text style={styles.tcell}>{ct(w?.mae)}</Text>
             <Text style={styles.tcell}>{pct(o?.bullseye)}</Text>
             <Text style={styles.tcell}>{pct(w?.bullseye)}</Text>
+            <Text style={styles.tcell}>{pct(o?.bullseye_1h)}</Text>
+            <Text style={styles.tcell}>{pct(w?.bullseye_1h)}</Text>
           </View>
         );
       })}

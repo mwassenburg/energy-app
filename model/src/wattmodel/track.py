@@ -121,7 +121,7 @@ def verdict(o: dict | None, t: dict | None) -> str | None:
 
 
 LOG = DATA_DIR / "track_log.csv"
-KEYS = ("mae", "within5", "direction", "bullseye", "window_dh", "n_hours")
+KEYS = ("mae", "within5", "direction", "bullseye", "bullseye_1h", "window_cost", "window_dh", "n_hours")
 
 
 def append_log(day: str, o: dict, t_self: dict | None, t_scored: dict) -> None:
@@ -148,14 +148,19 @@ def build(prices: pd.Series) -> dict:
         append_log(pd.Timestamp.now(tz=TZ).date().isoformat(), o, t_self, t_scored)
     except Exception as e:  # noqa: BLE001
         log.warning("track log append failed: %s", e)
+    from .data import price_gaps
+    gaps = price_gaps(prices, days=30)
     return {
         "generated_at": pd.Timestamp.now(tz=TZ).isoformat(),
+        "prices_complete": gaps.empty,
+        "price_gap_hours": int(len(gaps)),
         "ours": o,
         "wattwanneer_self_reported": t_self,
         "wattwanneer_scored_by_us": t_scored,
         "verdict_vs_self_reported": verdict(o.get("headline"), t_self),
         "verdict_apples_to_apples": verdict(o.get("headline"), t_scored.get("headline")),
-        "note": "Verdict needs >= 5 days of live history (120 hours). Horizon 1 = forecast made the day before day-ahead publication.",
+        "note": "Verdict needs >= 5 days of live history (120 hours). Horizon 1 = forecast made the day before day-ahead publication. "
+                "bullseye_1h = cheapest 3h window within one hour of the real one; window_cost = EUR/kWh paid extra by charging in our window.",
     }
 
 
