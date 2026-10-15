@@ -15,3 +15,6 @@ dist/
 # Lokale instellingen van Claude
 .claude/
 app/tests/shots/
+
+# Zaptec-koppeling: lokale inloggegevens (staan op Vercel in de omgeving)
+app/.env.zaptec

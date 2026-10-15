@@ -6,6 +6,8 @@ import { Card, H1, H2, P, Small } from '../components/ui';
 import { labelDay } from '../lib';
 import { load, save } from '../store';
 import { C } from '../theme';
+import ChargerScreen from './ChargerScreen';
+import { useSettings } from '../settings';
 
 /**
  * Interne pagina (backlog D3): WattNu tegenover WattWanneer, alleen voor Mattijs en Joris.
@@ -21,6 +23,9 @@ async function sha256(text: string): Promise<string> {
 
 const PERIODS: { v: string; l: string }[] = [{ v: '7', l: '7 dagen' }, { v: '30', l: '30 dagen' }, { v: '30_schoon', l: '30 dagen, zonder gaten' }];
 
+/** Tabbladen op /intern. "Laadpaal" hangt aan de Zaptec-koppeling (api/zaptec.ts). */
+const TABS: { v: string; l: string }[] = [{ v: 'meting', l: 'Meting' }, { v: 'laadpaal', l: 'Laadpaal' }];
+
 /** Kies de meetperiode; oude track.json zonder periods valt terug op de 7-daagse velden. */
 function sides(data: Forecast, period: string): { ours: TrackSide; ww: TrackSide } | null {
   const t = data.track;
@@ -31,7 +36,13 @@ function sides(data: Forecast, period: string): { ours: TrackSide; ww: TrackSide
 }
 
 export default function InternScreen({ data }: { data: Forecast }) {
-  const [ok, setOk] = useState(() => load<{ ok: boolean }>('wattnu.intern', { ok: false }).ok);
+  // De code zelf blijft bewaard: de laadpaal-koppeling stuurt hem mee naar api/zaptec.
+  const bewaard = load<{ ok: boolean; code?: string }>('wattnu.intern', { ok: false });
+  const [ok, setOk] = useState(() => bewaard.ok && !!bewaard.code);
+  const [codeOk, setCodeOk] = useState(() => bewaard.code ?? '');
+  const [tab, setTab] = useState<string>(() => load<{ t: string }>('wattnu.intern.tab', { t: 'meting' }).t);
+  const kiesTab = (t: string) => { setTab(t); save('wattnu.intern.tab', { t }); };
+  const { s: instellingen } = useSettings();
   const [period, setPeriod] = useState<string>(() => load<{ p: string }>('wattnu.intern.period', { p: '30_schoon' }).p);
   const kies = (p: string) => { setPeriod(p); save('wattnu.intern.period', { p }); };
   const [code, setCode] = useState('');
@@ -47,9 +58,10 @@ export default function InternScreen({ data }: { data: Forecast }) {
   }, []);
 
   const probeer = async () => {
-    const goed = (await sha256(code.trim().toLowerCase())) === CODE_SHA256;
+    const schoon = code.trim().toLowerCase();
+    const goed = (await sha256(schoon)) === CODE_SHA256;
     setFout(!goed);
-    if (goed) { save('wattnu.intern', { ok: true }); setOk(true); }
+    if (goed) { save('wattnu.intern', { ok: true, code: schoon }); setCodeOk(schoon); setOk(true); }
   };
 
   if (!ok) {
@@ -66,8 +78,18 @@ export default function InternScreen({ data }: { data: Forecast }) {
     );
   }
 
+  if (tab === 'laadpaal') {
+    return (
+      <View>
+        <View style={{ marginBottom: 10 }}><Pills options={TABS} value={tab} onChange={kiesTab} /></View>
+        <ChargerScreen code={codeOk} supplier={instellingen.profile.supplier} />
+      </View>
+    );
+  }
+
   return (
     <View>
+      <View style={{ marginBottom: 10 }}><Pills options={TABS} value={tab} onChange={kiesTab} /></View>
       <H1>WattNu tegenover WattWanneer</H1>
       <P muted>Alleen voor intern gebruik. Gemeten tegen de echte EPEX-prijzen, beide met dezelfde meetlat.</P>
       <Card style={{ marginTop: 14 }}>
