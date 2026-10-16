@@ -1,6 +1,6 @@
 {
  "_meta": {
-  "updated": "2026-10-06",
+  "updated": "2026-10-15",
   "source": "overstappen.nl (opslag incl. btw gedeeld door 1,21), stroomvoorspeller.nl",
   "markup_unit": "EUR/kWh ex btw",
   "fixed_unit": "EUR/maand"
@@ -106,8 +106,8 @@
   },
   "pure": {
    "name": "Pure Energie",
-   "markup": 0.0164,
-   "fixed": 6.05
+   "markup": 0.0149,
+   "fixed": 12.1
   },
   "samsam": {
    "name": "SamSam",
@@ -116,7 +116,7 @@
   },
   "tibber": {
    "name": "Tibber",
-   "markup": 0.0205,
+   "markup": 0.0149,
    "fixed": 5.99,
    "quarter": true
   },
@@ -127,7 +127,7 @@
   },
   "vattenfall": {
    "name": "Vattenfall",
-   "markup": 0.0211,
+   "markup": 0.0124,
    "fixed": 7.95
   },
   "zonneplan": {
