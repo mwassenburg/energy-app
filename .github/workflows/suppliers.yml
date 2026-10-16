@@ -52,7 +52,7 @@ jobs:
             echo
             cat /tmp/supplier_changes.md
             echo
-            echo "Opslag is ex btw (overstappen toont incl. btw, gedeeld door 1,21). Nieuwe leveranciers krijgen geen kwartier-vlag; zet die handmatig als ze per kwartier factureren."
+            echo "Opslag is ex btw (overstappen toont incl. btw, gedeeld door 1,21). Nieuwe leveranciers krijgen \"quarter\": null; de Claude-routine Leverancierscheck (docs/routine-leveranciers.md) zoekt rond 09:00 uit of ze per kwartier factureren, zet de vlag op deze branch en reageert op deze PR."
             echo
             echo "Mergen deployt automatisch via Vercel."
           } > /tmp/pr_body.md
