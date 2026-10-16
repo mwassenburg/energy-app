@@ -2,7 +2,7 @@
  "checks": {
   "prices_epex": {
    "ok": true,
-   "info": "laatste uur 2026-10-16T23:00:00+02:00"
+   "info": "laatste uur 2026-10-17T23:00:00+02:00"
   },
   "prices_complete": {
    "ok": true,
@@ -10,7 +10,7 @@
   },
   "price_source": {
    "ok": true,
-   "info": "energy-charts (Fraunhofer ISE)"
+   "info": "energy-charts (Fraunhofer ISE); aanvulling EnergyZero, 24 uur tot 17-10 23:00"
   },
   "weather_archive": {
    "ok": true,
@@ -36,9 +36,9 @@
  "ok": true,
  "price_source": "energy-charts",
  "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
- "tomorrow_published": false,
- "generated_at": "2026-10-16T06:38:20.557910+02:00",
- "anchor_day": "2026-10-16",
- "duration_s": 443,
- "forecast_hours": 192
+ "tomorrow_published": true,
+ "generated_at": "2026-10-16T13:18:00.155486+02:00",
+ "anchor_day": "2026-10-17",
+ "duration_s": 432,
+ "forecast_hours": 216
 }
