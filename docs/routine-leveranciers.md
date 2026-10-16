@@ -1,6 +1,6 @@
 # Routine: WattNu leverancierscheck
 
-Cloud-routine in Claude Code (repo energy-app), elke maandag 09:14 NL-tijd. Draait na de GitHub Action **Suppliers** (`.github/workflows/suppliers.yml`, maandag 08:00 NL), die de tarieven van overstappen.nl scrapet en bij wijzigingen een PR opent op een branch `suppliers/<datum>`.
+Cloud-routine in Claude Code (routine-id trig_01U7ewYh5Jmn1iEfGicT5TpR, repo energy-app), aangemaakt 16 oktober 2026, elke maandag 09:14 NL-tijd. Draait na de GitHub Action **Suppliers** (`.github/workflows/suppliers.yml`, maandag 08:00 NL), die de tarieven van overstappen.nl scrapet en bij wijzigingen een PR opent op een branch `suppliers/<datum>`.
 
 Taakverdeling:
 - **De Action** doet het mechanische werk: opslag en vaste kosten uitlezen, `app/src/suppliers.json` bijwerken, PR openen, en waarschuwen bij vaste kosten boven 20 euro per maand of een verandering van 50% of meer.
