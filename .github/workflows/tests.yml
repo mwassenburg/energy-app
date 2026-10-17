@@ -1,0 +1,22 @@
+name: Tests
+
+# Draait de modeltests bij elke wijziging aan het model, zodat een fout als de klokwissel-crash
+# (17 okt 2026) bij de push opvalt in plaats van pas bij de dagelijkse prijsrun.
+on:
+  push:
+    paths: ["model/src/**", "model/tests/**", "model/pyproject.toml", ".github/workflows/tests.yml"]
+  pull_request:
+    paths: ["model/src/**", "model/tests/**", "model/pyproject.toml"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e model pytest
+      - run: python -m pytest -q model/tests
