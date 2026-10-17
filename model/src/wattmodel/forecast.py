@@ -196,6 +196,13 @@ def week_summary(days: list[dict], series: pd.Series) -> dict:
     return {"generated_for": days[0]["date"], "lines": lines[:5], "text": " ".join(lines[:5])}
 
 
+
+def _hours_series(hours):
+    """Prices indexed by a tz-aware DatetimeIndex. Parsing via UTC keeps the index a
+    DatetimeIndex across the DST switch, where +02:00 and +01:00 offsets are mixed."""
+    idx = pd.to_datetime([h["time"] for h in hours], utc=True).tz_convert(TZ)
+    return pd.Series([h["price"] for h in hours], index=idx).sort_index()
+
 def run(retrain: bool = True) -> dict:
     OUT.mkdir(exist_ok=True)
     t0 = pd.Timestamp.now(tz="UTC")
@@ -276,7 +283,7 @@ def run(retrain: bool = True) -> dict:
         band = DEFAULT_BAND[int(r["horizon"])]
         hours.append({"time": t.tz_convert(TZ).isoformat(), "price": round(float(r["forecast"]), 5), "source": "forecast",
                       "horizon": int(r["horizon"]), "low": round(float(r["forecast"] - band), 5), "high": round(float(r["forecast"] + band), 5)})
-    series = pd.Series({pd.Timestamp(h["time"]): h["price"] for h in hours}).sort_index()
+    series = _hours_series(hours)
     series = series[series.index >= now.tz_convert(TZ)]
     windows = {}
     for n in WINDOWS:
@@ -285,7 +292,7 @@ def run(retrain: bool = True) -> dict:
             continue
         windows[str(n)] = {"start": start.isoformat(), "end": (start + pd.Timedelta(hours=n)).isoformat(), "mean_price": round(mean, 4)}
     # Whole days (today's past hours included) for the explanations, so "vanochtend" keeps a sentence.
-    full = pd.Series({pd.Timestamp(h["time"]): h["price"] for h in hours}).sort_index()
+    full = _hours_series(hours)
     days = []
     for day, g in series.groupby(series.index.normalize()):
         s3, m3 = metrics.cheapest_window(g, 3)
