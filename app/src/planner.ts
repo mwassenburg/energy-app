@@ -13,9 +13,12 @@ export type Profile = {
   amps?: number; // aansluiting thuis, per fase
   householdKw: number; // gelijktijdig huishoudelijk verbruik (piekcheck)
   hasSolar: boolean;
-  solarMode?: 'panels' | 'wp'; // eenvoudig: aantal panelen per richting; geavanceerd: Wp per richting
+  solarMode?: 'panels' | 'wp' | 'planes'; // eenvoudig: aantal panelen per richting; geavanceerd: Wp per richting; nauwkeurig: per dakvlak
   solarPanels?: SolarByDir; // aantal panelen
   solarWp?: SolarByDir; // vermogen in Wp
+  solarPlanes?: SolarPlane[]; // per dakvlak: panelen, Wp per paneel, richting en helling
+  solarMaxKw?: number; // plafond van de omvormer(s) in kW; 0 of leeg = geen plafond
+  solarLat?: number; solarLon?: number; solarPlace?: string; // locatie van de panelen (uit de postcode, afgerond op ca. 1 km)
   sohPct?: number; // accugezondheid: bruikbaar = batteryKwh × soh
   marginPct?: number; // extra kWh bovenop de behoefte (laadverlies ±10% + onzekerheid)
   plate?: string; // kenteken (RDW)
@@ -32,6 +35,25 @@ export function solarWp(p: Profile): SolarByDir {
   if (p.solarMode === 'wp') return { ...EMPTY_SOLAR, ...(p.solarWp ?? {}) };
   const n = { ...EMPTY_SOLAR, ...(p.solarPanels ?? {}) };
   return { zuid: n.zuid * WP_PER_PANEL, oost: n.oost * WP_PER_PANEL, west: n.west * WP_PER_PANEL, noord: n.noord * WP_PER_PANEL };
+}
+/** Eén dakvlak. Richting als kompasgraden: noord 0, oost 90, zuid 180, west 270. Helling in graden (0 = plat). */
+export type SolarPlane = { panels: number; wpPerPanel: number; azimuth: number; tilt: number };
+export const DIR_AZIMUTH: Record<keyof SolarByDir, number> = { noord: 0, oost: 90, zuid: 180, west: 270 };
+export const DEFAULT_TILT = 35; // gangbare dakhelling als de gebruiker niets opgeeft
+/** Alle dakvlakken als Wp, kompasrichting en helling, ongeacht de invoermodus. */
+export function solarPlaneWp(p: Profile): { wp: number; azimuth: number; tilt: number }[] {
+  if (!p.hasSolar) return [];
+  if (p.solarMode === 'planes') {
+    return (p.solarPlanes ?? []).map((x) => ({ wp: x.panels * x.wpPerPanel, azimuth: x.azimuth, tilt: x.tilt })).filter((x) => x.wp > 0);
+  }
+  const wp = solarWp(p);
+  return SOLAR_DIRS.filter((d) => wp[d] > 0).map((d) => ({ wp: wp[d], azimuth: DIR_AZIMUTH[d], tilt: DEFAULT_TILT }));
+}
+/** Dakvlakken voorstellen op basis van de eenvoudige invoer, bij overstappen naar Per dakvlak. */
+export function planesFromSimple(p: Profile): SolarPlane[] {
+  const n = { ...EMPTY_SOLAR, ...(p.solarPanels ?? {}) };
+  const planes = SOLAR_DIRS.filter((d) => n[d] > 0).map((d) => ({ panels: n[d], wpPerPanel: WP_PER_PANEL, azimuth: DIR_AZIMUTH[d], tilt: DEFAULT_TILT }));
+  return planes.length ? planes : [{ panels: 10, wpPerPanel: WP_PER_PANEL, azimuth: 180, tilt: DEFAULT_TILT }];
 }
 export function connectionKwFor(phases: number, amps: number): number { return Math.round(phases * amps * 0.23 * 10) / 10; }
 export const DEFAULT_PROFILE: Profile = { supplier: 'generic', batteryKwh: 60, kwhPer100km: 18, chargeKw: 11, connectionKw: 17.3, phases: 3, amps: 25, sohPct: 100, marginPct: 10, householdKw: 1, hasSolar: false, quarterPlanning: false };

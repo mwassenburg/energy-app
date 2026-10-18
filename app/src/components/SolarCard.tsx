@@ -5,6 +5,14 @@ import { Card, H2, P, Small } from './ui';
 import { labelDay, todayKey, nowIso } from '../lib';
 import { useSettings } from '../settings';
 import { totalWp, type SolarHours } from '../solar';
+import type { Profile } from '../planner';
+
+/** Waar de verwachting op gebaseerd is, in gewone woorden. */
+function basis(p: Profile): string {
+  const where = p.solarPlace ? `rond ${p.solarPlace}` : 'voor het midden van Nederland';
+  const how = p.solarMode === 'planes' ? 'met jouw dakvlakken (richting en helling)' : 'met een dakhelling van 35 graden';
+  return `Verwachting op basis van het weer ${where}, ${how}.`;
+}
 import { C } from '../theme';
 
 const kwh = (v: number) => `${v.toFixed(1).replace('.', ',')} kWh`;
@@ -43,7 +51,7 @@ export default function SolarCard({ data, transform, solar, scope }: { data: For
             <Text style={[styles.val, simple && styles.valSimple]}>{kwh(x.v)}</Text>
           </View>
         ))}
-        {!simple && <Small>Verwachting op basis van de weersverwachting voor het midden van Nederland, met een dakhelling van 35 graden.</Small>}
+        {!simple && <Small>{basis(s.profile)}</Small>}
       </Card>
     );
   }
@@ -69,7 +77,7 @@ export default function SolarCard({ data, transform, solar, scope }: { data: For
         <P>Meeste zon tussen {startH} en {startH + 3} uur ({kwh(bestSum)}): een goed moment voor de vaatwasser, de was of de auto.</P>
       )}
       {total < 0.1 && <P muted>Weinig zon verwacht.</P>}
-      {!simple && <Small>Tot en met 2026 levert terugleveren via salderen evenveel op als zelf gebruiken. Vanaf 2027 stopt salderen en is zelf gebruiken meer waard. Verwachting voor het midden van Nederland, dakhelling 35 graden.</Small>}
+      {!simple && <Small>Tot en met 2026 levert terugleveren via salderen evenveel op als zelf gebruiken. Vanaf 2027 stopt salderen en is zelf gebruiken meer waard. {basis(s.profile)}</Small>}
     </Card>
   );
 }

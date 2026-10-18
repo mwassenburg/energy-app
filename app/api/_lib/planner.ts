@@ -16,7 +16,7 @@ export type Profile = {
   amps?: number; // aansluiting thuis, per fase
   householdKw: number; // gelijktijdig huishoudelijk verbruik (piekcheck)
   hasSolar: boolean;
-  solarMode?: 'panels' | 'wp'; // eenvoudig: aantal panelen per richting; geavanceerd: Wp per richting
+  solarMode?: 'panels' | 'wp' | 'planes'; // eenvoudig: aantal panelen per richting; geavanceerd: Wp per richting; nauwkeurig: per dakvlak
   solarPanels?: SolarByDir; // aantal panelen
   solarWp?: SolarByDir; // vermogen in Wp
   sohPct?: number; // accugezondheid: bruikbaar = batteryKwh × soh
