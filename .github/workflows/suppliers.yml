@@ -29,6 +29,25 @@ jobs:
           cat /tmp/supplier_log.txt
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
+      # Backlog D14: de snapshot van deze week en de historie gaan altijd direct naar main (data, net als de
+      # dagelijkse forecast), ook als er niets veranderde; de wijziging in suppliers.json blijft een pull request.
+      - name: Save weekly snapshot and rebuild supplier history
+        if: steps.scrape.outputs.code == '0' || steps.scrape.outputs.code == '3'
+        working-directory: model
+        run: |
+          PYTHONPATH=src python -m wattmodel.supplier_history
+          cd ..
+          git config user.name "wattnu-bot"
+          git config user.email "actions@github.com"
+          git stash push app/src/suppliers.json -q || true
+          git add model/data/suppliers app/api/_lib/supplier-history.json
+          if ! git diff --cached --quiet; then
+            git commit -q -m "Leveranciersopslagen: snapshot $(date -u +%F)"
+            git pull -q --rebase origin main
+            git push -q origin HEAD:main
+          fi
+          git stash pop -q || true
+
       - name: Fail loudly if the page could not be parsed
         if: steps.scrape.outputs.code != '0' && steps.scrape.outputs.code != '3'
         run: |
@@ -40,8 +59,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "wattnu-bot"
-          git config user.email "actions@github.com"
           BR="suppliers/$(date -u +%Y-%m-%d)"
           git checkout -b "$BR"
           git add app/src/suppliers.json

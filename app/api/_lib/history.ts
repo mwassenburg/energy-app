@@ -25,3 +25,16 @@ export async function hourlyPrices(fromMs: number, toMs: number): Promise<Map<nu
   }
   return out;
 }
+
+/** Zelfde als hourlyPrices, maar met hooguit `parallel` weekaanvragen tegelijk (een jaar is 53 weken). */
+export async function hourlyPricesParallel(fromMs: number, toMs: number, parallel = 8): Promise<Map<number, number>> {
+  const WEEK = 7 * 24 * 3600_000;
+  const chunks: [number, number][] = [];
+  for (let a = Math.floor(fromMs / 3600_000) * 3600_000; a < toMs; a += WEEK) chunks.push([a, Math.min(a + WEEK, toMs)]);
+  const out = new Map<number, number>();
+  for (let i = 0; i < chunks.length; i += parallel) {
+    const parts = await Promise.all(chunks.slice(i, i + parallel).map(([a, b]) => hourlyPrices(a, b)));
+    for (const m of parts) for (const [k, v] of m) out.set(k, v);
+  }
+  return out;
+}

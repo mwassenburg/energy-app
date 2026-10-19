@@ -7,7 +7,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash } from 'node:crypto';
 import { chargers, sessions, slices, hourly, amsterdamIso } from './_lib/zaptec';
 import { hourlyPrices } from './_lib/history';
-import { allIn, SUPPLIERS } from './_lib/pricing';
+import { allInAt, SUPPLIERS } from './_lib/pricing';
 
 const CODE_SHA256 = 'ffdc9a7956718ea53ab72283f7bf07e3a50efadeb24159ff3af104084e362384';
 const H = 3600_000;
@@ -61,7 +61,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .sort((a, b) => a[0] - b[0])
       .map(([h, v]) => {
         const price = prices.get(h) ?? null;
-        const all = price == null ? null : allIn(price, supplier);
+        const all = price == null ? null : allInAt(price, supplier, h); // D14: opslag die op dat moment gold
         const row: ZaptecHour = {
           time: amsterdamIso(h), kwh: round(v.kwh, 3), price,
           allIn: all == null ? null : round(all, 5), cost: all == null ? null : round(all * v.kwh, 4),

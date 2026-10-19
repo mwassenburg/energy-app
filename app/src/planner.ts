@@ -23,6 +23,7 @@ export type Profile = {
   marginPct?: number; // extra kWh bovenop de behoefte (laadverlies ±10% + onzekerheid)
   plate?: string; // kenteken (RDW)
   make?: string; model?: string; year?: number | null; rangeKm?: number | null; // uit RDW, niet handmatig
+  kmPerYear?: number; // backlog 57: kilometers per jaar, voor de terugblik "wat had slim laden opgeleverd"
   quarterPlanning?: boolean; // geavanceerd: plan op kwartierprijzen (vandaag/morgen), zinvol bij kwartierfacturering (Tibber, ANWB)
 };
 export type SolarByDir = { zuid: number; oost: number; west: number; noord: number };

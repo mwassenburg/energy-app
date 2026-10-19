@@ -1,0 +1,223 @@
+{
+ "_meta": {
+  "first": "2026-09-14",
+  "last": "2026-10-15",
+  "snapshots": 3,
+  "unit": "markup EUR/kWh ex btw, fixed EUR/maand",
+  "source": "model/data/suppliers/*.json"
+ },
+ "suppliers": {
+  "anwb": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0149,
+    "fixed": 8.5
+   }
+  ],
+  "budget": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0139,
+    "fixed": 5.99
+   }
+  ],
+  "coolblue": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0165,
+    "fixed": 7.5
+   }
+  ],
+  "delta": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0104,
+    "fixed": 7.02
+   },
+   {
+    "from": "2026-10-06",
+    "markup": 0.0126,
+    "fixed": 8.49
+   }
+  ],
+  "easyenergy": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.018,
+    "fixed": 7.0
+   }
+  ],
+  "eneco": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.019,
+    "fixed": 7.0
+   }
+  ],
+  "energyzero": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.028,
+    "fixed": 7.51
+   }
+  ],
+  "frank": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.015,
+    "fixed": 7.0
+   }
+  ],
+  "generic": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.018,
+    "fixed": null
+   }
+  ],
+  "groenestroomlokaal": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.028,
+    "fixed": 5.0
+   }
+  ],
+  "hallostroom": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0165,
+    "fixed": 6.25
+   }
+  ],
+  "hegg": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.028,
+    "fixed": 7.5
+   }
+  ],
+  "innova": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0103,
+    "fixed": 7.97
+   }
+  ],
+  "liveenergy": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.028,
+    "fixed": 4.95
+   }
+  ],
+  "mega": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.015,
+    "fixed": 6.0
+   },
+   {
+    "from": "2026-10-06",
+    "markup": 0.015,
+    "fixed": 6.05
+   }
+  ],
+  "nextenergy": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0181,
+    "fixed": 5.99
+   }
+  ],
+  "powerpeers": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0083,
+    "fixed": 5.17
+   },
+   {
+    "from": "2026-10-06",
+    "markup": 0.0083,
+    "fixed": 6.26
+   }
+  ],
+  "pure": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0164,
+    "fixed": 6.05
+   },
+   {
+    "from": "2026-10-15",
+    "markup": 0.0149,
+    "fixed": 12.1
+   }
+  ],
+  "samsam": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.028,
+    "fixed": 7.99
+   }
+  ],
+  "tibber": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0205,
+    "fixed": 5.99
+   },
+   {
+    "from": "2026-10-15",
+    "markup": 0.0149,
+    "fixed": 5.99
+   }
+  ],
+  "vandebron": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0212,
+    "fixed": 7.0
+   }
+  ],
+  "vanons": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.024,
+    "fixed": 6.99
+   }
+  ],
+  "vattenfall": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0211,
+    "fixed": 7.95
+   },
+   {
+    "from": "2026-10-15",
+    "markup": 0.0124,
+    "fixed": 7.95
+   }
+  ],
+  "zonneplan": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0165,
+    "fixed": 6.25
+   }
+  ],
+  "zonopnaam": [
+   {
+    "from": "2026-09-14",
+    "markup": 0.0165,
+    "fixed": 8.0
+   }
+  ],
+  "centraalbeheer": [
+   {
+    "from": "2026-10-06",
+    "markup": 0.028,
+    "fixed": 7.0
+   }
+  ]
+ }
+}

@@ -37,7 +37,7 @@ function RoutineCheck() {
   );
 }
 
-export default function ActivePlan({ onOpenPlanner, onEdit }: { onOpenPlanner?: () => void; onEdit?: (e: LedgerEntry) => void }) {
+export default function ActivePlan({ onOpenPlanner, onEdit }: { onOpenPlanner?: (id?: string) => void; onEdit?: (e: LedgerEntry) => void }) {
   const { s, ledger, setLedger } = useSettings();
   const needsCheck = s.routine.enabled && !s.routineChecked;
   const active = activePlan(ledger);
@@ -87,7 +87,7 @@ export default function ActivePlan({ onOpenPlanner, onEdit }: { onOpenPlanner?: 
             </View>
           ))}
           {active.auto && active.need && <Small>Accu nu aangenomen op {active.need.socNow}%. Klopt dat niet? Pas het aan onder Laadplan.</Small>}
-          {onOpenPlanner && <Pressable onPress={onOpenPlanner}><Text style={styles.link}>Plan aanpassen ›</Text></Pressable>}
+          {onOpenPlanner && <Pressable onPress={() => onOpenPlanner(active.windows.length && active.windows[0].startMs > Date.now() ? active.id : undefined)} testID="week-edit"><Text style={styles.link}>Plan aanpassen ›</Text></Pressable>}
           {onEdit && active.windows.length > 0 && active.windows[0].startMs > Date.now() && <Pressable onPress={() => onEdit(active)} testID="active-edit"><Text style={styles.link}>Plan wijzigen ›</Text></Pressable>}
         </Card>
       )}

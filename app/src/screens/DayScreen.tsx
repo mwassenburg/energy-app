@@ -17,6 +17,7 @@ import CheapestWindow from '../components/CheapestWindow';
 import { useSettings } from '../settings';
 import { useSolar, alignSolar } from '../solar';
 import SolarCard from '../components/SolarCard';
+import { TwoLines } from '../components/ForecastInfo';
 import { sunStyles } from '../components/SunToggle';
 import { Pressable } from 'react-native';
 
@@ -72,6 +73,7 @@ export default function DayScreen({ data, transform, unitLabel, offset }: { data
             </View>
             <PriceChart hours={hours} transform={transform} nowIndex={nowIndex} mode={r === 4 ? 'quarter' : 'day'} solar={showSolar && r === 1 ? alignSolar(solar, hours.map((h) => h.time)) : undefined}
               highlight={cw ? { start: offsetIdx + cw.start, end: offsetIdx + cw.start + win * r } : null} />
+            {r === 1 && <TwoLines hours={hours} transform={transform} isToday={offset === 0} />}
             {r === 4 && <Small>Per kwartier stelt de beurs de prijs echt vast; de meeste leveranciers rekenen per uur af (Tibber en ANWB per kwartier).</Small>}
           </Card>
 

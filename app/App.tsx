@@ -57,6 +57,13 @@ function Shell() {
     // Deep link vanuit een pushmelding: /?tab=plan
     try { const t = new URLSearchParams(window.location.search).get('tab') as Tab | null; return t && ['week', 'today', 'tomorrow', 'plan', 'more'].includes(t) ? t : 'week'; } catch { return 'week'; }
   });
+  // Backlog 50: na de onboarding altijd op Week beginnen. Wie de onboarding opnieuw doorliep vanuit Meer,
+  // kwam anders terug op Meer (de oorzaak van "Eerst rondkijken landt in Meer" bij Joris).
+  const wasOnboarded = React.useRef(s.onboarded);
+  useEffect(() => { if (s.onboarded && !wasOnboarded.current) setTab('week'); wasOnboarded.current = s.onboarded; }, [s.onboarded]);
+  // Backlog 49: "Plan aanpassen" op Week opent het laadplan met dat plan in het formulier.
+  const [editId, setEditId] = useState<string | null>(null);
+  const openPlanner = (id?: string) => { setEditId(id ?? null); setTab('plan'); };
   const [data, setData] = useState<Forecast | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -133,10 +140,10 @@ function Shell() {
             <Text style={styles.errS}>Controleer je internetverbinding en trek het scherm omlaag om opnieuw te proberen.</Text>
           </View>
         )}
-        {data && activeTab === 'week' && <WeekScreen data={data} transform={transform} unitLabel={unitLabel} onOpenPlanner={s.hasEV ? () => setTab('plan') : undefined} />}
+        {data && activeTab === 'week' && <WeekScreen data={data} transform={transform} unitLabel={unitLabel} onOpenPlanner={s.hasEV ? openPlanner : undefined} />}
         {data && activeTab === 'today' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} offset={0} />}
         {data && activeTab === 'tomorrow' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} offset={1} />}
-        {data && activeTab === 'plan' && <PlanScreen data={data} />}
+        {data && activeTab === 'plan' && <PlanScreen data={data} editId={editId} onEditTaken={() => setEditId(null)} />}
         {data && activeTab === 'more' && <MoreScreen data={data} transform={transform} />}
         <View style={{ height: 24 }} />
       </ScrollView>

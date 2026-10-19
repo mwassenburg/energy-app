@@ -4,7 +4,8 @@ import { Card, H1, P, Small, Pills } from '../components/ui';
 import { SUPPLIERS, SUPPLIER_OPTIONS } from '../lib';
 import { useSettings, QUARTER_SUPPLIERS, type Level } from '../settings';
 import { C } from '../theme';
-import { PlateLookup, applyPlate, CHARGE_KW } from '../components/CarFields';
+import { PlateLookup, applyPlate } from '../components/CarFields';
+import TerugblikCard, { KM_OPTIONS, DEFAULT_KM } from '../components/Terugblik';
 import { defaultChargeKw } from '../planner';
 import type { PlateInfo } from '../rdw';
 import type { Forecast } from '../types';
@@ -24,16 +25,26 @@ export default function Onboarding({ data }: { data: Forecast | null }) {
   const [supplier, setSupplier] = useState(s.profile.supplier);
   const [car, setCar] = useState<number | 'none' | 'plate'>(1);
   const [info, setInfo] = useState<PlateInfo | null>(null);
-  const [chargeKw, setChargeKw] = useState(s.profile.chargeKw);
+  // Backlog 50: "Snel, 11 kW" zegt mensen niets. We vragen waar je laadt; het vermogen volgt uit de auto.
+  const [where, setWhere] = useState<'paal' | 'stopcontact'>('paal');
+  const [kmYear, setKmYear] = useState(s.profile.kmPerYear ?? DEFAULT_KM);
   const [level, setLevel] = useState<Level>('plannen');
 
-  const finish = () => {
+  const carProfile = () => {
     const hasEV = car !== 'none';
     const c = hasEV && car !== 'plate' ? CARS[car as number] : null;
     const fromPlate = car === 'plate' && info ? applyPlate(info) : {};
-    setProfile({ supplier, quarterPlanning: QUARTER_SUPPLIERS.has(supplier), ...(c ? { batteryKwh: c.kwh, chargeKw: c.kw } : {}), ...fromPlate, ...(car === 'plate' ? { chargeKw } : {}) });
+    const battery = c ? c.kwh : car === 'plate' && info?.batteryKwhEst ? info.batteryKwhEst : s.profile.batteryKwh;
+    const paalKw = c ? c.kw : defaultChargeKw(battery);
+    return { supplier, quarterPlanning: QUARTER_SUPPLIERS.has(supplier), ...(c ? { batteryKwh: c.kwh } : {}), ...fromPlate, ...(hasEV ? { chargeKw: where === 'stopcontact' ? 2.3 : paalKw, kmPerYear: kmYear } : {}) };
+  };
+  const finish = () => {
+    const hasEV = car !== 'none';
+    setProfile(carProfile());
     set({ onboarded: true, hasEV, level: hasEV ? level : 'kijken', priceBasis: 'allin', routine: { ...s.routine, enabled: false } }); // Backlog 34: de routine gaat pas aan als je hem zelf instelt
   };
+  // Na de autovraag het profiel alvast zetten, zodat de terugblik (57) op de laatste stap met jouw auto rekent.
+  const next = () => { if (step === 1 && car !== 'none') setProfile(carProfile()); setStep(step + 1); };
 
   // Eerst rondkijken: met een gemiddeld tarief en zonder auto; alles is later aan te passen onder Meer.
   const skip = () => set({ onboarded: true, hasEV: false, level: 'kijken', priceBasis: 'allin', routine: { ...s.routine, enabled: false } });
@@ -48,7 +59,7 @@ export default function Onboarding({ data }: { data: Forecast | null }) {
         <Pressable style={[styles.btn, { marginTop: 16 }]} onPress={() => setStep(0)}>
           <Text style={styles.btnT}>Maak het persoonlijk</Text>
         </Pressable>
-        <Pressable style={[styles.btn, styles.btnGhost, { marginTop: 10 }]} onPress={skip}>
+        <Pressable style={[styles.btn, styles.btnGhost, { marginTop: 10 }]} onPress={skip} testID="onboarding-skip">
           <Text style={styles.btnGhostT}>Eerst rondkijken</Text>
         </Pressable>
         <Small>Je kunt dit later altijd invullen onder Meer.</Small>
@@ -74,32 +85,40 @@ export default function Onboarding({ data }: { data: Forecast | null }) {
         <Card>
           <H1>Heb je een elektrische auto?</H1>
           <P muted>Vul je kenteken in, dan halen we accu en verbruik op bij de RDW. Of kies een grootte.</P>
-          <PlateLookup onResult={(i) => { setInfo(i); setCar('plate'); if (i.batteryKwhEst) setChargeKw(defaultChargeKw(i.batteryKwhEst)); }} onClear={() => { setInfo(null); if (car === 'plate') setCar(1); }} />
+          <PlateLookup onResult={(i) => { setInfo(i); setCar('plate'); }} onClear={() => { setInfo(null); if (car === 'plate') setCar(1); }} />
           {car === 'plate' && info && (
             <View style={styles.found}>
               <Text style={styles.foundT}>{info.make} {info.model}{info.year ? ` (${info.year})` : ''}</Text>
               <Text style={styles.foundX}>{info.batteryKwhEst ? `±${info.batteryKwhEst} kWh accu` : 'accu onbekend'} · {info.kwhPer100km ? `${String(info.kwhPer100km).replace('.', ',')} kWh/100 km` : 'verbruik onbekend'}{info.rangeKm ? ` · ${info.rangeKm} km` : ''}</Text>
-              <Pills label="Hoe snel laadt de auto thuis?" options={CHARGE_KW} value={chargeKw} onChange={setChargeKw} />
             </View>
           )}
           <Text style={styles.or}>{car === 'plate' ? 'Of kies toch een grootte:' : 'Zonder kenteken:'}</Text>
           <Pills options={[...CARS.map((c, i) => ({ v: i as number | 'none' | 'plate', l: c.l })), { v: 'none' as const, l: 'Geen EV' }]} value={car} onChange={setCar} />
+          {car !== 'none' && (
+            <View>
+              <Pills label="Waar laad je thuis?" options={[{ v: 'paal', l: 'Laadpaal' }, { v: 'stopcontact', l: 'Gewoon stopcontact' }]} value={where} onChange={(v) => setWhere(v as 'paal' | 'stopcontact')} />
+              <Pills label="Hoeveel rijd je per jaar?" options={KM_OPTIONS.map((v) => ({ v, l: `${v.toLocaleString('nl-NL')} km` }))} value={kmYear} onChange={setKmYear} />
+              <Small>Een schatting is goed genoeg. Hiermee rekenen we uit wat slim laden je het afgelopen jaar had opgeleverd.</Small>
+            </View>
+          )}
         </Card>
       )}
 
       {step === 2 && (
         <Card>
+          {car !== 'none' && <TerugblikCard compact />}
           <H1>Hoe wil je WattNu gebruiken?</H1>
-          <Option on={level === 'kijken'} onPress={() => setLevel('kijken')} title="Zelf regelen" text="Ik kijk naar de prijzen en beslis zelf wanneer ik laad of de was draai." />
-          {car !== 'none' && <Option on={level === 'plannen'} onPress={() => setLevel('plannen')} title="Met WattNu plannen" text="Ik zeg wanneer de auto klaar moet zijn, WattNu kiest de goedkoopste uren." />}
-          {car !== 'none' && <Option on={level === 'vanzelf'} onPress={() => setLevel('vanzelf')} title="Vanzelf" text="Ik stel één keer een routine in (bijvoorbeeld doordeweeks vol om 07:00) en WattNu maakt elke dag het plan. Die routine zet je daarna zelf aan onder Meer." />}
+          {/* Backlog 50: de drie niveaus in de woorden van de gebruiksgevallen (40), zonder AI-taal. */}
+          <Option on={level === 'kijken'} onPress={() => setLevel('kijken')} title="Zelf regelen" text={car !== 'none' ? 'Ik kom thuis en wil zien of ik nu moet laden of beter even wacht. Ik beslis zelf.' : 'Ik wil zien wanneer stroom goedkoop is, en zet zelf de was of de vaatwasser aan.'} />
+          {car !== 'none' && <Option on={level === 'plannen'} onPress={() => setLevel('plannen')} title="Met WattNu plannen" text="Ik moet de komende dagen laden. Ik zeg wanneer de auto klaar moet zijn; WattNu zoekt het goedkoopste moment." />}
+          {car !== 'none' && <Option on={level === 'vanzelf'} onPress={() => setLevel('vanzelf')} title="Vanzelf" text="Ik laad op vaste dagen, bijvoorbeeld door de week om 7:00 klaar. WattNu plant elke keer voor me en geeft een seintje als het laden begint. Je zet de routine aan onder Meer › Routine." />}
           <Small>Je kunt dit altijd wijzigen onder Meer.</Small>
         </Card>
       )}
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <Pressable style={[styles.btn, styles.btnGhost]} onPress={() => setStep(step - 1)}><Text style={styles.btnGhostT}>Terug</Text></Pressable>
-        <Pressable style={[styles.btn, { flex: 1 }]} onPress={() => (step < 2 ? setStep(step + 1) : finish())}>
+        <Pressable style={[styles.btn, { flex: 1 }]} onPress={() => (step < 2 ? next() : finish())} testID="onboarding-next">
           <Text style={styles.btnT}>{step < 2 ? 'Verder' : 'Klaar'}</Text>
         </Pressable>
       </View>
