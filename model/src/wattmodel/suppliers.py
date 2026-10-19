@@ -63,6 +63,9 @@ def main() -> int:
     sup = doc["suppliers"]
     by_slug = {slug(v["name"]): k for k, v in sup.items()}
     scraped = scrape()
+    # Backlog D14: elke run een snapshot van wat overstappen.nl nu toont, ook als er niets verandert.
+    from .supplier_history import write_snapshot
+    write_snapshot(dt.date.today().isoformat(), {by_slug.get(sl, sl): row for sl, row in scraped.items()}, "overstappen.nl")
     changes, warnings = [], []
     for sl, row in scraped.items():
         key = by_slug.get(sl)

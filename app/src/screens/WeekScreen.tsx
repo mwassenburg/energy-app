@@ -13,6 +13,7 @@ import { useSettings } from '../settings';
 import { useSolar, alignSolar } from '../solar';
 import SolarCard from '../components/SolarCard';
 import PriceBuildup from '../components/PriceBuildup';
+import ForecastInfo, { TwoLines } from '../components/ForecastInfo';
 import { sunStyles } from '../components/SunToggle';
 
 /** Backlog 45: hoe zeker de voorspelling per dag is, in één regel onder de weekgrafiek. */
@@ -36,7 +37,7 @@ function ConfidenceLine({ days }: { days: Forecast['days'] }) {
   );
 }
 
-export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }: { data: Forecast; transform: (p: number) => number; unitLabel: string; onOpenPlanner?: () => void }) {
+export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }: { data: Forecast; transform: (p: number) => number; unitLabel: string; onOpenPlanner?: (id?: string) => void }) {
   const { s, set, simple } = useSettings();
   const solar = useSolar(s.profile);
   const showSolar = s.showSolar !== false;
@@ -110,9 +111,12 @@ export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }
         ) : (
           <P muted>Geen prijzen voor deze dag.</P>
         )}
+        {scope !== 'week' && <TwoLines hours={hours} transform={transform} isToday={scope === todayKey(0)} />}
         <Small>Bijgewerkt {agoLabel(data.meta.generated_at)}.</Small>
         {scope === 'week' ? <ConfidenceLine days={data.days} /> : (scopeDay?.parts?.length ? <Text style={styles.dayWhy}>{scopeDay.parts.filter((p) => p.verdict !== 'gemiddeld').map((p) => p.text).join(' ')}</Text> : null)}
       </Card>
+
+      <ForecastInfo data={data} transform={transform} />
 
       <SolarCard data={data} transform={transform} solar={solar} scope="week" />
 

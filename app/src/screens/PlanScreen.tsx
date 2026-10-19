@@ -6,6 +6,8 @@ import type { LedgerEntry } from '../store';
 import { Card, H1, H2, P, Small, Pills } from '../components/ui';
 import PriceChart from '../components/PriceChart';
 import ActivePlan from '../components/ActivePlan';
+import TerugblikCard from '../components/Terugblik';
+import { useSolar, type SolarHours } from '../solar';
 import { CarFields } from '../components/CarFields';
 import { Wheel } from '../components/Wheel';
 import { nowIso, nowIsoMinute, todayKey, labelDay, SUPPLIERS, allIn } from '../lib';
@@ -36,9 +38,10 @@ function dayOffsetOf(dateKey: string): number {
   return Math.round((new Date(dateKey + 'T12:00:00').getTime() - new Date(todayKey(0) + 'T12:00:00').getTime()) / 86400000);
 }
 
-export default function PlanScreen({ data }: { data: Forecast }) {
+export default function PlanScreen({ data, editId, onEditTaken }: { data: Forecast; editId?: string | null; onEditTaken?: () => void }) {
   const { s, set, setProfile, ledger, setLedger, simple } = useSettings();
   const profile = s.profile;
+  const solar = useSolar(profile); // backlog 36: alleen lezen, de zonberekening zelf verandert niet
 
   // ----- Klaar-moment (9, 38) -----
   const lastKey = data.hours.length ? data.hours[data.hours.length - 1].time.slice(0, 10) : todayKey(1);
@@ -133,6 +136,13 @@ export default function PlanScreen({ data }: { data: Forecast }) {
     setSavedKey(null);
     try { (formRef.current as any)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); } catch {}
   };
+  // Backlog 49: geopend via "Plan aanpassen" op Week: dat plan meteen in het formulier.
+  useEffect(() => {
+    if (!editId) return;
+    const e = ledger.find((x) => x.id === editId);
+    if (e) editPlan(e);
+    onEditTaken?.();
+  }, [editId]); // eslint-disable-line react-hooks/exhaustive-deps
   const deletePlan = (id: string) => {
     setLedger((l) => l.filter((x) => x.id !== id));
     if (editing?.id === id) setEditing(null);
@@ -259,13 +269,17 @@ export default function PlanScreen({ data }: { data: Forecast }) {
             </View>
           )}
           <Timeline windows={plan.windows} deadlineMs={dlMs} />
-          {plan.windows.map((w, i) => (
-            <View key={i} style={styles.win}>
-              <View style={[styles.dot, w.forecast && styles.dotF]} />
-              <Text style={styles.winT}><Text style={{ fontWeight: '700' }}>{fmtDay(w.startMs)} {fmtTime(w.startMs)}</Text> tot {fmtTime(w.endMs)}</Text>
-              <Text style={styles.winP}>{w.kwh.toFixed(1).replace('.', ',')} kWh{!simple ? ` · ${(w.avgPrice * 100).toFixed(1).replace('.', ',')} ct` : ''}</Text>
-            </View>
-          ))}
+          {plan.windows.map((w, i) => {
+            const sun = !simple && solar ? solarShare(w.hours, solar) : null;
+            return (
+              <View key={i} style={styles.win}>
+                <View style={[styles.dot, w.forecast && styles.dotF]} />
+                <Text style={styles.winT}><Text style={{ fontWeight: '700' }}>{fmtDay(w.startMs)} {fmtTime(w.startMs)}</Text> tot {fmtTime(w.endMs)}</Text>
+                <Text style={styles.winP}>{w.kwh.toFixed(1).replace('.', ',')} kWh{!simple ? ` · ${(w.avgPrice * 100).toFixed(1).replace('.', ',')} ct` : ''}{sun && sun.pct >= 1 ? ` · ☀ ${sun.pct}%` : ''}</Text>
+              </View>
+            );
+          })}
+          {!simple && solar && <SolarShareNote plan={plan} solar={solar} />}
           {plan.containsForecast && <Text style={styles.note}>Open bolletjes zijn verwachte uren. De echte prijzen voor die dag komen rond 13:00; kijk dan nog eens.</Text>}
           {!simple && plan.usedKnownInstead && plan.knownAlternative && (
             <Text style={styles.note}>We kozen zekere uren. Een plan op verwachte uren zou {eur(plan.knownAlternative.saving - plan.saving)} extra kunnen besparen, maar dat verschil valt binnen de onzekerheid.</Text>
@@ -301,6 +315,8 @@ export default function PlanScreen({ data }: { data: Forecast }) {
       </Card>
 
       <PlanList ledger={ledger} onEdit={editPlan} onDelete={deletePlan} editingId={editing?.id ?? null} />
+      {/* Backlog 57: wat slim laden het afgelopen jaar had opgeleverd, op basis van je kilometers. */}
+      <TerugblikCard />
     </View>
   );
 }
@@ -384,6 +400,34 @@ function needText(n: NonNullable<LedgerEntry['need']>): string {
   if (n.mode === 'kwh') return `${n.kwh} kWh gevraagd.`;
   if (n.mode === 'full') return `Vol, vanaf ${n.socNow}%.`;
   return `Tot ${n.socTarget}%, vanaf ${n.socNow}%.`;
+}
+
+/**
+ * Backlog 36: welk deel van het laden per uur uit je eigen panelen kan komen. Per uur: de verwachte zonnestroom
+ * tegen wat de auto in dat uur laadt, hooguit 100%. Aanname: de rest van het huis verbruikt in die uren weinig.
+ * De planner kiest nog op prijs; dit laat alleen zien wat de zon in het gekozen plan bijdraagt.
+ */
+function solarShare(hours: { time: string; kwh: number }[], solar: SolarHours): { kwh: number; pct: number } {
+  // Per uur optellen: bij kwartierplanning staan er vier regels per uur, de zonverwachting is per uur.
+  const perHour = new Map<string, number>();
+  for (const h of hours) if (h.kwh > 0) perHour.set(h.time.slice(0, 13), (perHour.get(h.time.slice(0, 13)) ?? 0) + h.kwh);
+  let sun = 0, tot = 0;
+  for (const [k, kwh] of perHour) { sun += Math.min(solar[k] ?? 0, kwh); tot += kwh; }
+  return { kwh: sun, pct: tot > 0 ? Math.round((100 * sun) / tot) : 0 };
+}
+function SolarShareNote({ plan, solar }: { plan: Plan; solar: SolarHours }) {
+  const all = solarShare(plan.hours, solar);
+  // Kansen: daguren tot het klaar-moment met meer zonnestroom dan het plan nu gebruikt.
+  const byHour = new Map<string, number>();
+  for (const h of plan.hours) if (h.kwh > 0) byHour.set(h.time.slice(0, 13), (byHour.get(h.time.slice(0, 13)) ?? 0) + h.kwh);
+  const perHour = [...byHour].map(([t, kwh]) => ({ t, pct: Math.min(100, Math.round((100 * (solar[t] ?? 0)) / kwh)) }));
+  return (
+    <View style={styles.sunBox} testID="solar-share">
+      <Text style={styles.sunT}>☀ {all.pct > 0 ? `Ongeveer ${all.kwh.toFixed(1).replace('.', ',')} kWh (${all.pct}%) van dit plan kan uit je eigen panelen komen.` : 'In de gekozen uren leveren je panelen naar verwachting (bijna) niets.'}</Text>
+      {perHour.some((x) => x.pct > 0) && <Text style={styles.sunS}>Per uur: {perHour.filter((x) => x.pct > 0).map((x) => `${x.t.slice(11, 13)}u ${x.pct}%`).join(' · ')}</Text>}
+      <Text style={styles.sunS}>Aanname: de rest van het huis gebruikt in die uren weinig. Het plan kiest nog op prijs, niet op zon.</Text>
+    </View>
+  );
 }
 
 /** Backlog 52: wanneer het seintje komt, of een knop om meldingen aan te zetten. */
@@ -492,6 +536,9 @@ const styles = StyleSheet.create({
   ctaText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   savedBox: { marginTop: 14, backgroundColor: C.accentSoft, borderRadius: 12, padding: 12 },
   savedBoxT: { color: C.accent, fontWeight: '700', fontSize: 15, lineHeight: 21 },
+  sunBox: { marginTop: 10, backgroundColor: '#FFFCF2', borderWidth: 1, borderColor: '#F1DE9E', borderRadius: 10, padding: 10 },
+  sunT: { fontSize: 14, color: C.sunInk, fontWeight: '700', lineHeight: 20 },
+  sunS: { fontSize: 12.5, color: C.muted, marginTop: 4, lineHeight: 17 },
   savedBoxS: { color: C.ink, fontSize: 14, lineHeight: 20, marginTop: 6 },
   err: { color: C.warn, fontSize: 15, lineHeight: 22 },
   result: { backgroundColor: '#F2FAF5' },
