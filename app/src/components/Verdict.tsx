@@ -11,8 +11,9 @@ const ct = (eurPerKwh: number) => `${(Math.abs(eurPerKwh) * 100).toFixed(1).repl
  * Openingskaart (backlog 2): is stroom nu goedkoop of duur ten opzichte van het gemiddelde,
  * en wanneer komt het goedkoopste moment. Vandaag vergelijkt met het daggemiddelde, Week met het weekgemiddelde.
  */
-export default function Verdict({ hours, transform, scope, days }: { hours: Hour[]; transform: (p: number) => number; scope: 'today' | 'week'; days?: Day[] }) {
+export default function Verdict({ hours, transform, scope, days }: { hours: Hour[]; transform: (p: number) => number; scope: 'today' | 'week' | 'tomorrow'; days?: Day[] }) {
   const { simple } = useSettings();
+  if (scope === 'tomorrow') return <TomorrowVerdict hours={hours} transform={transform} days={days} simple={simple} />;
   const now = nowIso();
   const todayKey = now.slice(0, 10);
   const cur = hours.find((h) => h.time.slice(0, 13) === now);
@@ -72,6 +73,46 @@ export default function Verdict({ hours, transform, scope, days }: { hours: Hour
       </View>
       <Text style={[styles.line1, simple && styles.line1Big]}>{headline}</Text>
       <Text style={[styles.sub, simple && styles.subBig]}>{scope === 'today' ? 'Daggemiddelde' : 'Weekgemiddelde'} {ct(mean)} per kWh{v < 0 ? '. Nu is de prijs negatief.' : '.'}</Text>
+      {!!when && <Text style={[styles.line2, simple && styles.line2Big]}>{when}</Text>}
+      {!!why && <Text style={[styles.why, simple && styles.whyBig]}>{why}</Text>}
+    </View>
+  );
+}
+
+/**
+ * Backlog 55 (bij 2): de openingskaart ook op Morgen. "Nu" bestaat daar niet, dus vergelijkt de kaart de dag
+ * met het gemiddelde van de komende dagen, en noemt het goedkoopste moment van morgen.
+ */
+function TomorrowVerdict({ hours, transform, days, simple }: { hours: Hour[]; transform: (p: number) => number; days?: Day[]; simple: boolean }) {
+  const now = nowIso();
+  const tKey = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + 86400000));
+  const day = hours.filter((h) => h.time.startsWith(tKey));
+  const ahead = hours.filter((h) => h.time.slice(0, 13) >= now);
+  if (day.length < 20 || ahead.length < 24) return null;
+  const mean = (xs: Hour[]) => xs.reduce((a, h) => a + transform(h.price), 0) / xs.length;
+  const dayMean = mean(day), aheadMean = mean(ahead);
+  const diff = dayMean - aheadMean;
+  // Stoplicht: morgen tegen de dagen die komen; binnen een halve cent is "Normaal".
+  const tone: 'good' | 'mid' | 'bad' = diff <= -0.01 ? 'good' : diff >= 0.01 ? 'bad' : 'mid';
+  const headline = Math.abs(diff) < 0.005 ? 'Morgen rond het weekgemiddelde' : `Morgen ${ct(diff)} ${diff < 0 ? 'onder' : 'boven'} het weekgemiddelde`;
+  const cw = cheapestWindow(day, 3);
+  const start = cw ? day[cw.start] : null;
+  const when = start && cw ? `Goedkoopste moment morgen: ${hourOf(start.time)} tot ${(hourOf(start.time) + 3) % 24} uur, gem. ${ct(transform(cw.mean))} per kWh.` : '';
+  const forecast = day.some((h) => h.source === 'forecast');
+  const parts = days?.find((d) => d.date === tKey)?.parts;
+  // Alleen de verklaring van het dagdeel waarin het goedkoopste blok valt; past die niet, dan geen zin.
+  const pick = parts?.find((p) => start && hourOf(start.time) >= p.start && hourOf(start.time) < p.end && p.verdict === 'lager');
+  const why = pick ? `${partPrefix(tKey, pick.part, now.slice(0, 10))} ${pick.tail}.` : null;
+  const color = tone === 'good' ? C.accent : tone === 'bad' ? C.warn : C.mid;
+  const label = tone === 'good' ? 'Goedkoop' : tone === 'bad' ? 'Duur' : 'Normaal';
+  return (
+    <View style={[styles.card, tone === 'good' && styles.good, tone === 'mid' && styles.midBg, tone === 'bad' && styles.bad]} accessibilityRole="summary" testID="verdict-tomorrow">
+      <View style={styles.badgeRow}>
+        <View style={[styles.badge, { backgroundColor: color }]}><Text style={[styles.badgeT, simple && styles.badgeTBig]}>{label}</Text></View>
+        <Text style={[styles.price, simple && styles.priceBig]}>gem. {ct(dayMean)} per kWh</Text>
+      </View>
+      <Text style={[styles.line1, simple && styles.line1Big]}>{headline}</Text>
+      <Text style={[styles.sub, simple && styles.subBig]}>Weekgemiddelde {ct(aheadMean)} per kWh{forecast ? '. Morgen is nog een verwachting; de echte prijzen komen rond 13:00.' : '.'}</Text>
       {!!when && <Text style={[styles.line2, simple && styles.line2Big]}>{when}</Text>}
       {!!why && <Text style={[styles.why, simple && styles.whyBig]}>{why}</Text>}
     </View>

@@ -86,7 +86,8 @@ with sync_playwright() as p:
     page.fill("[data-testid=km-input]", "80")
     wait_plan(page)
     txt = page.inner_text("body")
-    assert "meer dan een volle accu" in txt, txt[:500]
+    # Sinds backlog 55: je kunt niet meer invullen dan een volle accu; het veld zakt terug naar het maximum.
+    assert "meer kun je niet invullen" in txt and int(page.input_value("[data-testid=km-input]")) <= 60, txt[:500]
     results.append(("phev eenvoudig 80 km", page.locator("[data-testid=saving]").inner_text()))
     shot(page, "05-phev-eenvoudig-80km")
     # Eenvoudig: technische velden niet zichtbaar in de uitklapper

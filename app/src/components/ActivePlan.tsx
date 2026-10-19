@@ -10,8 +10,36 @@ const windowsText = (e: LedgerEntry) => e.windows.map((w) => `${fmtDay(w.startMs
 
 /** The one plan that matters right now, plus the "did you charge?" question once a deadline has passed.
  *  Backlog 4: "Ja, geladen" shows the saving at once, in euro's and as a percentage, before it lands in the list. */
-export default function ActivePlan({ onOpenPlanner }: { onOpenPlanner?: () => void }) {
-  const { ledger, setLedger } = useSettings();
+const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+/**
+ * Backlog 55 (bij 34): tot 15 okt zette kiezen voor Vanzelf de routine meteen aan. Wie toen een routine kreeg zonder
+ * hem zelf aan te zetten, kreeg plannen en vragen die hij nooit koos. Eén keer vragen of hij aan moet blijven;
+ * stil uitzetten zou een routine die wel bewust aanstaat (Leo) kapotmaken.
+ */
+function RoutineCheck() {
+  const { s, set, setLedger } = useSettings();
+  const r = s.routine;
+  if (!r.enabled || s.routineChecked) return null;
+  const off = () => {
+    set({ routine: { ...r, enabled: false }, routineChecked: true });
+    // Openstaande routineplannen die nooit bewust gekozen zijn, gaan mee weg; zelf gemaakte plannen blijven.
+    setLedger((l) => l.filter((e) => !(e.auto && e.status !== 'charged')));
+  };
+  return (
+    <Card style={styles.ask} testID="routine-check">
+      <H2>Je routine staat aan</H2>
+      <Text style={styles.askT}>WattNu plant elke {DAYS.filter((_, i) => r.days[i]).join(', ')} een laadbeurt, klaar om {r.hour}:00. Wil je dat zo houden?</Text>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+        <Pressable style={[styles.btn, styles.btnYes]} onPress={() => set({ routineChecked: true })} testID="routine-keep"><Text style={styles.btnYesT}>Ja, laten staan</Text></Pressable>
+        <Pressable style={styles.btn} onPress={off} testID="routine-off"><Text style={styles.btnT}>Uitzetten</Text></Pressable>
+      </View>
+    </Card>
+  );
+}
+
+export default function ActivePlan({ onOpenPlanner, onEdit }: { onOpenPlanner?: () => void; onEdit?: (e: LedgerEntry) => void }) {
+  const { s, ledger, setLedger } = useSettings();
+  const needsCheck = s.routine.enabled && !s.routineChecked;
   const active = activePlan(ledger);
   const toConfirm = plansToConfirm(ledger);
   const [reward, setReward] = useState<LedgerEntry | null>(null);
@@ -20,9 +48,10 @@ export default function ActivePlan({ onOpenPlanner }: { onOpenPlanner?: () => vo
     if (charged) setReward(e);
   };
   const total = ledger.reduce((sum, e) => sum + (e.realisedSaving ?? 0), 0);
-  if (!active && toConfirm.length === 0 && !reward) return null;
+  if (!active && toConfirm.length === 0 && !reward && !needsCheck) return null;
   return (
     <View>
+      <RoutineCheck />
       {reward && (
         <Card style={styles.reward} testID="reward">
           <Text style={styles.rewardL}>Goed gepland</Text>
@@ -59,6 +88,7 @@ export default function ActivePlan({ onOpenPlanner }: { onOpenPlanner?: () => vo
           ))}
           {active.auto && active.need && <Small>Accu nu aangenomen op {active.need.socNow}%. Klopt dat niet? Pas het aan onder Laadplan.</Small>}
           {onOpenPlanner && <Pressable onPress={onOpenPlanner}><Text style={styles.link}>Plan aanpassen ›</Text></Pressable>}
+          {onEdit && active.windows.length > 0 && active.windows[0].startMs > Date.now() && <Pressable onPress={() => onEdit(active)} testID="active-edit"><Text style={styles.link}>Plan wijzigen ›</Text></Pressable>}
         </Card>
       )}
     </View>

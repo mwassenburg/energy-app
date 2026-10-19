@@ -49,14 +49,14 @@ export default function DayScreen({ data, transform, unitLabel, offset }: { data
     <View>
       <H1>{offset === 0 ? 'Vandaag' : 'Morgen'}</H1>
       {offset === 0 && <Verdict hours={data.hours} transform={transform} scope="today" days={data.days} />}
-      {offset === 1 && <P muted>{isForecast ? 'De prijzen van morgen zijn rond 13:00 bekend. Tot die tijd zie je de verwachting.' : 'De definitieve prijzen voor morgen.'}</P>}
+      {offset === 1 && <Verdict hours={data.hours} transform={transform} scope="tomorrow" days={data.days} />}
 
       {hours.length === 0 ? (
         <Card style={{ marginTop: 14 }}><P>Geen prijzen voor {labelDay(key + 'T12:00:00', true)}.</P></Card>
       ) : (
         <>
           {/* Backlog 32: goedkoopste venster boven de grafiek */}
-          <View style={{ marginTop: offset === 1 ? 14 : 0 }}>
+          <View>
             <CheapestWindow upcoming={upcoming} start={cw?.start ?? null} mean={cw?.mean ?? null} win={win} setWin={setWin} transform={transform} res={r} showWait={offset === 0 && nowIndex != null && nowIndex >= 0} />
           </View>
 

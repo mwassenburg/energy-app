@@ -8,8 +8,12 @@ export type Routine = { enabled: boolean; days: boolean[]; hour: number; mode: '
 /** Alleen wat nodig is om een bericht te maken; geen kenteken, merk of adresgegevens. */
 /** Backlog 44: melding kort voor het goedkoopste blok van de dag. days: ma..zo; night: ook tussen 23:00 en 07:00. */
 export type BlockAlert = { enabled: boolean; hours: number; days: boolean[]; night?: boolean };
-export type PushSettings = { hasEV: boolean; routine: Routine; profile: Profile; alerts?: boolean; blockAlert?: BlockAlert; weekly?: boolean };
-export type Subscriber = { sub: PushSubscriptionJSON; settings: PushSettings; createdAt: string; lastSent?: string; lastBlockSent?: string; lastWeeklySent?: string };
+/** Backlog 52: seintje voordat je laadplan begint. leadMin: 15, 30 of 60. */
+export type PlanAlert = { enabled: boolean; leadMin: number };
+/** Alleen tijden van de komende plannen; geen auto- of persoonsgegevens. */
+export type PlanTimes = { id: string; firstStartMs: number; firstEndMs: number; lastEndMs: number; deadlineMs: number; auto?: boolean };
+export type PushSettings = { hasEV: boolean; routine: Routine; profile: Profile; alerts?: boolean; blockAlert?: BlockAlert; weekly?: boolean; planAlert?: PlanAlert; plans?: PlanTimes[] };
+export type Subscriber = { sub: PushSubscriptionJSON; settings: PushSettings; createdAt: string; lastSent?: string; lastBlockSent?: string; lastWeeklySent?: string; planSent?: string[] };
 type PushSubscriptionJSON = { endpoint: string; expirationTime?: number | null; keys: { p256dh: string; auth: string } };
 type Forecast = { meta: { generated_at: string }; hours: Hour[]; quarters?: { time: string; price: number }[]; week_summary?: { lines: string[]; text: string } };
 
@@ -205,4 +209,68 @@ export function weeklyMessage(fc: Forecast, s: PushSettings, now = nlParts()): M
   const hm = now.slice(11, 16);
   if (hm < '19:00' || hm >= '20:00') return null;
   return { title: 'Zo ziet de stroomweek eruit', body: ws.lines.join(' '), tag: `week-${key}`, url: '/?tab=week' };
+}
+
+// ---- Backlog 52: "jouw laadplan begint". Wordt elke 15 minuten aangeroepen (api/push/block).
+// Plannen komen van de app (pushSettings.plans); voor een routine zonder plan in de app rekent de server zelf het plan.
+// Nachtplannen (eerste venster begint tussen 23:00 en 07:00): om 22:00 "sluit de auto vanavond aan".
+// Zelfde regel als planAlertAt in src/plans.ts; wijzig ze samen.
+export function planAlertAt(firstStartMs: number, leadMin: number): { atMs: number; night: boolean } {
+  const local = fmtMs(firstStartMs);
+  const h = parseInt(local.slice(0, 2), 10), m = parseInt(local.slice(3, 5), 10);
+  if (h >= 23 || h < 7) {
+    const minutesAfter22 = (h >= 23 ? h - 22 : h + 2) * 60 + m;
+    return { atMs: firstStartMs - minutesAfter22 * 60000, night: true };
+  }
+  return { atMs: firstStartMs - leadMin * 60000, night: false };
+}
+/** Hoe ruim de kwartierlijkse aanroep mag vóórlopen: een seintje van 30 minuten komt zo tussen 23 en 37 minuten van tevoren. */
+export const PLAN_ALERT_SLACK_MIN = 7;
+
+type PlanCandidate = { key: string; firstStartMs: number; firstEndMs: number; lastEndMs: number; nWindows: number };
+function planCandidates(fc: Forecast, s: PushSettings, now: string): PlanCandidate[] {
+  const out: PlanCandidate[] = (s.plans ?? []).map((p) => ({ key: `p-${p.id}`, firstStartMs: p.firstStartMs, firstEndMs: p.firstEndMs, lastEndMs: p.lastEndMs, nWindows: p.firstEndMs === p.lastEndMs ? 1 : 2 }));
+  // Routine: het eerstvolgende routinemoment, als de app daar (nog) geen plan voor doorgaf.
+  const dl = s.hasEV ? nextRoutineDeadline(s.routine, now) : null;
+  if (dl) {
+    const sameDay = fc.hours.find((h) => h.time.startsWith(dl.slice(0, 10)));
+    const dlMs = new Date(`${dl}:00${sameDay ? sameDay.time.slice(19) : '+01:00'}`).getTime();
+    const covered = (s.plans ?? []).some((p) => Math.abs(p.deadlineMs - dlMs) < 3600000);
+    if (!covered && (dlMs - Date.now()) / 3600000 <= 30) {
+      const need: Need = { mode: s.routine.mode, socNow: s.routine.socAssumed, socTarget: s.routine.socTarget, km: 0, kwh: 0 };
+      const plan = makePlan(fc.hours, now, dl, need, s.profile, fc.quarters);
+      if (plan.feasible && plan.windows.length) {
+        const w = plan.windows;
+        out.push({ key: `r-${dl}`, firstStartMs: w[0].startMs, firstEndMs: w[0].endMs, lastEndMs: w[w.length - 1].endMs, nWindows: w.length });
+      }
+    }
+  }
+  return out.sort((a, b) => a.firstStartMs - b.firstStartMs);
+}
+
+/** Het seintje dat nu weg moet (hooguit één per aanroep), met de sleutel om dubbel sturen te voorkomen. */
+export function planStartMessage(fc: Forecast, s: PushSettings, sent: string[] = [], now = nlParts(), nowMs = Date.now()): { msg: Message; key: string } | null {
+  if (!s.hasEV || s.planAlert?.enabled === false) return null;
+  const lead = [15, 30, 60].includes(s.planAlert?.leadMin ?? 30) ? (s.planAlert?.leadMin ?? 30) : 30;
+  for (const c of planCandidates(fc, s, now)) {
+    if (sent.includes(c.key) || c.firstStartMs <= nowMs) continue;
+    const { atMs, night } = planAlertAt(c.firstStartMs, lead);
+    if (nowMs < atMs - PLAN_ALERT_SLACK_MIN * 60000) continue;
+    const start = fmtMs(c.firstStartMs), end = fmtMs(c.firstEndMs);
+    const more = c.nWindows > 1 ? ` Daarna nog een blok, klaar om ${fmtMs(c.lastEndMs)}.` : '';
+    if (night) {
+      const startH = parseInt(start.slice(0, 2), 10);
+      const when = startH >= 23 ? `vanavond om ${start}` : `vannacht om ${start}`;
+      return {
+        key: c.key,
+        msg: { title: 'Sluit de auto vanavond aan', body: `Je laadplan begint ${when} en loopt tot ${end}.${more} Hang de auto voor het slapen aan de lader en zet je autotimer op ${start}.`, tag: `planstart-${c.key}`, url: '/?tab=plan' },
+      };
+    }
+    const mins = Math.max(1, Math.round((c.firstStartMs - nowMs) / 60000));
+    return {
+      key: c.key,
+      msg: { title: `Over ${mins} minuten begint je laadplan`, body: `Laden van ${start} tot ${end}.${more} Hang de auto aan de lader, of zet je autotimer op ${start}.`, tag: `planstart-${c.key}`, url: '/?tab=plan' },
+    };
+  }
+  return null;
 }

@@ -20,7 +20,12 @@ export type Settings = {
   alerts?: boolean; // backlog 35: melding bij negatieve of hoge prijzen (standaard aan zodra meldingen aan staan)
   blockAlert?: BlockAlert; // backlog 44: melding kort voor het goedkoopste blok van de dag (opt-in)
   weekly?: boolean; // backlog 47: weekbericht op zondagavond (opt-in)
+  routineChecked?: boolean; // backlog 55 (bij 34): de gebruiker heeft bevestigd dat een routine van vóór 15 okt aan mag blijven
+  planAlert?: PlanAlert; // backlog 52: seintje kort voordat je laadplan begint (standaard aan zodra meldingen aan staan)
 };
+/** Backlog 52: seintje voordat het eerste laadvenster van een plan begint. Nachtplannen (start 23:00 tot 07:00): om 22:00. */
+export type PlanAlert = { enabled: boolean; leadMin: 15 | 30 | 60 };
+export const DEFAULT_PLAN_ALERT: PlanAlert = { enabled: true, leadMin: 30 };
 export type BlockAlert = { enabled: boolean; hours: number; days: boolean[]; night?: boolean }; // days: ma..zo
 export const DEFAULT_BLOCK_ALERT: BlockAlert = { enabled: false, hours: 3, days: [true, true, true, true, true, true, true], night: false };
 // Standaard tot 80%: dat raden de meeste autofabrikanten aan voor dagelijks gebruik. Bestaande routines houden hun eigen keuze.

@@ -1,10 +1,11 @@
-// Backlog 44 en 47: elke 15 minuten aangeroepen door cron-job.org (Authorization: Bearer PUSH_SECRET of
+// Backlog 44, 47 en 52: elke 15 minuten aangeroepen door cron-job.org (Authorization: Bearer PUSH_SECRET of
 // CRONJOB_ORG_SECRET). Stuurt per abonnee hooguit één blokmelding per dag (goedkoopste blok begint over
-// ~30 minuten) en op zondag tussen 19:00 en 20:00 één weekbericht. Vercel Hobby-crons kunnen alleen
+// ~30 minuten), op zondag tussen 19:00 en 20:00 één weekbericht, en per laadplan één seintje kort voordat
+// het laden begint (52; bij een nachtplan om 22:00). Vercel Hobby-crons kunnen alleen
 // dagelijks, vandaar cron-job.org.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import webpush from 'web-push';
-import { loadSubscribers, saveSubscriber, deleteSubscriber, blockMessage, weeklyMessage } from '../_lib/push';
+import { loadSubscribers, saveSubscriber, deleteSubscriber, blockMessage, weeklyMessage, planStartMessage } from '../_lib/push';
 
 export const config = { maxDuration: 60 };
 
@@ -24,10 +25,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const subs = await loadSubscribers();
-  let block = 0, weekly = 0, removed = 0, failed = 0, candidates = 0;
+  let block = 0, weekly = 0, plan = 0, removed = 0, failed = 0, candidates = 0;
   for (const s of subs) {
-    if (!s.settings.blockAlert?.enabled && !s.settings.weekly) continue;
+    const wantsPlan = s.settings.hasEV && s.settings.planAlert?.enabled !== false && ((s.settings.plans?.length ?? 0) > 0 || s.settings.routine?.enabled);
+    if (!s.settings.blockAlert?.enabled && !s.settings.weekly && !wantsPlan) continue;
     candidates++;
+    // Backlog 52: seintje "jouw laadplan begint", los van de andere meldingen; per plan hooguit één keer.
+    if (wantsPlan) {
+      try {
+        const ps = planStartMessage(fc, s.settings, s.planSent ?? []);
+        if (ps) {
+          await webpush.sendNotification(s.sub as any, JSON.stringify(ps.msg), { TTL: 1800 });
+          s.planSent = [ps.key, ...(s.planSent ?? [])].slice(0, 20);
+          await saveSubscriber(s);
+          plan++;
+        }
+      } catch (e: any) {
+        if (e?.statusCode === 404 || e?.statusCode === 410) { await deleteSubscriber(s.sub.endpoint); removed++; continue; } else failed++;
+      }
+    }
     const todo: { msg: ReturnType<typeof blockMessage>; mark: 'lastBlockSent' | 'lastWeeklySent' }[] = [];
     if (s.settings.blockAlert?.enabled && s.lastBlockSent !== today) todo.push({ msg: blockMessage(fc, s.settings), mark: 'lastBlockSent' });
     if (s.settings.weekly && s.lastWeeklySent !== today) todo.push({ msg: weeklyMessage(fc, s.settings), mark: 'lastWeeklySent' });
@@ -35,12 +51,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!t.msg) continue;
       try {
         await webpush.sendNotification(s.sub as any, JSON.stringify(t.msg), { TTL: 1800 });
-        await saveSubscriber({ ...s, [t.mark]: today });
+        await saveSubscriber({ ...s, [t.mark]: today }); (s as any)[t.mark] = today;
         if (t.mark === 'lastBlockSent') block++; else weekly++;
       } catch (e: any) {
         if (e?.statusCode === 404 || e?.statusCode === 410) { await deleteSubscriber(s.sub.endpoint); removed++; break; } else failed++;
       }
     }
   }
-  return res.status(200).json({ ok: true, candidates, block, weekly, removed, failed, total: subs.length });
+  return res.status(200).json({ ok: true, candidates, block, weekly, plan, removed, failed, total: subs.length });
 }
