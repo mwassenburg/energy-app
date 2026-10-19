@@ -12,6 +12,7 @@ import DaysScreen from './DaysScreen';
 import { useSettings } from '../settings';
 import { useSolar, alignSolar } from '../solar';
 import SolarCard from '../components/SolarCard';
+import PriceBuildup from '../components/PriceBuildup';
 import { sunStyles } from '../components/SunToggle';
 
 /** Backlog 45: hoe zeker de voorspelling per dag is, in één regel onder de weekgrafiek. */
@@ -143,7 +144,8 @@ export default function WeekScreen({ data, transform, unitLabel, onOpenPlanner }
 
       <Card>
         <Pressable onPress={() => setShowInfo(!showInfo)} style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityRole="button"><H2>Hoe werkt dit?</H2><Text style={{ color: C.muted }}>{showInfo ? '▾' : '▸'}</Text></Pressable>
-        {showInfo && <P muted>Met een dynamisch contract betaal je elk uur een andere prijs. De prijzen voor morgen zijn rond 13:00 bekend; de dagen daarna voorspelt WattNu op basis van wind, zon, temperatuur en het weekpatroon. Donkergroen is zeker, lichtgroen is verwacht. Onder Meer zie je hoe goed die verwachting uitkomt.</P>}
+        {showInfo && <P muted>Met een dynamisch contract betaal je elk uur een andere prijs. De prijzen voor morgen zijn rond 13:00 bekend; de dagen daarna voorspelt WattNu op basis van wind, zon, temperatuur en het weekpatroon. Donkergroen is zeker, lichtgroen is verwacht.{simple ? '' : ' Onder Meer zie je hoe goed die verwachting uitkomt.'}</P>}
+        {showInfo && <View style={{ marginTop: 12 }}><PriceBuildup data={data} card={false} /></View>}
       </Card>
     </View>
   );

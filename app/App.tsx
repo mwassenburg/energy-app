@@ -83,9 +83,9 @@ function Shell() {
   // Meldingen aan: server op de hoogte houden van routine en profiel (bepaalt de inhoud van het dagelijkse bericht)
   useEffect(() => {
     if (!s.onboarded || !s.push) return;
-    const t = setTimeout(() => { syncPush(s).catch(() => {}); }, 1500);
+    const t = setTimeout(() => { syncPush(s, ledger).catch(() => {}); }, 1500);
     return () => clearTimeout(t);
-  }, [s.push, s.hasEV, s.routine, s.profile, s.onboarded, s.alerts, s.blockAlert, s.weekly]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.push, s.hasEV, s.routine, s.profile, s.onboarded, s.alerts, s.blockAlert, s.weekly, s.planAlert, ledger]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tabs = ALL_TABS.filter((t) => t.v !== 'plan' || s.hasEV);
   const activeTab: Tab = tabs.some((t) => t.v === tab) ? tab : 'week';

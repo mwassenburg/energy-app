@@ -152,9 +152,15 @@ export function makePlan(hours: Hour[], nowIso: string, deadlineIso: string, nee
       }
     }
   }
+  // Backlog 55 (bij 3): in gewone taal. Laden op meer dan ~7,4 kW kan alleen op 3 fasen; staat de aansluiting op 1 fase,
+  // dan klopt de instelling vrijwel zeker niet (de meeste huizen hebben 3x25 A) en zeggen we dat, in plaats van te waarschuwen.
   if (kw + p.householdKw > p.connectionKw) {
-    const conn = p.phases && p.amps ? `${p.phases}-fase ${p.amps} A (${p.connectionKw.toFixed(1).replace('.', ',')} kW)` : `${p.connectionKw} kW`;
-    result.peakWarning = `${kw} kW laden plus ~${p.householdKw} kW huishouden overschrijdt je aansluiting van ${conn}.`;
+    const n = (v: number) => v.toFixed(1).replace('.', ',').replace(',0', '');
+    const conn = p.phases && p.amps ? `${p.phases === 1 ? '1' : '3'}x${p.amps} A` : null;
+    const onePhaseCantDoIt = p.phases === 1 && kw > 7.4;
+    result.peakWarning = onePhaseCantDoIt
+      ? `Je aansluiting staat op ${conn} (1 fase), maar laden op ${n(kw)} kW kan alleen op 3 fasen. Kijk op de hoofdschakelaar in je meterkast: staat daar 3x25 A of 3x35 A, pas het dan aan onder Meer › Mijn auto.`
+      : `Laden (${n(kw)} kW) plus de rest van het huis (ongeveer ${n(p.householdKw)} kW) is meer dan je aansluiting${conn ? ` van ${conn}` : ''} aankan (${n(p.connectionKw)} kW). De hoofdschakelaar kan dan uitvallen; laad wat langzamer of zet tijdens het laden geen grote apparaten aan.`;
   }
   return result;
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput, ActivityIndicator } from 'react-native';
 import Slider from '@react-native-community/slider';
 import type { Forecast } from '../types';
+import type { LedgerEntry } from '../store';
 import { Card, H1, H2, P, Small, Pills } from '../components/ui';
 import PriceChart from '../components/PriceChart';
 import ActivePlan from '../components/ActivePlan';
@@ -9,8 +10,9 @@ import { CarFields } from '../components/CarFields';
 import { Wheel } from '../components/Wheel';
 import { nowIso, nowIsoMinute, todayKey, labelDay, SUPPLIERS, allIn } from '../lib';
 import { requestPlan, rawNeedKwh, needKwh, fullRangeKm, usableKwh, type Need, type Plan, type Window } from '../planner';
-import { useSettings } from '../settings';
-import { localToMs, toEntry, upsert, ensureRoutinePlan, nextRoutineDeadline, fmtDay, fmtTime, eur } from '../plans';
+import { useSettings, DEFAULT_PLAN_ALERT } from '../settings';
+import { pushSupported, enablePush } from '../push';
+import { localToMs, toEntry, upsert, ensureRoutinePlan, nextRoutineDeadline, fmtDay, fmtTime, eur, planAlertAt } from '../plans';
 import { C } from '../theme';
 
 // Laadplan (backlog 3, 9, 11, 38): klaar-moment met snelkeuzes en draaiwiel, behoefte standaard
@@ -111,10 +113,29 @@ export default function PlanScreen({ data }: { data: Forecast }) {
 
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const planKey = plan ? `${dl}|${plan.needKwh.toFixed(2)}|${plan.cost.toFixed(3)}` : null;
+  // Backlog 49: een plan uit de lijst wijzigen. Het formulier hieronder wordt gevuld met dat plan;
+  // "Dit plan gebruiken" vervangt het dan, ook als je de klaar-tijd verandert.
+  const [editing, setEditing] = useState<LedgerEntry | null>(null);
+  const formRef = useRef<View>(null);
   const usePlan = () => {
     if (!plan?.feasible) return;
-    setLedger((l) => upsert(l, toEntry(plan, dlMs, profile.supplier, false, need)));
+    const editId = editing?.id;
+    setLedger((l) => upsert(editId ? l.filter((x) => x.id !== editId) : l, toEntry(plan, dlMs, profile.supplier, false, need)));
     setSavedKey(planKey);
+    setEditing(null);
+  };
+  const editPlan = (e: LedgerEntry) => {
+    const local = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).format(new Date(e.deadlineMs)).replace(' ', 'T');
+    const d = dayOffsetOf(local.slice(0, 10));
+    if (d >= 0 && d <= maxDay) { setDay(d); setHour(parseInt(local.slice(11, 13), 10)); }
+    if (e.need) setNeed({ ...need, ...e.need, mode: e.need.mode as Need['mode'] });
+    setEditing(e);
+    setSavedKey(null);
+    try { (formRef.current as any)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); } catch {}
+  };
+  const deletePlan = (id: string) => {
+    setLedger((l) => l.filter((x) => x.id !== id));
+    if (editing?.id === id) setEditing(null);
   };
 
   // ----- Overig -----
@@ -160,7 +181,7 @@ export default function PlanScreen({ data }: { data: Forecast }) {
         <View style={styles.saved}><Text style={styles.savedL}>bespaard</Text><Text style={styles.savedV}>{eur(totalRealised)}</Text>{anyMeasured && <Text style={styles.savedL}>deels gemeten</Text>}</View>
       </View>
 
-      <View style={{ marginTop: 14 }}><ActivePlan /></View>
+      <View style={{ marginTop: 14 }}><ActivePlan onEdit={editPlan} /></View>
 
       {s.level === 'vanzelf' && (
         <Card>
@@ -173,11 +194,18 @@ export default function PlanScreen({ data }: { data: Forecast }) {
               <Small>WattNu maakt het plan voor je volgende routine-moment automatisch. Routine aanpassen kan onder Meer.</Small>
             </View>
           ) : (
-            <P muted>Je routine staat nog uit. Kies onder Meer › Mijn instellingen je dagen en tijd en zet hem aan; pas dan plant WattNu elke dag voor je. Tot die tijd maak je hieronder zelf een plan, en WattNu vraagt alleen naar plannen die je zelf maakte.</P>
+            <P muted>Je routine staat nog uit. Zet hem aan onder Meer › Routine en kies je dagen en tijd; pas dan plant WattNu elke dag voor je. Tot die tijd maak je hieronder zelf een plan, en WattNu vraagt alleen naar plannen die je zelf maakte.</P>
           )}
         </Card>
       )}
 
+      <View ref={formRef} />
+      {editing && (
+        <Card style={styles.editBar} testID="editing">
+          <Text style={styles.editT}>Je wijzigt het plan voor {fmtDay(editing.deadlineMs)} {fmtTime(editing.deadlineMs)}. Pas hieronder aan en tik op "Dit plan gebruiken".</Text>
+          <Pressable onPress={() => setEditing(null)}><Text style={styles.editLink}>Annuleren</Text></Pressable>
+        </Card>
+      )}
       <Card>
         <H2>Wanneer moet de auto klaar zijn?</H2>
         <Pills options={quick.map(({ v, l }) => ({ v, l }))} value={quickValue} onChange={pickQuick} />
@@ -191,10 +219,17 @@ export default function PlanScreen({ data }: { data: Forecast }) {
       <Card>
         <H2>Hoeveel wil je laden?</H2>
         <Pills options={needOptions} value={need.mode} onChange={(m) => setNeed({ ...need, mode: m })} />
-        {(need.mode === 'full' || need.mode === 'target') && <SocSlider label="Hoe vol is de accu nu?" value={need.socNow} onChange={(v) => setNeed({ ...need, socNow: v })} />}
+        {(need.mode === 'full' || need.mode === 'target') && (
+          <View>
+            <SocSlider label="Hoe vol is de accu nu?" value={need.socNow} onChange={(v) => setNeed({ ...need, socNow: v })} />
+            <Small>Zie het dashboard of de app van je auto. We laden vanaf {need.socNow}% tot {need.mode === 'full' ? '100' : need.socTarget}%.</Small>
+          </View>
+        )}
         {need.mode === 'target' && !simple && <SocSlider label="Tot hoeveel procent laden?" value={need.socTarget} min={10} onChange={(v) => setNeed({ ...need, socTarget: v })} />}
-        {need.mode === 'km' && <Stepper value={need.km} unit="km" step={25} onChange={(v) => setNeed({ ...need, km: v })} testID="km" />}
-        {need.mode === 'kwh' && <Stepper value={need.kwh} unit="kWh" step={5} onChange={(v) => setNeed({ ...need, kwh: v })} testID="kwh" />}
+        {/* Backlog 55 (bij 11): niet meer kilometers of kWh in te vullen dan een volle accu kan. */}
+        {need.mode === 'km' && <Stepper value={need.km} unit="km" step={25} max={Math.floor(fullRangeKm(profile))} onChange={(v) => setNeed({ ...need, km: v })} testID="km" />}
+        {need.mode === 'kwh' && <Stepper value={need.kwh} unit="kWh" step={5} max={Math.floor(usableKwh(profile))} onChange={(v) => setNeed({ ...need, kwh: v })} testID="kwh" />}
+        {need.mode === 'km' && <Small>Een volle accu is ongeveer {Math.floor(fullRangeKm(profile))} km; meer kun je niet invullen.</Small>}
         <Small>{needLine}</Small>
         {need.mode === 'target' && simple && <Small>Tot 80% is wat de meeste autofabrikanten aanraden voor dagelijks gebruik; dat is beter voor de accu.</Small>}
       </Card>
@@ -238,8 +273,8 @@ export default function PlanScreen({ data }: { data: Forecast }) {
           {!simple && !plan.usedKnownInstead && plan.knownAlternative && <Text style={styles.note}>Alternatief zonder verwachte uren: {eur(plan.knownAlternative.saving)} bespaard.</Text>}
           {plan.peakWarning && <Text style={[styles.note, styles.noteErr]}>{plan.peakWarning}</Text>}
           {savedKey === planKey
-            ? <View style={styles.savedBox}><Text style={styles.savedBoxT}>✓ Dit plan staat in je lijst. Na {fmtDay(dlMs)} {fmtTime(dlMs)} vragen we of het gelukt is.</Text></View>
-            : <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} onPress={usePlan} disabled={busy} testID="use-plan"><Text style={styles.ctaText}>Dit plan gebruiken</Text></Pressable>}
+            ? <View style={styles.savedBox}><Text style={styles.savedBoxT}>✓ Dit plan staat in je lijst. Na {fmtDay(dlMs)} {fmtTime(dlMs)} vragen we of het gelukt is.</Text><PlanAlertLine firstStartMs={plan.windows[0]?.startMs} /></View>
+            : <Pressable style={[styles.cta, busy && { opacity: 0.6 }]} onPress={usePlan} disabled={busy} testID="use-plan"><Text style={styles.ctaText}>{editing ? 'Wijziging opslaan' : 'Dit plan gebruiken'}</Text></Pressable>}
           {!simple && (
             <View style={{ marginTop: 12 }}>
               <PriceChart hours={chartHours} transform={(p) => allIn(p, profile.supplier)} mode={chartHours.length > 30 ? 'week' : 'day'} height={160} highlights={highlights} />
@@ -265,27 +300,115 @@ export default function PlanScreen({ data }: { data: Forecast }) {
         )}
       </Card>
 
-      <Card>
-        <H2>Mijn besparingen</H2>
-        {ledger.length === 0 && <P muted>Nog geen plannen. Tik op "Dit plan gebruiken"; na het klaar-moment vragen we of het gelukt is en zie je hier wat je bespaarde.</P>}
-        {ledger.slice(0, 15).map((e) => (
-          <View key={e.id} style={styles.row}>
-            <Text style={styles.rowT}><Text style={{ fontWeight: '700' }}>{fmtDay(e.deadlineMs)} {fmtTime(e.deadlineMs)}</Text> · {e.needKwh.toFixed(0)} kWh{e.auto ? ' · routine' : ''}</Text>
-            {e.status === 'planned' ? <Text style={[styles.st, { color: C.muted }]}>{e.deadlineMs > Date.now() ? 'gepland' : 'wacht op bevestiging'} · {eur(e.plannedSaving)}</Text>
-              : e.status === 'charged' ? <Text style={[styles.st, { color: C.accent }]}>✓ {eur(e.realisedSaving ?? 0)}{e.realised ? ' gemeten' : ' verwacht'}</Text>
-              : <Text style={[styles.st, { color: C.muted }]}>overgeslagen</Text>}
+      <PlanList ledger={ledger} onEdit={editPlan} onDelete={deletePlan} editingId={editing?.id ?? null} />
+    </View>
+  );
+}
+
+/**
+ * Backlog 49: Mijn besparingen. Elk plan is open te tikken voor de details, te wijzigen (zolang het nog moet
+ * beginnen) en te verwijderen. Overgeslagen plannen staan ingeklapt onderaan, zodat de lijst niet volloopt.
+ */
+function PlanList({ ledger, onEdit, onDelete, editingId }: { ledger: LedgerEntry[]; onEdit: (e: LedgerEntry) => void; onDelete: (id: string) => void; editingId: string | null }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [showSkipped, setShowSkipped] = useState(false);
+  const main = ledger.filter((e) => e.status !== 'skipped');
+  const skipped = ledger.filter((e) => e.status === 'skipped');
+  const now = Date.now();
+  const row = (e: LedgerEntry) => {
+    const isOpen = open === e.id;
+    const future = e.status === 'planned' && e.windows.length > 0 && e.windows[0].startMs > now;
+    return (
+      <View key={e.id} style={styles.rowWrap}>
+        <Pressable onPress={() => { setOpen(isOpen ? null : e.id); setConfirmDel(null); }} style={styles.row} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} testID={`plan-row-${e.id}`}>
+          <Text style={styles.rowT}><Text style={{ fontWeight: '700' }}>{fmtDay(e.deadlineMs)} {fmtTime(e.deadlineMs)}</Text> · {e.needKwh.toFixed(0)} kWh{e.auto ? ' · routine' : ''}{editingId === e.id ? ' · wordt gewijzigd' : ''}</Text>
+          {e.status === 'planned' ? <Text style={[styles.st, { color: C.muted }]}>{e.deadlineMs > now ? 'gepland' : 'wacht op bevestiging'} · {eur(e.plannedSaving)}</Text>
+            : e.status === 'charged' ? <Text style={[styles.st, { color: C.accent }]}>✓ {eur(e.realisedSaving ?? 0)}{e.realised ? ' gemeten' : ' verwacht'}</Text>
+            : <Text style={[styles.st, { color: C.muted }]}>overgeslagen</Text>}
+          <Text style={styles.chev}>{isOpen ? '▾' : '▸'}</Text>
+        </Pressable>
+        {isOpen && (
+          <View style={styles.detail} testID={`plan-detail-${e.id}`}>
+            {e.windows.map((w, i) => (
+              <Text key={i} style={styles.detailT}>Laden {fmtDay(w.startMs)} {fmtTime(w.startMs)} tot {fmtTime(w.endMs)} · {w.kwh.toFixed(1).replace('.', ',')} kWh{w.forecast ? ' (verwacht)' : ''}</Text>
+            ))}
+            <Text style={styles.detailT}>Kost {eur(e.plannedCost)}; meteen laden had {eur(e.naiveCost)} gekost.{e.need ? ` ${needText(e.need)}` : ''}</Text>
+            {e.auto && <Text style={styles.detailS}>Dit plan maakte je routine. Wil je geen routineplannen meer, zet de routine dan uit onder Meer › Routine.</Text>}
+            <View style={styles.detailBtns}>
+              {future && <Pressable onPress={() => onEdit(e)} style={styles.btnLine} testID={`plan-edit-${e.id}`}><Text style={styles.btnLineT}>Wijzigen</Text></Pressable>}
+              {confirmDel === e.id ? (
+                <>
+                  <Text style={styles.detailS}>{e.status === 'charged' ? 'De besparing telt dan niet meer mee. ' : ''}Zeker weten?</Text>
+                  <Pressable onPress={() => { onDelete(e.id); setOpen(null); setConfirmDel(null); }} style={[styles.btnLine, styles.btnDanger]} testID={`plan-delete-yes-${e.id}`}><Text style={[styles.btnLineT, { color: '#fff' }]}>Ja, verwijderen</Text></Pressable>
+                  <Pressable onPress={() => setConfirmDel(null)} style={styles.btnLine}><Text style={styles.btnLineT}>Nee</Text></Pressable>
+                </>
+              ) : (
+                <Pressable onPress={() => setConfirmDel(e.id)} style={styles.btnLine} testID={`plan-delete-${e.id}`}><Text style={[styles.btnLineT, { color: C.warn }]}>Verwijderen</Text></Pressable>
+              )}
+            </View>
           </View>
-        ))}
-        {ledger.some((e) => e.status === 'charged') && (
-          <Small>
-            "Gemeten" betekent: wat de laadpaal die uren werkelijk aan de auto gaf, tegen de echte uurprijs.
-            "Verwacht" is nog de besparing die het plan vooraf berekende.
-            {ledger.some((e) => (e.realised?.estKwh ?? 0) > 0.05)
-              ? ' Uren die de laadpaal in één keer meldde zitten niet in de gemeten besparing; die staan apart op het interne tabblad Laadpaal.'
-              : ''}
-          </Small>
         )}
-      </Card>
+      </View>
+    );
+  };
+  return (
+    <Card>
+      <H2>Mijn besparingen</H2>
+      {ledger.length === 0 && <P muted>Nog geen plannen. Tik op "Dit plan gebruiken"; na het klaar-moment vragen we of het gelukt is en zie je hier wat je bespaarde.</P>}
+      {main.length > 0 && <Small>Tik op een plan voor de details, om het te wijzigen of te verwijderen.</Small>}
+      {main.slice(0, 15).map(row)}
+      {skipped.length > 0 && (
+        <View>
+          <Pressable onPress={() => setShowSkipped(!showSkipped)} style={styles.row} testID="skipped-toggle">
+            <Text style={[styles.rowT, { color: C.muted }]}>Overgeslagen ({skipped.length})</Text>
+            <Text style={styles.chev}>{showSkipped ? '▾' : '▸'}</Text>
+          </Pressable>
+          {showSkipped && skipped.slice(0, 30).map(row)}
+        </View>
+      )}
+      {ledger.some((e) => e.status === 'charged') && (
+        <Small>
+          "Gemeten" betekent: wat de laadpaal die uren werkelijk aan de auto gaf, tegen de echte uurprijs.
+          "Verwacht" is nog de besparing die het plan vooraf berekende.
+          {ledger.some((e) => (e.realised?.estKwh ?? 0) > 0.05)
+            ? ' Uren die de laadpaal in één keer meldde zitten niet in de gemeten besparing; die staan apart op het interne tabblad Laadpaal.'
+            : ''}
+        </Small>
+      )}
+    </Card>
+  );
+}
+function needText(n: NonNullable<LedgerEntry['need']>): string {
+  if (n.mode === 'km') return `Voor ${n.km} km.`;
+  if (n.mode === 'kwh') return `${n.kwh} kWh gevraagd.`;
+  if (n.mode === 'full') return `Vol, vanaf ${n.socNow}%.`;
+  return `Tot ${n.socTarget}%, vanaf ${n.socNow}%.`;
+}
+
+/** Backlog 52: wanneer het seintje komt, of een knop om meldingen aan te zetten. */
+function PlanAlertLine({ firstStartMs }: { firstStartMs?: number }) {
+  const { s, set, ledger } = useSettings();
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!firstStartMs) return null;
+  const pa = { ...DEFAULT_PLAN_ALERT, ...(s.planAlert ?? {}) };
+  const { atMs, night } = planAlertAt(firstStartMs, pa.leadMin);
+  if (s.push && pa.enabled) {
+    const when = atMs <= Date.now() ? 'zo meteen' : `${fmtDay(atMs)} om ${fmtTime(atMs)}`;
+    return <Text style={styles.savedBoxS}>{night ? `Het laden begint 's nachts. Je krijgt ${when} een seintje om de auto vanavond aan te sluiten.` : `Je krijgt ${when} een seintje om de auto aan te sluiten.`} Aanpassen kan onder Meer › Meldingen.</Text>;
+  }
+  if (s.push && !pa.enabled) return <Text style={styles.savedBoxS}>Het seintje voor je laadplan staat uit (Meer › Meldingen).</Text>;
+  if (!pushSupported()) return <Text style={styles.savedBoxS}>Meldingen werken in deze browser niet; zet zelf een wekker of de autotimer op {fmtTime(firstStartMs)}.</Text>;
+  const turnOn = async () => {
+    setMsg(null);
+    try { const next = { ...s, push: true, planAlert: pa }; await enablePush(next, ledger); set({ push: true, planAlert: pa }); }
+    catch (e: any) { setMsg(e?.message ?? 'Mislukt.'); }
+  };
+  return (
+    <View style={{ marginTop: 8 }}>
+      <Text style={styles.savedBoxS}>Wil je een seintje als het laden begint{night ? ' (bij laden in de nacht om 22:00)' : ''}?</Text>
+      <Pressable onPress={turnOn} style={styles.ctaSmall} testID="plan-alert-on"><Text style={styles.ctaText}>Seintje aanzetten</Text></Pressable>
+      {msg && <Text style={styles.savedBoxS}>{msg}</Text>}
     </View>
   );
 }
@@ -304,19 +427,22 @@ export function SocSlider({ label, value, onChange, min = 0 }: { label: string; 
 }
 
 /** Groot getal met min en plus (backlog 11): te bedienen zonder toetsenbord, maar ook direct te typen. */
-function Stepper({ value, unit, step, onChange, testID }: { value: number; unit: string; step: number; onChange: (v: number) => void; testID?: string }) {
+function Stepper({ value, unit, step, max, onChange, testID }: { value: number; unit: string; step: number; max?: number; onChange: (v: number) => void; testID?: string }) {
   const [txt, setTxt] = useState(String(value));
   useEffect(() => { setTxt(String(value)); }, [value]);
-  const bump = (d: number) => onChange(Math.max(0, Math.round((value + d) / step) * step));
+  const clamp = (v: number) => (max != null && max > 0 ? Math.min(max, Math.max(0, v)) : Math.max(0, v));
+  // Een te hoge waarde (bijvoorbeeld na het wisselen van auto) meteen terugzetten naar wat de accu kan.
+  useEffect(() => { if (max != null && max > 0 && value > max) onChange(max); }, [max]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bump = (d: number) => onChange(clamp(Math.round((value + d) / step) * step));
   return (
     <View style={styles.stepper}>
       <Pressable onPress={() => bump(-step)} style={styles.stepBtn} accessibilityLabel={`${step} ${unit} minder`} testID={testID ? `${testID}-minus` : undefined}><Text style={styles.stepBtnT}>−</Text></Pressable>
       <View style={styles.stepMid}>
         <TextInput value={txt} keyboardType="number-pad" inputMode="numeric" style={styles.stepInput} testID={testID ? `${testID}-input` : undefined}
-          onChangeText={(t) => { setTxt(t); const v = parseFloat(t.replace(',', '.')); if (!isNaN(v)) onChange(v); }} selectTextOnFocus />
+          onChangeText={(t) => { const v = parseFloat(t.replace(',', '.')); if (isNaN(v)) { setTxt(t); return; } const c = clamp(v); setTxt(c === v ? t : String(c)); onChange(c); }} selectTextOnFocus />
         <Text style={styles.stepUnit}>{unit}</Text>
       </View>
-      <Pressable onPress={() => bump(step)} style={styles.stepBtn} accessibilityLabel={`${step} ${unit} meer`} testID={testID ? `${testID}-plus` : undefined}><Text style={styles.stepBtnT}>+</Text></Pressable>
+      <Pressable onPress={() => bump(step)} disabled={max != null && value >= max} style={[styles.stepBtn, max != null && value >= max && { opacity: 0.35 }]} accessibilityLabel={`${step} ${unit} meer`} testID={testID ? `${testID}-plus` : undefined}><Text style={styles.stepBtnT}>+</Text></Pressable>
     </View>
   );
 }
@@ -366,6 +492,7 @@ const styles = StyleSheet.create({
   ctaText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   savedBox: { marginTop: 14, backgroundColor: C.accentSoft, borderRadius: 12, padding: 12 },
   savedBoxT: { color: C.accent, fontWeight: '700', fontSize: 15, lineHeight: 21 },
+  savedBoxS: { color: C.ink, fontSize: 14, lineHeight: 20, marginTop: 6 },
   err: { color: C.warn, fontSize: 15, lineHeight: 22 },
   result: { backgroundColor: '#F2FAF5' },
   resultHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -391,7 +518,19 @@ const styles = StyleSheet.create({
   stepMid: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4 },
   stepInput: { fontSize: 40, fontWeight: '800', color: C.ink, letterSpacing: -1, textAlign: 'center', minWidth: 90, paddingVertical: 4 },
   stepUnit: { fontSize: 18, color: C.muted, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line, gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line, gap: 8 },
+  rowWrap: {},
+  chev: { color: C.muted, fontSize: 14, width: 14, textAlign: 'right' },
+  detail: { backgroundColor: C.bg, borderRadius: 10, padding: 12, marginBottom: 8 },
+  detailT: { fontSize: 14, color: C.ink, lineHeight: 20 },
+  detailS: { fontSize: 13, color: C.muted, lineHeight: 18, marginTop: 4 },
+  detailBtns: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10 },
+  btnLine: { borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#fff' },
+  btnLineT: { fontWeight: '700', color: C.ink, fontSize: 14 },
+  btnDanger: { backgroundColor: C.warn, borderColor: C.warn },
+  editBar: { backgroundColor: '#FDF3E3', borderColor: '#F1D9AE', flexDirection: 'row', alignItems: 'center', gap: 10 },
+  editT: { flex: 1, fontSize: 14, color: C.ink, lineHeight: 20 },
+  editLink: { color: C.accent, fontWeight: '700' },
   rowT: { flex: 1, fontSize: 14, color: C.ink },
   st: { fontSize: 13, fontWeight: '700' },
   field: { flexBasis: '47%', flexGrow: 1, marginTop: 6 },

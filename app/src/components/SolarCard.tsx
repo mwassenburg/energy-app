@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { Forecast } from '../types';
-import { Card, H2, P, Small } from './ui';
+import { Card, H2, P, Small, Pills } from './ui';
 import { labelDay, todayKey, nowIso } from '../lib';
 import { useSettings } from '../settings';
 import { totalWp, type SolarHours } from '../solar';
@@ -24,6 +24,7 @@ const eur = (v: number) => `€ ${v.toFixed(2).replace('.', ',')}`;
  */
 export default function SolarCard({ data, transform, solar, scope }: { data: Forecast; transform: (p: number) => number; solar: SolarHours | null; scope: 'today' | 'tomorrow' | 'week' }) {
   const { s, simple } = useSettings();
+  const [unit, setUnit] = useState<'kwh' | 'eur'>('kwh'); // backlog 56
   if (!s.profile.hasSolar) return null;
   if (totalWp(s.profile) <= 0) {
     return (
@@ -37,20 +38,32 @@ export default function SolarCard({ data, transform, solar, scope }: { data: For
 
   if (scope === 'week') {
     const days = data.days.map((d) => d.date).filter((k) => k >= todayKey(0)).slice(0, 7);
-    const per = days.map((k) => ({ k, v: Object.entries(solar).filter(([t]) => t.startsWith(k)).reduce((a, [, v]) => a + v, 0) }));
-    const max = Math.max(0.1, ...per.map((x) => x.v));
+    // Backlog 56: per dag in kWh of in euro's. Euro's = elk uur de verwachte kWh maal jouw prijs van dat uur
+    // (wat je niet hoeft te kopen als je de stroom zelf gebruikt; zelfde rekenregel als de kaart op Vandaag).
+    const price = new Map(data.hours.map((h) => [h.time.slice(0, 13), transform(h.price)]));
+    const per = days.map((k) => {
+      const hs = Object.entries(solar).filter(([t]) => t.startsWith(k));
+      return { k, v: hs.reduce((a, [, v]) => a + v, 0), e: hs.reduce((a, [t, v]) => a + v * Math.max(0, price.get(t.slice(0, 13)) ?? 0), 0) };
+    });
+    const show = (x: { v: number; e: number }) => (unit === 'eur' ? x.e : x.v);
+    const max = Math.max(0.1, ...per.map(show));
     const total = per.reduce((a, x) => a + x.v, 0);
+    const totalE = per.reduce((a, x) => a + x.e, 0);
     return (
       <Card style={styles.card}>
-        <H2>☀ Je zonnepanelen deze week</H2>
-        <Text style={[styles.big, simple && styles.bigSimple]}>Naar verwachting {kwh(total)}</Text>
+        <View style={styles.head}>
+          <H2>☀ Je zonnepanelen deze week</H2>
+          <Pills options={[{ v: 'kwh', l: 'kWh' }, { v: 'eur', l: '€' }]} value={unit} onChange={(v) => setUnit(v as 'kwh' | 'eur')} big={false} />
+        </View>
+        <Text style={[styles.big, simple && styles.bigSimple]} testID="solar-week-total">{unit === 'eur' ? `Naar verwachting ${eur(totalE)} waard` : `Naar verwachting ${kwh(total)}`}</Text>
         {per.map((x) => (
           <View key={x.k} style={styles.row}>
             <Text style={[styles.day, simple && styles.daySimple]}>{labelDay(x.k + 'T12:00:00')}</Text>
-            <View style={styles.barWrap}><View style={[styles.bar, { width: `${(x.v / max) * 100}%` }]} /></View>
-            <Text style={[styles.val, simple && styles.valSimple]}>{kwh(x.v)}</Text>
+            <View style={styles.barWrap}><View style={[styles.bar, { width: `${(show(x) / max) * 100}%` }]} /></View>
+            <Text style={[styles.val, simple && styles.valSimple]}>{unit === 'eur' ? eur(x.e) : kwh(x.v)}</Text>
           </View>
         ))}
+        {unit === 'eur' && <Small>Waard als je de stroom zelf gebruikt: per uur de verwachte opbrengst maal jouw prijs van dat uur.{!simple ? ' Tot en met 2026 levert terugleveren via salderen ongeveer hetzelfde op; vanaf 2027 minder.' : ''}</Small>}
         {!simple && <Small>{basis(s.profile)}</Small>}
       </Card>
     );
@@ -83,6 +96,7 @@ export default function SolarCard({ data, transform, solar, scope }: { data: For
 }
 
 const styles = StyleSheet.create({
+  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
   card: { borderColor: '#F1DE9E', backgroundColor: '#FFFCF2' },
   big: { fontSize: 20, fontWeight: '800', color: C.sunInk, marginBottom: 6 },
   bigSimple: { fontSize: 24 },

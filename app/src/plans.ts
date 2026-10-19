@@ -69,3 +69,28 @@ export async function ensureRoutinePlan(data: Forecast, profile: Profile, r: Rou
   const entry = toEntry(plan, dlMs, profile.supplier, true, need);
   return { entry, ledger: upsert(ledger, entry), plan };
 }
+
+/**
+ * Backlog 52: wanneer het seintje "je laadplan begint" komt. Begint het eerste laadvenster tussen 23:00 en 07:00,
+ * dan om 22:00 de avond ervoor ("sluit de auto vanavond aan"); anders `leadMin` minuten van tevoren.
+ * Dezelfde regel staat in api/_lib/push.ts (planAlertAt); wijzig ze samen.
+ */
+export function planAlertAt(firstStartMs: number, leadMin: number): { atMs: number; night: boolean } {
+  const local = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(firstStartMs));
+  const h = parseInt(local.slice(0, 2), 10), m = parseInt(local.slice(3, 5), 10);
+  if (h >= 23 || h < 7) {
+    const minutesAfter22 = (h >= 23 ? h - 22 : h + 2) * 60 + m;
+    return { atMs: firstStartMs - minutesAfter22 * 60000, night: true };
+  }
+  return { atMs: firstStartMs - leadMin * 60000, night: false };
+}
+
+/** De komende plannen die de server nodig heeft voor het seintje (52): alleen tijden, geen auto- of persoonsgegevens. */
+export function upcomingPlanTimes(l: LedgerEntry[]): { id: string; firstStartMs: number; firstEndMs: number; lastEndMs: number; deadlineMs: number; auto: boolean }[] {
+  const now = Date.now();
+  return l
+    .filter((e) => e.status === 'planned' && e.windows.length && e.windows[e.windows.length - 1].endMs > now)
+    .sort((a, b) => a.windows[0].startMs - b.windows[0].startMs)
+    .slice(0, 5)
+    .map((e) => ({ id: e.id, firstStartMs: e.windows[0].startMs, firstEndMs: e.windows[0].endMs, lastEndMs: e.windows[e.windows.length - 1].endMs, deadlineMs: e.deadlineMs, auto: !!e.auto }));
+}
