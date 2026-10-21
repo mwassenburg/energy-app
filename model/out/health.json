@@ -10,7 +10,7 @@
   },
   "price_source": {
    "ok": true,
-   "info": "energy-charts (Fraunhofer ISE); aanvulling EnergyZero, 24 uur tot 22-10 23:00"
+   "info": "energy-charts (Fraunhofer ISE)"
   },
   "weather_archive": {
    "ok": true,
@@ -29,16 +29,16 @@
    "info": "geladen"
   },
   "ned_snapshot": {
-   "ok": true,
-   "info": "t/m 2026-10-28"
+   "ok": false,
+   "error": "NED HTTP 503: <html>\r\n  <head>\r\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\r\n\r\n    <style type=\"text/css\""
   }
  },
  "ok": true,
  "price_source": "energy-charts",
  "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
  "tomorrow_published": true,
- "generated_at": "2026-10-21T13:19:35.962368+02:00",
+ "generated_at": "2026-10-21T18:36:54.065062+02:00",
  "anchor_day": "2026-10-22",
- "duration_s": 527,
+ "duration_s": 349,
  "forecast_hours": 216
 }
