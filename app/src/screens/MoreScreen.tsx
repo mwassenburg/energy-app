@@ -5,9 +5,11 @@ import { Card, H1, H2, P, Small, Pills, Stat } from '../components/ui';
 import { fmt, labelDay, labelFull, hourOf, SUPPLIERS, SUPPLIER_OPTIONS, SUPPLIERS_UPDATED } from '../lib';
 import { useSettings, QUARTER_SUPPLIERS, DEFAULT_BLOCK_ALERT, DEFAULT_PLAN_ALERT, DEFAULT_ROUTINE, type BlockAlert, type PlanAlert, type Level, type ViewMode } from '../settings';
 import { totalWp } from '../solar';
-import PriceBuildup from '../components/PriceBuildup';
+import PriceBuildup, { buildup } from '../components/PriceBuildup';
+import OverviewPanel, { overviewSummary } from '../components/Overview';
 import { CarFields, SolarFields } from '../components/CarFields';
 import { pushSupported, isIosNotInstalled, enablePush, disablePush } from '../push';
+import { Wheel } from '../components/Wheel';
 import { C } from '../theme';
 
 const records = require('../../assets/records.json');
@@ -27,11 +29,12 @@ const pct0 = (v?: number) => v == null ? '–' : `${Math.round(v * 100)}%`;
 
 /**
  * Backlog 15: trefzekerheid in gewone taal. Bron: data.accuracy (backtest, uit model/out/metrics.json) en
- * data.track.periods["30_schoon"] (live, laatste 30 dagen). Oude forecast.json zonder accuracy valt terug op holdout_mae.
+ * data.accuracy.live (onze eigen cijfers van de laatste 30 dagen; sinds D18 zit de meting tegenover
+ * WattWanneer niet meer in de openbare forecast). Oude forecast.json zonder accuracy valt terug op holdout_mae.
  */
 function Trefzekerheid({ data, transform }: { data: Forecast; transform: (p: number) => number }) {
   const acc = data.accuracy;
-  const live = data.track?.periods?.['30_schoon']?.ours;
+  const live = acc?.live;
   if (!acc) {
     const mae = data.meta.holdout_mae;
     return (
@@ -90,7 +93,7 @@ function Trefzekerheid({ data, transform }: { data: Forecast; transform: (p: num
       )}
       <Small>
         Gemeten over {acc.days} dagen, {maand(a)} tot en met {maand(b)} {b.slice(0, 4)}, achteraf en eerlijk: per dag alleen met de prijzen en weersverwachting die er toen waren. "Blok exact" is streng: in de vlakke middagdip schelen twee uren vaak minder dan een halve cent, dan is het exacte uur een muntworp. Daarom tellen we ook "binnen 1 uur".
-        {live?.headline?.mae != null ? ` In de praktijk, afgelopen 30 dagen: ${ct1(live.headline.mae)} ernaast voor morgen en ${pct0(live.headline.bullseye_1h)} binnen een uur.` : ''}
+        {live?.mae != null ? ` In de praktijk, afgelopen ${live.days ?? 30} dagen: ${ct1(live.mae)} ernaast voor morgen en ${pct0(live.bullseye_1h)} binnen een uur.` : ''}
       </Small>
     </View>
   );
@@ -99,23 +102,34 @@ function Trefzekerheid({ data, transform }: { data: Forecast; transform: (p: num
 export default function MoreScreen({ data, transform }: { data: Forecast; transform: (p: number) => number }) {
   const [tab, setTab] = useState<'hour' | 'day' | 'year'>('hour');
   const [open, setOpen] = useState<number | null>(null);
-  const { simple } = useSettings();
+  const { s: instellingen, simple, ledger } = useSettings();
   const mae = data.meta.holdout_mae;
   const years = Object.entries(records.year as Record<string, number>);
   const neg = records.negative_hours_per_year as Record<string, number>;
   const maxY = Math.max(...years.map(([, v]) => v));
+  // Samenvattingen voor de dichte uitklapblokken (backlog 61).
+  const h1acc = data.accuracy?.by_horizon?.['1'];
+  const accSum = h1acc?.mae != null ? `${ct1(h1acc.mae)} ernaast voor morgen, blok ${pct0(h1acc.bullseye_1h)} binnen een uur` : 'cijfers van de laatste backtest';
+  const bu = buildup(data, instellingen.profile.supplier);
+  const buSum = bu ? `Jouw prijs vandaag gemiddeld ${ct1(bu.total)} per kWh` : 'beursprijs, opslag, belasting en btw';
 
   return (
     <View>
       <H1>Meer</H1>
-      <P muted>{simple ? 'Je instellingen, uitleg en bronnen.' : 'Je instellingen, records, hoe goed we voorspellen, uitleg en bronnen.'} Tik op een onderdeel om het open te klappen.</P>
+      <P muted>{simple ? 'Je instellingen, je overzicht, uitleg en bronnen.' : 'Je instellingen, je overzicht, records, hoe goed we voorspellen, uitleg en bronnen.'} Tik op een onderdeel om het open te klappen.</P>
 
       {/* Backlog 6: Meer in hoofdstukjes die je openklapt; aan/uit staat bovenaan in het blok. */}
       <View style={{ marginTop: 14 }}><SettingsPanel /></View>
 
-      {/* Backlog 30 en 55: records en trefzekerheid zijn voor de energienerd: alleen in de weergave Uitgebreid. */}
-      {!simple && <Card>
-        <H2>Records</H2>
+      {/* Backlog 62: wat de app je tot nu toe heeft opgeleverd. */}
+      <H2>Mijn overzicht</H2>
+      <Fold title="Laadbeurten, kosten en ERE" summary={overviewSummary(ledger)} testID="fold-overzicht">
+        <OverviewPanel />
+      </Fold>
+
+      {/* Backlog 30 en 55: records en trefzekerheid zijn voor de energienerd: alleen in de weergave Uitgebreid.
+          Backlog 61: ook deze blokken klap je open, zodat Meer kort blijft. */}
+      {!simple && <Fold title="Records" summary={`Beursprijs sinds ${records.since.slice(0, 4)}`} testID="fold-records">
         <Small>Beursprijs sinds {records.since.slice(0, 4)}, bijgewerkt {labelDay(records.updated + 'T12:00:00')}.</Small>
         <Pills options={[{ v: 'hour', l: 'Uur' }, { v: 'day', l: 'Dag' }, { v: 'year', l: 'Jaar' }]} value={tab} onChange={setTab} />
         {tab === 'hour' && (
@@ -147,14 +161,15 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
             <Small>Gemiddelde beursprijs per jaar en het aantal uren met een negatieve prijs.</Small>
           </View>
         )}
-      </Card>}
+      </Fold>}
 
-      {!simple && <Card>
-        <H2>Hoe goed is de voorspelling?</H2>
+      {!simple && <Fold title="Hoe goed is de voorspelling?" summary={accSum} testID="fold-trefzekerheid">
         <Trefzekerheid data={data} transform={transform} />
-      </Card>}
+      </Fold>}
 
-      <PriceBuildup data={data} />
+      <Fold title="Waaruit bestaat de prijs?" summary={buSum} testID="fold-opbouw">
+        <PriceBuildup data={data} card={false} heading={false} />
+      </Fold>
 
       <Card>
         <H2>Veelgestelde vragen</H2>
@@ -183,6 +198,8 @@ export default function MoreScreen({ data, transform }: { data: Forecast; transf
 }
 
 const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+/** Backlog 59: elke tijd van de dag als "klaar om" voor de routine. */
+const HOURS = Array.from({ length: 24 }, (_, h) => ({ v: h, l: `${String(h).padStart(2, '0')}:00` }));
 /** Backlog 6: één uitklapblok. Dicht toont het alleen de titel en een korte samenvatting van wat er nu staat. */
 function Fold({ title, summary, children, testID }: { title: string; summary: string; children: React.ReactNode; testID?: string }) {
   const [open, setOpen] = useState(false);
@@ -261,7 +278,15 @@ function SettingsPanel() {
                   </Pressable>
                 ))}
               </View>
-              <Pills label="Klaar om" options={[5, 6, 7, 8, 9].map((h) => ({ v: h, l: `${h}:00` }))} value={r.hour} onChange={(v) => set({ routine: { ...r, hour: v } })} />
+              {/* Backlog 59: sommige mensen hebben avond- of middagdiensten. Daarom hetzelfde
+                  draaiwiel als bij het laadplan (9), met elke tijd van de dag, plus de gangbare
+                  ochtendtijden als snelkeuze. Eén tijd voor alle gekozen dagen (per dag is 60). */}
+              <Text style={styles.subH}>Klaar om</Text>
+              <Pills options={[5, 6, 7, 8, 9, 17].map((h) => ({ v: h, l: `${h}:00` }))} value={r.hour} onChange={(v) => set({ routine: { ...r, hour: v } })} />
+              <View style={styles.hourWheel}>
+                <Wheel options={HOURS} value={r.hour} onChange={(v) => set({ routine: { ...r, hour: v } })} testID="wheel-routine-hour" />
+              </View>
+              <Small>Draai aan het wiel voor een andere tijd. Nu: klaar om {String(r.hour).padStart(2, '0')}:00.</Small>
               <Pills label="Laden tot" options={[{ v: 'full', l: 'Vol' }, { v: 'target', l: `${r.socTarget}%` }]} value={r.mode} onChange={(v) => set({ routine: { ...r, mode: v as 'full' | 'target' } })} />
               <Pills label="Accu bij thuiskomst (aanname)" options={[20, 30, 40, 50, 60].map((v) => ({ v, l: `${v}%` }))} value={r.socAssumed} onChange={(v) => set({ routine: { ...r, socAssumed: v } })} />
               <Small>WattNu plant elke dag het volgende routine-moment. Op Laadplan kun je de accustand van dat moment corrigeren.{s.push ? ' Je krijgt een seintje als het laden begint.' : ' Zet Meldingen aan voor een seintje als het laden begint.'}</Small>
@@ -397,6 +422,7 @@ const styles = StyleSheet.create({
   plus: { fontSize: 26, lineHeight: 28, fontWeight: '600', color: C.accent, width: 28, textAlign: 'center' },
   subH: { fontSize: 14, fontWeight: '700', color: C.ink, marginTop: 12 },
   dayRow: { flexDirection: 'row', gap: 6, marginVertical: 6 },
+  hourWheel: { flexDirection: 'row', marginTop: 4, marginBottom: 2 },
   day: { flex: 1, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: C.line, alignItems: 'center', backgroundColor: C.card },
   dayOn: { backgroundColor: C.accent, borderColor: C.accent },
   dayT: { fontSize: 12, fontWeight: '700', color: C.ink },

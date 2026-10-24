@@ -177,28 +177,43 @@ function PlaneFields({ p, setProfile }: { p: Profile; setProfile: (patch: Partia
   );
 }
 
+/**
+ * Postcode: voor het weer bij jou in de buurt, en later voor je netbeheerder en de nettarieven (21).
+ *
+ * Backlog 64: de postcode wordt nu wel bewaard, maar alleen op dit toestel (net als de rest van je
+ * instellingen). Naar een server gaat niet meer dan de locatie afgerond op ongeveer een kilometer.
+ * Dit herziet het besluit bij 39 om de postcode helemaal niet te bewaren: zonder postcode is de
+ * netbeheerder niet op te zoeken (via de EAN-codeboek-route).
+ */
 function SolarPlace({ p, setProfile }: { p: Profile; setProfile: (patch: Partial<Profile>) => void }) {
-  const [txt, setTxt] = useState('');
+  const [txt, setTxt] = useState(p.postcode ?? '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const schoon = txt.replace(/\s/g, '').toUpperCase();
   const run = async () => {
     setBusy(true); setErr(null);
-    try { const r = await lookupPostcode(txt); setProfile({ solarLat: r.lat, solarLon: r.lon, solarPlace: r.place }); setTxt(''); }
-    catch (e: any) { setErr(e?.message ?? 'Opzoeken mislukt.'); }
+    try {
+      const r = await lookupPostcode(txt);
+      setProfile({ solarLat: r.lat, solarLon: r.lon, solarPlace: r.place, postcode: schoon });
+    } catch (e: any) { setErr(e?.message ?? 'Opzoeken mislukt.'); }
     finally { setBusy(false); }
   };
+  const wissen = () => { setProfile({ solarLat: undefined, solarLon: undefined, solarPlace: undefined, postcode: undefined }); setTxt(''); };
   return (
     <View style={{ marginTop: 10 }}>
       <Text style={styles.fieldL}>Postcode (voor het weer bij jou in de buurt)</Text>
       <View style={styles.row}>
         <TextInput value={txt} onChangeText={(t) => setTxt(t.toUpperCase())} placeholder="1234 AB" autoCapitalize="characters" autoCorrect={false} maxLength={7} style={[styles.input, { flex: 1, minWidth: 0, width: 0 }]} onSubmitEditing={run} />
-        <Pressable onPress={run} disabled={busy || txt.replace(/\s/g, '').length < 6} style={[styles.btn, { flexShrink: 0 }, (busy || txt.replace(/\s/g, '').length < 6) && { opacity: 0.5 }]}>
+        <Pressable onPress={run} disabled={busy || schoon.length < 6} style={[styles.btn, { flexShrink: 0 }, (busy || schoon.length < 6) && { opacity: 0.5 }]}>
           {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnT}>Opslaan</Text>}
         </Pressable>
       </View>
       {err && <Text style={styles.err}>{err}</Text>}
-      <Small>{p.solarPlace ? `We rekenen met het weer rond ${p.solarPlace}. ` : 'Nu rekenen we met het weer in het midden van Nederland. '}We bewaren alleen de plaats en een locatie afgerond op ongeveer een kilometer, niet je postcode.</Small>
-      {p.solarPlace && <Pressable onPress={() => setProfile({ solarLat: undefined, solarLon: undefined, solarPlace: undefined })}><Text style={styles.link}>Locatie wissen</Text></Pressable>}
+      <Small>
+        {p.solarPlace ? `We rekenen met het weer rond ${p.solarPlace}. ` : 'Nu rekenen we met het weer in het midden van Nederland. '}
+        Je postcode blijft op dit toestel staan; we hebben hem later nodig om je netbeheerder en de nettarieven op te zoeken. Naar een server gaat niet meer dan een locatie afgerond op ongeveer een kilometer.
+      </Small>
+      {(p.solarPlace || p.postcode) && <Pressable onPress={wissen}><Text style={styles.link}>Postcode en locatie wissen</Text></Pressable>}
     </View>
   );
 }

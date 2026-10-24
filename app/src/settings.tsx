@@ -22,6 +22,7 @@ export type Settings = {
   weekly?: boolean; // backlog 47: weekbericht op zondagavond (opt-in)
   routineChecked?: boolean; // backlog 55 (bij 34): de gebruiker heeft bevestigd dat een routine van vóór 15 okt aan mag blijven
   planAlert?: PlanAlert; // backlog 52: seintje kort voordat je laadplan begint (standaard aan zodra meldingen aan staan)
+  ereCtPerKwh?: number; // backlog 62: aanname voor de ERE-opbrengst in cent per geladen kWh
 };
 /** Backlog 52: seintje voordat het eerste laadvenster van een plan begint. Nachtplannen (start 23:00 tot 07:00): om 22:00. */
 export type PlanAlert = { enabled: boolean; leadMin: 15 | 30 | 60 };

@@ -42,6 +42,8 @@ export type Accuracy = {
   by_horizon: Record<string, Score>;
   naive?: Record<string, Score>;
   by_month_h1_3?: Record<string, number>;
+  /** D18: onze eigen live trefzekerheid in een paar getallen; de meting tegenover WattWanneer blijft intern. */
+  live?: Score & { days?: number; period?: string };
 };
 export type Track = {
   generated_at: string;
@@ -55,13 +57,30 @@ export type Track = {
   verdict_vs_self_reported: string | null;
   verdict_apples_to_apples: string | null;
 };
-export type Health = { ok: boolean; generated_at?: string; anchor_day?: string; tomorrow_published?: boolean; duration_s?: number; price_source?: string | null; price_license?: string | null; checks: Record<string, { ok: boolean; info?: string; error?: string }> };
+export type Check = { ok: boolean; info?: string; error?: string };
+/**
+ * D18: de openbare forecast heeft alleen de samenvatting (zonder `checks`, met `failed`); het
+ * interne bestand heeft de volledige controles met hun uitleg.
+ */
+export type Health = {
+  ok: boolean; generated_at?: string; anchor_day?: string; tomorrow_published?: boolean;
+  duration_s?: number; forecast_hours?: number; price_source?: string | null; price_license?: string | null;
+  failed_check?: string;
+  failed?: string[];
+  checks?: Record<string, Check>;
+};
+
+export type Meta = { generated_at: string; anchor_day: string; holdout_mae: Record<string, number>; unit: string; price_basis: string; price_source?: string | null; price_license?: string | null };
+
+/** D18: wat alleen via /api/intern/forecast te lezen is (de meting tegenover WattWanneer en de volledige controles). */
+export type InternForecast = { meta: Meta; health: Health; accuracy?: Accuracy; track: Track | null };
 
 export type Forecast = {
-  meta: { generated_at: string; anchor_day: string; holdout_mae: Record<string, number>; unit: string; price_basis: string; price_source?: string | null; price_license?: string | null };
-  track?: Track;
+  meta: Meta;
   accuracy?: Accuracy;
   health?: Health;
+  /** Korte licentietekst die /api/forecast meestuurt. */
+  license?: string;
   hours: Hour[];
   quarters?: { time: string; price: number }[];
   windows: Record<string, Window>;

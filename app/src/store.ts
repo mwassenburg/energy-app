@@ -13,6 +13,12 @@ export function load<T>(key: string, fallback: T): T {
   if (!raw) return fallback;
   try { return { ...fallback, ...JSON.parse(raw) } as T; } catch { return fallback; }
 }
+/** Rauwe waarde zonder samenvoegen met een standaardwaarde; null als er niets staat of het onleesbaar is. */
+export function loadRaw<T>(key: string): T | null {
+  const raw = get(key);
+  if (!raw) return null;
+  try { return JSON.parse(raw) as T; } catch { return null; }
+}
 export function loadList<T>(key: string): T[] {
   const raw = get(key);
   if (!raw) return [];

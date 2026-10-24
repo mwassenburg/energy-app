@@ -1,16 +1,25 @@
 name: Tests
 
-# Draait de modeltests bij elke wijziging aan het model, zodat een fout als de klokwissel-crash
-# (17 okt 2026) bij de push opvalt in plaats van pas bij de dagelijkse prijsrun.
+# D22: de tests van model én app bij elke wijziging, zodat een fout als de klokwissel-crash
+# (17 okt 2026) of het prijsgat van 10 okt bij de push opvalt in plaats van pas bij de dagelijkse
+# prijsrun. Zet main daarna in de repo-instellingen op "require status checks to pass": dan kan
+# een rode test niet meer live.
+
+# Geen paths-filter, met opzet. Een verplichte status check die op een pull request niet draait
+# (omdat er alleen een doc of journey.html in zit), blijft eeuwig op "expected" staan en blokkeert
+# de merge. De hele run duurt 25 tot 45 seconden, dus altijd draaien kost niets.
+#
+# push alleen op main, pull_request op alles: zo draait elke PR één keer in plaats van twee keer
+# (push én pull_request), en houdt main na elke commit van de forecast-bot een eigen uitslag.
 on:
   push:
-    paths: ["model/src/**", "model/tests/**", "model/pyproject.toml", ".github/workflows/tests.yml"]
+    branches: [main]
   pull_request:
-    paths: ["model/src/**", "model/tests/**", "model/pyproject.toml"]
   workflow_dispatch:
 
 jobs:
-  test:
+  model:
+    name: Model (pytest)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,3 +29,22 @@ jobs:
           cache: pip
       - run: pip install -e model pytest
       - run: python -m pytest -q model/tests
+
+  app:
+    name: App (tsc en unit-tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Typen controleren
+        run: npx tsc --noEmit
+      - name: Unit-tests
+        run: npm test

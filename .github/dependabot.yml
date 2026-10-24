@@ -1,0 +1,41 @@
+# D32: Dependabot op de repo. Eén pull request per week per ecosysteem, gegroepeerd, zodat het
+# bijwerken niet in losse PR's uiteenvalt. De tests (tests.yml) draaien er automatisch op, dus een
+# update die het model of de app breekt valt meteen op.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /app
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    open-pull-requests-limit: 3
+    groups:
+      # Expo en React Native horen bij elkaar: los bijwerken geeft onwerkbare combinaties.
+      expo:
+        patterns: ["expo", "expo-*", "react", "react-dom", "react-native", "react-native-*", "@expo/*", "@types/react"]
+      overig:
+        patterns: ["*"]
+        exclude-patterns: ["expo", "expo-*", "react", "react-dom", "react-native", "react-native-*", "@expo/*", "@types/react"]
+
+  - package-ecosystem: pip
+    directory: /model
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    open-pull-requests-limit: 2
+    groups:
+      model:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        patterns: ["*"]

@@ -1,8 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { saveSubscriber, deleteSubscriber, getSubscriber } from '../_lib/push';
+import { LIMITS, limited } from '../_lib/ratelimit';
+import { withErrors } from '../_lib/report';
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default withErrors('api/push/subscribe', async (req: VercelRequest, res: VercelResponse) => {
   res.setHeader('Cache-Control', 'no-store');
+  if (limited(req, res, LIMITS.subscribe)) return undefined;
   try {
     if (req.method === 'POST') {
       const { subscription, settings } = req.body ?? {};
@@ -28,4 +31,4 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } catch (e: any) {
     return res.status(500).json({ error: e?.message ?? 'failed' });
   }
-}
+});

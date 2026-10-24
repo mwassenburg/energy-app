@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, LayoutChangeEvent, Platform, GestureResponderEv
 import Svg, { Rect, Line, Text as SvgText, G, Circle, Path } from 'react-native-svg';
 import type { Hour } from '../types';
 import { C } from '../theme';
-import { fmt, hourOf, labelDay, labelTiny, dateKey } from '../lib';
+import { fmt, hourOf, labelDay, labelTiny, labelDow, dateKey } from '../lib';
+import { pickDayLabel } from '../chart';
 import { useSettings } from '../settings';
 
 type Props = {
@@ -139,10 +140,21 @@ export default function PriceChart({ hours, transform, highlight, highlights, no
             {mode === 'week'
               ? dayStarts.map((i, j) => {
                 const next = dayStarts[j + 1] ?? hours.length;
+                const dayW = (next - i) * bw;
+                // Backlog 63: pickDayLabel kiest de vorm die past; hier houden we hem binnen de grafiek.
+                const full = labelTiny(hours[i].time);   // "do 15"
+                const short = labelDow(hours[i].time);   // "do"
+                const label = pickDayLabel(dayW, fs, full, short, j % 2 === 0);
+                if (!label) {
+                  return i > 0 ? <Line key={i} x1={padL + i * bw} x2={padL + i * bw} y1={padT} y2={padT + hgt} stroke={C.line} strokeDasharray="2 3" /> : null;
+                }
+                const want = padL + i * bw + dayW / 2;
+                const halfText = (label.length * fs * 0.62) / 2;
+                const x = Math.min(Math.max(want, padL + halfText), width - padR - halfText);
                 return (
                   <G key={i}>
                     {i > 0 && <Line x1={padL + i * bw} x2={padL + i * bw} y1={padT} y2={padT + hgt} stroke={C.line} strokeDasharray="2 3" />}
-                    {(next - i) * bw >= 44 && <SvgText fontFamily={FONT} x={padL + i * bw + 2} y={height - 8} fontSize={fs} fill={C.muted}>{labelTiny(hours[i].time)}</SvgText>}
+                    <SvgText fontFamily={FONT} x={x} y={height - 8} fontSize={fs} fill={C.muted} textAnchor="middle">{label}</SvgText>
                   </G>
                 );
               })

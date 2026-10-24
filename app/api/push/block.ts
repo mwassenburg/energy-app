@@ -6,6 +6,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import webpush from 'web-push';
 import { loadSubscribers, saveSubscriber, deleteSubscriber, blockMessage, weeklyMessage, planStartMessage } from '../_lib/push';
+import { forecast } from '../_lib/forecast';
 
 export const config = { maxDuration: 60 };
 
@@ -18,10 +19,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!pub || !priv) return res.status(500).json({ error: 'VAPID keys missing' });
   webpush.setVapidDetails('mailto:mattijs@wassenburg.com', pub, priv);
 
-  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
-  const fr = await fetch(`https://${host}/forecast.json?t=${Date.now()}`, { cache: 'no-store' });
-  if (!fr.ok) return res.status(502).json({ error: `forecast ${fr.status}` });
-  const fc = await fr.json();
+  // D18: forecast.json is niet meer openbaar. De voorspelling zit in deze deploy (zie _lib/forecast).
+  const fc = forecast() as any;
 
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const subs = await loadSubscribers();

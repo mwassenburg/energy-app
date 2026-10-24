@@ -1,11 +1,20 @@
 """Daily production run: refresh data, (re)train, forecast 7 days, write JSON.
 
-Output: model/out/forecast.json with
-  - hours: known prices (today + tomorrow if published) and forecasts, one row
-    per hour with source = "epex" | "forecast", horizon, and a confidence band
-  - windows: cheapest contiguous windows of 1/2/3/5/10/24 hours over the horizon
-  - meta: anchor day, generated_at, training holdout MAE per horizon
-The same JSON drives the API and the app.
+Output (D18: twee bestanden, want niet alles mag openbaar):
+  - model/out/forecast.json, openbaar: alleen wat de schermen nodig hebben
+      hours      known prices (today + tomorrow if published) and forecasts, one row
+                 per hour with source = "epex" | "forecast", horizon, and a confidence band
+      windows    cheapest contiguous windows of 1/2/3/5/10/24 hours over the horizon
+      days, quarters, top_cheap, top_expensive, week_mean, week_summary
+      meta       anchor day, generated_at, training holdout MAE per horizon, prijsbron
+      accuracy   onze eigen backtest plus een samenvatting van de live trefzekerheid
+      health     korte samenvatting: ok, ankerdag, duur, welke controles faalden
+  - model/out/forecast-intern.json, niet openbaar: de meting tegenover WattWanneer (hun
+    voorwaarden verbieden doorlevering), de volledige gezondheidscontroles en de details van
+    de trefzekerheid. Alleen te lezen via /api/intern/forecast, achter de code van /intern.
+
+Vóór het schrijven gaat de uitkomst door sanity.check (D28): een voorspelling die extreem
+afwijkt of onmogelijke waarden bevat wordt niet gepubliceerd, het vorige bestand blijft staan.
 """
 from __future__ import annotations
 
@@ -18,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import data, metrics
+from . import data, metrics, notify, sanity
 from .bias import BiasCorrector
 from .model import HORIZONS, ForecastModel, TrainConfig, last_full_day
 
@@ -197,6 +206,53 @@ def week_summary(days: list[dict], series: pd.Series) -> dict:
 
 
 
+# D18: wat openbaar mag en wat achter de server blijft.
+PUBLIC_KEYS = ("meta", "hours", "quarters", "windows", "days", "top_cheap", "top_expensive",
+               "week_mean", "week_summary", "accuracy", "health")
+# Van de trefzekerheid mag de app alles van onze eigen backtest zien; de meting tegenover
+# WattWanneer (track) niet. Deze velden van de live meting zijn onze eigen cijfers.
+LIVE_KEYS = ("mae", "bias", "within5", "bullseye", "bullseye_1h", "window_cost", "n_hours")
+
+
+def live_summary(track_doc: dict | None, period: str = "30_schoon") -> dict | None:
+    """Onze eigen live trefzekerheid in een paar getallen, voor Meer en de Veelgestelde vragen."""
+    if not track_doc:
+        return None
+    side = (track_doc.get("periods") or {}).get(period, {}).get("ours") or track_doc.get("ours")
+    if not side:
+        return None
+    head = side.get("headline") or {}
+    out = {k: head[k] for k in LIVE_KEYS if head.get(k) is not None}
+    if not out:
+        return None
+    out["days"] = side.get("days")
+    out["period"] = period
+    return out
+
+
+def public_health(health: dict) -> dict:
+    """Korte gezondheidssamenvatting voor de openbare forecast.json: geen controledetails."""
+    checks = health.get("checks") or {}
+    out = {k: health[k] for k in ("ok", "generated_at", "anchor_day", "tomorrow_published",
+                                  "duration_s", "forecast_hours", "price_source", "price_license",
+                                  "failed_check") if health.get(k) is not None}
+    out["failed"] = sorted(k for k, v in checks.items() if not v.get("ok"))
+    return out
+
+
+def split_result(result: dict, track_doc: dict | None) -> tuple[dict, dict]:
+    """(openbaar, intern). Het interne bestand draagt zelf genoeg meta om los te lezen."""
+    public = {k: result[k] for k in PUBLIC_KEYS if k in result}
+    public["health"] = public_health(result.get("health") or {})
+    intern = {
+        "meta": result.get("meta", {}),
+        "health": result.get("health", {}),
+        "accuracy": result.get("accuracy"),
+        "track": track_doc,
+    }
+    return public, intern
+
+
 def _hours_series(hours):
     """Prices indexed by a tz-aware DatetimeIndex. Parsing via UTC keeps the index a
     DatetimeIndex across the DST switch, where +02:00 and +01:00 offsets are mixed."""
@@ -328,14 +384,19 @@ def run(retrain: bool = True) -> dict:
             result["accuracy"] = json.loads((OUT / "metrics.json").read_text())
         except Exception as e:  # noqa: BLE001
             log.warning("metrics.json unreadable: %s", e)
-    # Live track record vs WattWanneer (never fatal) and health summary.
+    # Live track record vs WattWanneer (never fatal) and health summary. D18: blijft intern.
     from . import track
+    track_doc = None
     try:
-        result["track"] = track.build(prices)
-        (OUT / "track.json").write_text(json.dumps(result["track"], indent=1, ensure_ascii=False))
-        health["checks"]["track"] = {"ok": True, "info": f"{result['track']['ours']['n_hours']} live uren gescoord"}
+        track_doc = track.build(prices)
+        (OUT / "track.json").write_text(json.dumps(track_doc, indent=1, ensure_ascii=False))
+        health["checks"]["track"] = {"ok": True, "info": f"{track_doc['ours']['n_hours']} live uren gescoord"}
     except Exception as e:  # noqa: BLE001
         health["checks"]["track"] = {"ok": False, "error": str(e)[:300]}
+    # Onze eigen live cijfers mogen mee in de openbare trefzekerheid (backlog 15 en Meer).
+    live = live_summary(track_doc)
+    if live and isinstance(result.get("accuracy"), dict):
+        result["accuracy"]["live"] = live
     health["checks"]["entsoe"] = {"ok": model.fundamentals is not None, "info": "geladen" if model.fundamentals is not None else "geen token of niet bereikbaar (optioneel)"}
     # NED snapshot (backlog D2): one file per day so a fair backtest is possible later; never fatal.
     if os.environ.get("NED_API_KEY"):
@@ -348,9 +409,40 @@ def run(retrain: bool = True) -> dict:
     health["duration_s"] = round((pd.Timestamp.now(tz="UTC") - t0).total_seconds())
     health["forecast_hours"] = len(hours)
     result["health"] = health
+
+    # D28: uitkomst controleren vóór publicatie. Faalt een controle, dan schrijven we geen nieuwe
+    # forecast.json: de vorige blijft staan, de run faalt en er gaat een melding uit.
+    previous = None
+    if (OUT / "forecast.json").exists():
+        try:
+            previous = json.loads((OUT / "forecast.json").read_text())
+        except Exception as e:  # noqa: BLE001
+            log.warning("vorige forecast.json onleesbaar: %s", e)
+    problems = sanity.check(result, prices, previous) if sanity.enabled() else []
+    if problems:
+        health["ok"] = False
+        health["failed_check"] = "forecast_sane"
+        health["checks"]["forecast_sane"] = {"ok": False, "error": " | ".join(problems)[:300]}
+        (OUT / "health.json").write_text(json.dumps(health, indent=1, ensure_ascii=False))
+        gen = previous.get("meta", {}).get("generated_at") if previous else None
+        notify.alert(
+            "WattNu: voorspelling niet gepubliceerd",
+            "De uitkomst van het model is niet gepubliceerd (D28). "
+            + " | ".join(problems)
+            + (f"\nDe vorige voorspelling van {gen} blijft staan." if gen else "\nEr staat geen vorige voorspelling.")
+            + "\nKijk op /intern. Moet de run toch door: WATT_SANITY=off.",
+        )
+        raise RuntimeError("uitkomst afgekeurd (D28): " + " | ".join(problems))
+    health["checks"]["forecast_sane"] = {
+        "ok": True,
+        "info": "aan" if sanity.enabled() else "overgeslagen (WATT_SANITY=off)",
+    }
+
+    public, intern = split_result(result, track_doc)
     (OUT / "health.json").write_text(json.dumps(health, indent=1, ensure_ascii=False))
-    (OUT / "forecast.json").write_text(json.dumps(result, indent=1, ensure_ascii=False))
-    log.info("wrote %s (%d hours, cheapest 3h: %s)", OUT / "forecast.json", len(hours), windows.get("3"))
+    (OUT / "forecast.json").write_text(json.dumps(public, indent=1, ensure_ascii=False))
+    (OUT / "forecast-intern.json").write_text(json.dumps(intern, indent=1, ensure_ascii=False))
+    log.info("wrote %s (%d hours, cheapest 3h: %s) + forecast-intern.json", OUT / "forecast.json", len(hours), windows.get("3"))
     return result
 
 

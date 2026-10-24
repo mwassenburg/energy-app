@@ -81,7 +81,11 @@ jobs:
         run: |
           python -m wattmodel.forecast
           python -m wattmodel.records
+          # D18: twee bestanden. forecast.json is openbaar (via /api/forecast), forecast-intern.json
+          # bevat de meting tegenover WattWanneer en de volledige controles en gaat alleen mee in de
+          # functiebundel (vercel.json kopieert hem niet naar dist/).
           cp out/forecast.json ../app/assets/forecast.json
+          cp out/forecast-intern.json ../app/assets/forecast-intern.json
           cp out/records.json ../app/assets/records.json
 
       # Welke weermodelrun zat erin? Open-Meteo meldt per model de laatste run en wanneer die beschikbaar kwam.
@@ -110,7 +114,7 @@ jobs:
           git config user.email "actions@github.com"
           git add model/data/*.parquet model/data/track_log.csv model/data/wattwanneer model/out/forecast.json
           [ -d model/data/ned ] && git add model/data/ned || true
-          git add model/out/forecast.json model/out/track.json model/out/health.json model/out/records.json model/out/forecast_history.parquet app/assets/forecast.json app/assets/records.json
+          git add model/out/forecast.json model/out/forecast-intern.json model/out/track.json model/out/health.json model/out/records.json model/out/forecast_history.parquet app/assets/forecast.json app/assets/forecast-intern.json app/assets/records.json
           git add model/data/weather_runs_log.csv 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Forecast $(date -u +"%F %H:%M") UTC"
           git push

@@ -8,9 +8,17 @@ export const PLUG_HOUR = 18; // inpluggen, lokale tijd
 export const READY_HOUR = 7; // klaar, volgende ochtend
 const VAT = 1.21;
 
-export type TerugblikInput = { kmPerYear: number; kwhPer100km: number; marginPct: number; chargeKw: number; usableKwh: number };
+export type TerugblikInput = {
+  kmPerYear: number; kwhPer100km: number; marginPct: number; chargeKw: number; usableKwh: number;
+  /** Backlog 58: plug-in hybride. Hooguit één laadbeurt per dag; wat er niet in past valt af. */
+  oncePerDay?: boolean;
+};
 export type Terugblik = {
   kwhPerYear: number; sessionKwh: number; sessionsPerYear: number; days: number;
+  /** Backlog 58: er paste niet elke dag genoeg in één laadbeurt; kwhPerYear is naar beneden bijgesteld. */
+  cappedToDaily?: boolean;
+  /** Wat de kilometers aan kWh vragen, vóór die bijstelling. */
+  kwhWanted?: number;
   savingPerKwh: number;      // EUR/kWh incl. btw, gemiddeld over de dagen
   savingPerYear: number;     // EUR incl. btw
   savingPerSession: number;  // EUR incl. btw
@@ -22,7 +30,8 @@ export type Terugblik = {
 
 /** prices: per lokale dag de 24 (of 23/25) uurprijzen vanaf 00:00, EUR/kWh ex btw (kaal). Sleutel YYYY-MM-DD. */
 export function terugblik(prices: Map<string, number[]>, inp: TerugblikInput): Terugblik | null {
-  const kwhPerYear = (Math.max(0, inp.kmPerYear) * inp.kwhPer100km) / 100 * (1 + (inp.marginPct ?? 10) / 100);
+  const kwhWanted = (Math.max(0, inp.kmPerYear) * inp.kwhPer100km) / 100 * (1 + (inp.marginPct ?? 10) / 100);
+  let kwhPerYear = kwhWanted;
   if (kwhPerYear <= 0 || inp.chargeKw <= 0) return null;
   // Laadbeurten: zo weinig per week als kan, maar een laadbeurt is hooguit 20% naar 80% van de accu en vult
   // hooguit de halve nacht. Wie langzaam laadt (stopcontact) laadt dus vaker en korter, zoals in het echt;
@@ -33,6 +42,14 @@ export function terugblik(prices: Map<string, number[]>, inp: TerugblikInput): T
   let perWeek = 1;
   while (perWeek < 7 && weekly / perWeek > cap) perWeek++;
   const sessionKwh = Math.max(1, Math.min(weekly / perWeek, 0.6 * inp.usableKwh, window * inp.chargeKw));
+  // Backlog 58: bij een plug-in hybride vraagt het aantal kilometers vaak meer kWh dan er in één
+  // laadbeurt per dag past (20 naar 80% van een kleine accu). Dan rekenen we met wat er wel in past
+  // en zeggen we dat, in plaats van een bedrag te laten zien dat niet te halen is.
+  let cappedToDaily = false;
+  if (inp.oncePerDay && kwhPerYear / sessionKwh > 365) {
+    kwhPerYear = sessionKwh * 365;
+    cappedToDaily = true;
+  }
   const keys = [...prices.keys()].sort();
   const naiveP: number[] = [], smartP: number[] = [], perMonth = new Map<string, { s: number; n: number }>();
   for (let i = 0; i + 1 < keys.length; i++) {
@@ -53,7 +70,7 @@ export function terugblik(prices: Map<string, number[]>, inp: TerugblikInput): T
   let best: Terugblik['bestMonth'] = null;
   for (const [m, v] of perMonth) if (v.n >= 20 && (!best || v.s / v.n * VAT > best.savingPerKwh)) best = { month: m, savingPerKwh: (v.s / v.n) * VAT };
   return {
-    kwhPerYear, sessionKwh, sessionsPerYear: kwhPerYear / sessionKwh, days: naiveP.length,
+    kwhPerYear, kwhWanted, cappedToDaily, sessionKwh, sessionsPerYear: kwhPerYear / sessionKwh, days: naiveP.length,
     savingPerKwh, savingPerYear: savingPerKwh * kwhPerYear, savingPerSession: savingPerKwh * sessionKwh,
     naiveBeursPerKwh: naiveB, smartBeursPerKwh: smartB, from: keys[0], to: keys[keys.length - 1], bestMonth: best,
   };

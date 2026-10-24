@@ -13,17 +13,23 @@ const ct = (v: number) => `${(v * 100).toFixed(1).replace('.', ',')} ct`;
  * beursprijs + inkoopvergoeding + energiebelasting + btw = jouw prijs, met de gemiddelde beursprijs van vandaag
  * en de opslag van jouw leverancier. Btw komt over de som van de andere drie.
  */
-export default function PriceBuildup({ data, card = true }: { data: Forecast; card?: boolean }) {
-  const { s, simple } = useSettings();
+/** De opbouw van jouw prijs in getallen; ook gebruikt voor de samenvatting van het uitklapblok (backlog 61). */
+export function buildup(data: Forecast, supplier: string): { beurs: number; markup: number; btw: number; total: number } | null {
   const key = todayKey(0);
   const today = data.hours.filter((h) => h.time.startsWith(key));
   if (!today.length) return null;
   const beurs = today.reduce((a, h) => a + h.price, 0) / today.length;
-  const sup = SUPPLIERS[s.profile.supplier] ?? SUPPLIERS.generic;
-  const markup = sup.markup;
+  const markup = (SUPPLIERS[supplier] ?? SUPPLIERS.generic).markup;
   const exVat = beurs + markup + ENERGY_TAX;
-  const btw = exVat * (VAT - 1);
-  const total = exVat * VAT;
+  return { beurs, markup, btw: exVat * (VAT - 1), total: exVat * VAT };
+}
+
+export default function PriceBuildup({ data, card = true, heading = true }: { data: Forecast; card?: boolean; heading?: boolean }) {
+  const { s, simple } = useSettings();
+  const b = buildup(data, s.profile.supplier);
+  if (!b) return null;
+  const { beurs, markup, btw, total } = b;
+  const sup = SUPPLIERS[s.profile.supplier] ?? SUPPLIERS.generic;
   const parts = [
     { k: 'Beursprijs', v: beurs, color: C.accent, uitleg: 'gemiddeld vandaag, verschilt per uur' },
     { k: 'Inkoopvergoeding', v: markup, color: '#7FB89B', uitleg: s.profile.supplier === 'generic' ? 'opslag van een gemiddelde leverancier' : `opslag van ${sup.name}` },
@@ -34,7 +40,7 @@ export default function PriceBuildup({ data, card = true }: { data: Forecast; ca
   const width = parts.reduce((a, p) => a + Math.max(0, p.v), 0);
   const body = (
     <View testID="price-buildup">
-      <H2>Waaruit bestaat jouw prijs?</H2>
+      {heading && <H2>Waaruit bestaat jouw prijs?</H2>}
       <View style={styles.bar} accessibilityLabel={`Beursprijs ${ct(beurs)}, inkoopvergoeding ${ct(markup)}, energiebelasting ${ct(ENERGY_TAX)}, btw ${ct(btw)}, samen ${ct(total)}`}>
         {parts.map((p) => (
           <View key={p.k} style={[styles.seg, { flex: Math.max(0, p.v) / width || 0.001, backgroundColor: p.color }]} />

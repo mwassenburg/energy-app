@@ -14,6 +14,7 @@ import { ensureRoutinePlan } from './src/plans';
 import { syncPush } from './src/push';
 import InternScreen from './src/screens/InternScreen';
 import { inject as injectAnalytics } from '@vercel/analytics';
+import { installErrorReporting, setWhere } from './src/report';
 
 // De interne pagina heeft twee ingangen: /intern en /?intern=1. Die tweede is er omdat de
 // SPA-fallback in vercel.json /intern op de deploy niet opving (404 op productie, 16 okt 2026);
@@ -33,6 +34,10 @@ const IS_INTERN = internHere();
 if (Platform.OS === 'web' && typeof window !== 'undefined' && !IS_INTERN) {
   try { injectAnalytics(); } catch {}
 }
+
+// D29: een crash bij een tester of een afgeketste belofte melden we voortaan zelf (api/report.ts),
+// in plaats van er via WhatsApp achter te komen. Zonder profiel of andere persoonsgegevens.
+installErrorReporting();
 
 type Tab = 'week' | 'today' | 'tomorrow' | 'plan' | 'more';
 const ALL_TABS: { v: Tab; l: string; icon: string }[] = [
@@ -96,6 +101,7 @@ function Shell() {
 
   const tabs = ALL_TABS.filter((t) => t.v !== 'plan' || s.hasEV);
   const activeTab: Tab = tabs.some((t) => t.v === tab) ? tab : 'week';
+  useEffect(() => { setWhere(activeTab); }, [activeTab]);
   const supplierName = s.profile.supplier === 'generic' ? 'gemiddeld tarief' : SUPPLIERS[s.profile.supplier]?.name ?? s.profile.supplier;
 
   if (!s.onboarded) {
@@ -140,6 +146,8 @@ function Shell() {
             <Text style={styles.errS}>Controleer je internetverbinding en trek het scherm omlaag om opnieuw te proberen.</Text>
           </View>
         )}
+        {/* D18: er zit geen momentopname meer in de app-bundel. Is er nog nooit iets opgehaald en
+            lukt het nu niet, dan is er niets te tonen; dat is beter dan oude prijzen laten staan. */}
         {data && activeTab === 'week' && <WeekScreen data={data} transform={transform} unitLabel={unitLabel} onOpenPlanner={s.hasEV ? openPlanner : undefined} />}
         {data && activeTab === 'today' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} offset={0} />}
         {data && activeTab === 'tomorrow' && <DayScreen data={data} transform={transform} unitLabel={unitLabel} offset={1} />}

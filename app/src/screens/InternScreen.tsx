@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TextInput, Pressable, Platform } from 'react-native';
-import type { Forecast, Score, TrackSide } from '../types';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, StyleSheet, TextInput, Pressable, Platform, ActivityIndicator } from 'react-native';
+import type { Forecast, InternForecast, Score, TrackSide } from '../types';
 import { Pills } from '../components/ui';
 import { Card, H1, H2, P, Small } from '../components/ui';
 import { labelDay } from '../lib';
@@ -8,27 +8,24 @@ import { load, save } from '../store';
 import { C } from '../theme';
 import ChargerScreen from './ChargerScreen';
 import { useSettings } from '../settings';
+import { forget, internForecast, login, session } from '../intern';
 
 /**
  * Interne pagina (backlog D3): WattNu tegenover WattWanneer, alleen voor Mattijs en Joris.
- * Bereikbaar op /intern, nergens gelinkt in de app, niet geïndexeerd en achter een eenvoudige toegangscode.
- * Let op: de code is een drempel, geen beveiliging. De cijfers staan ook in de openbare forecast.json.
+ * Bereikbaar op /intern, nergens gelinkt in de app en niet geïndexeerd.
+ *
+ * D18 en D19: de toegangscode wordt op de server gecontroleerd (/api/intern/login, hooguit een paar
+ * pogingen per minuut, vergelijking in constante tijd) en levert een sessie van 12 uur. De cijfers
+ * zelf staan niet meer in de openbare forecast.json maar achter /api/intern/forecast.
  */
-const CODE_SHA256 = 'ffdc9a7956718ea53ab72283f7bf07e3a50efadeb24159ff3af104084e362384';
-
-async function sha256(text: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 const PERIODS: { v: string; l: string }[] = [{ v: '7', l: '7 dagen' }, { v: '30', l: '30 dagen' }, { v: '30_schoon', l: '30 dagen, zonder gaten' }];
 
 /** Tabbladen op /intern. "Laadpaal" hangt aan de Zaptec-koppeling (api/zaptec.ts). */
 const TABS: { v: string; l: string }[] = [{ v: 'meting', l: 'Meting' }, { v: 'laadpaal', l: 'Laadpaal' }];
 
 /** Kies de meetperiode; oude track.json zonder periods valt terug op de 7-daagse velden. */
-function sides(data: Forecast, period: string): { ours: TrackSide; ww: TrackSide } | null {
-  const t = data.track;
+function sides(intern: InternForecast | null, period: string): { ours: TrackSide; ww: TrackSide } | null {
+  const t = intern?.track;
   if (!t) return null;
   const p = t.periods?.[period];
   if (p) return p;
@@ -36,17 +33,17 @@ function sides(data: Forecast, period: string): { ours: TrackSide; ww: TrackSide
 }
 
 export default function InternScreen({ data }: { data: Forecast }) {
-  // De code zelf blijft bewaard: de laadpaal-koppeling stuurt hem mee naar api/zaptec.
-  const bewaard = load<{ ok: boolean; code?: string }>('wattnu.intern', { ok: false });
-  const [ok, setOk] = useState(() => bewaard.ok && !!bewaard.code);
-  const [codeOk, setCodeOk] = useState(() => bewaard.code ?? '');
+  const [ok, setOk] = useState(() => !!session());
   const [tab, setTab] = useState<string>(() => load<{ t: string }>('wattnu.intern.tab', { t: 'meting' }).t);
   const kiesTab = (t: string) => { setTab(t); save('wattnu.intern.tab', { t }); };
   const { s: instellingen } = useSettings();
   const [period, setPeriod] = useState<string>(() => load<{ p: string }>('wattnu.intern.period', { p: '30_schoon' }).p);
   const kies = (p: string) => { setPeriod(p); save('wattnu.intern.period', { p }); };
   const [code, setCode] = useState('');
-  const [fout, setFout] = useState(false);
+  const [fout, setFout] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [intern, setIntern] = useState<InternForecast | null>(null);
+  const [internFout, setInternFout] = useState<string | null>(null);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
@@ -57,12 +54,22 @@ export default function InternScreen({ data }: { data: Forecast }) {
     return () => { m.remove(); };
   }, []);
 
+  // D18: de interne cijfers komen van de server, niet meer uit de openbare forecast.json.
+  const haalIntern = useCallback(() => {
+    if (!ok) return;
+    internForecast()
+      .then((d) => { setIntern(d); setInternFout(null); })
+      .catch((e) => { setInternFout(String(e?.message ?? e)); if (!session()) setOk(false); });
+  }, [ok]);
+  useEffect(() => { haalIntern(); }, [haalIntern]);
+
   const probeer = async () => {
-    const schoon = code.trim().toLowerCase();
-    const goed = (await sha256(schoon)) === CODE_SHA256;
-    setFout(!goed);
-    if (goed) { save('wattnu.intern', { ok: true, code: schoon }); setCodeOk(schoon); setOk(true); }
+    setBusy(true); setFout(null);
+    try { await login(code); setCode(''); setOk(true); }
+    catch (e: any) { setFout(String(e?.message ?? e)); }
+    finally { setBusy(false); }
   };
+  const uitloggen = () => { forget(); setIntern(null); setOk(false); };
 
   if (!ok) {
     return (
@@ -71,8 +78,11 @@ export default function InternScreen({ data }: { data: Forecast }) {
         <Card>
           <P>Toegangscode</P>
           <TextInput value={code} onChangeText={setCode} onSubmitEditing={probeer} secureTextEntry autoCapitalize="none" style={styles.input} accessibilityLabel="Toegangscode" />
-          <Pressable onPress={probeer} style={styles.btn}><Text style={styles.btnT}>Openen</Text></Pressable>
-          {fout && <Small>Die code klopt niet.</Small>}
+          <Pressable onPress={probeer} disabled={busy || code.trim().length < 3} style={[styles.btn, (busy || code.trim().length < 3) && { opacity: 0.5 }]}>
+            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnT}>Openen</Text>}
+          </Pressable>
+          {fout && <Small>{fout}</Small>}
+          <Small>De code wordt op de server gecontroleerd; hooguit een paar pogingen per minuut. Daarna blijf je 12 uur ingelogd.</Small>
         </Card>
       </View>
     );
@@ -82,21 +92,24 @@ export default function InternScreen({ data }: { data: Forecast }) {
     return (
       <View>
         <View style={{ marginBottom: 10 }}><Pills options={TABS} value={tab} onChange={kiesTab} /></View>
-        <ChargerScreen code={codeOk} supplier={instellingen.profile.supplier} />
+        <ChargerScreen supplier={instellingen.profile.supplier} onLoggedOut={uitloggen} />
       </View>
     );
   }
 
+  const health = intern?.health;
   return (
     <View>
       <View style={{ marginBottom: 10 }}><Pills options={TABS} value={tab} onChange={kiesTab} /></View>
       <H1>WattNu tegenover WattWanneer</H1>
       <P muted>Alleen voor intern gebruik. Gemeten tegen de echte EPEX-prijzen, beide met dezelfde meetlat.</P>
+      {internFout && <Card><P muted>{internFout}</P><Pressable onPress={haalIntern}><Text style={styles.link}>Opnieuw proberen ›</Text></Pressable></Card>}
+      {!intern && !internFout && <Card><View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><ActivityIndicator color={C.accent} /><P muted>Interne cijfers ophalen…</P></View></Card>}
       <Card style={{ marginTop: 14 }}>
         <H2>Bronbewaking</H2>
-        <BronStatus data={data} />
+        <BronStatus data={data} intern={intern} />
       </Card>
-      {!!data.track?.periods && (
+      {!!intern?.track?.periods && (
         <View style={{ marginBottom: 6 }}>
           <Pills options={PERIODS} value={period} onChange={kies} />
           <Small>7 dagen is ruis voor bullseye (n=7). "Zonder gaten" laat de runs weg waarin de prijsreeks een dag miste (D9), bij beide kanten dezelfde uren.</Small>
@@ -104,34 +117,35 @@ export default function InternScreen({ data }: { data: Forecast }) {
       )}
       <Card>
         <H2>Samenvatting</H2>
-        <TrackTable data={data} period={period} />
+        <TrackTable intern={intern} period={period} />
       </Card>
       <Card>
         <H2>Per dag vooruit</H2>
-        <HorizonTable data={data} period={period} />
+        <HorizonTable intern={intern} period={period} />
       </Card>
-      {data.health && (
+      {health?.checks && (
         <Card>
           <H2>Gezondheid van de dagelijkse run</H2>
-          {Object.entries(data.health.checks).map(([k, v]) => (
+          {Object.entries(health.checks).map(([k, v]) => (
             <View key={k} style={styles.trow}>
               <Text style={[styles.tcell, { flex: 2, textAlign: 'left' }]}>{v.ok ? '✓' : '✗'} {k}</Text>
               <Text style={[styles.tcell, { flex: 3 }]}>{v.info ?? v.error ?? ''}</Text>
             </View>
           ))}
-          <Small>Run van {labelDay(data.meta.generated_at)} {data.meta.generated_at.slice(11, 16)}{data.health.duration_s ? `, ${Math.round(data.health.duration_s / 60)} min` : ''}.</Small>
+          <Small>Run van {labelDay(data.meta.generated_at)} {data.meta.generated_at.slice(11, 16)}{health.duration_s ? `, ${Math.round(health.duration_s / 60)} min` : ''}.</Small>
         </Card>
       )}
+      <Pressable onPress={uitloggen} style={{ paddingVertical: 12 }}><Text style={styles.link}>Uitloggen</Text></Pressable>
     </View>
   );
 }
 
 /** Backlog D6: welke prijsbron de laatste run gebruikte en of de prijzen van morgen binnen zijn. */
-function BronStatus({ data }: { data: Forecast }) {
-  const h = data.health;
+function BronStatus({ data, intern }: { data: Forecast; intern: InternForecast | null }) {
+  const h = intern?.health ?? data.health;
   const src = h?.price_source ?? data.meta.price_source ?? null;
   const lic = h?.price_license ?? data.meta.price_license ?? null;
-  const check = h?.checks?.price_source;
+  const check = intern?.health?.checks?.price_source;
   const tomorrow = h?.tomorrow_published;
   const now = new Date();
   const nlHour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hour12: false }).format(now));
@@ -168,9 +182,9 @@ const ROWS: { l: string; f: (x?: Score | null) => string }[] = [
   { l: 'Naast optimaal', f: (x) => hrs(x?.window_dh) },
 ];
 
-function TrackTable({ data, period }: { data: Forecast; period: string }) {
-  const t = data.track;
-  const sd = sides(data, period);
+function TrackTable({ intern, period }: { intern: InternForecast | null; period: string }) {
+  const t = intern?.track;
+  const sd = sides(intern, period);
   if (!t || !sd) return <P muted>Nog geen live meting.</P>;
   const o = sd.ours.headline, w = period === '7' ? t.wattwanneer_self_reported : null, s = sd.ww.headline;
   // Oordeel op de gekozen periode (zelfde regel als track.verdict: 3 van 4 metrieken gewonnen).
@@ -200,9 +214,9 @@ function TrackTable({ data, period }: { data: Forecast; period: string }) {
   );
 }
 
-function HorizonTable({ data, period }: { data: Forecast; period: string }) {
-  const t = data.track;
-  const sd = sides(data, period);
+function HorizonTable({ intern, period }: { intern: InternForecast | null; period: string }) {
+  const t = intern?.track;
+  const sd = sides(intern, period);
   if (!t || !sd) return <P muted>Nog geen live meting.</P>;
   const keys = Object.keys(sd.ours.by_horizon).sort((a, b) => +a - +b);
   return (
@@ -245,4 +259,5 @@ const styles = StyleSheet.create({
   thead: { color: C.muted, fontSize: 11, textTransform: 'uppercase' },
   tbold: { fontWeight: '700', color: C.accent },
   verdict: { marginTop: 10, fontSize: 16, fontWeight: '700', color: C.ink },
+  link: { color: C.accent, fontWeight: '700' },
 });

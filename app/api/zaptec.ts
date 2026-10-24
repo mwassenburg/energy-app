@@ -1,15 +1,20 @@
 // Laadgeschiedenis van de Zaptec-laadpaal, per klokuur, met de echte beursprijs van dat uur
-// en wat het uur kostte bij de ingestelde leverancier. Alleen voor de interne pagina: de
-// aanroep moet dezelfde toegangscode meesturen als /intern (drempel, geen beveiliging). De laadpaal
+// en wat het uur kostte bij de ingestelde leverancier. Alleen voor de interne pagina: de aanroep
+// moet een geldige sessie van /api/intern/login meesturen (D19), niet meer de code zelf. De laadpaal
 // is gedeeld; met ?user=<naam> tellen alleen de sessies van die persoon mee in de uren en totalen.
 // Omgeving op Vercel: ZAPTEC_USERNAME, ZAPTEC_PASSWORD, eventueel ZAPTEC_CHARGER_ID.
+//
+// Nog te doen (D19, bij 51 en D25): een laadpaalkoppeling voor gebruikers krijgt een eigen sleutel
+// per gebruiker, los van de interne sessie. Zolang dit alleen de laadpaal van Joris op /intern is,
+// hangt het aan dezelfde sessie.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createHash } from 'node:crypto';
 import { chargers, sessions, slices, hourly, amsterdamIso } from './_lib/zaptec';
 import { hourlyPrices } from './_lib/history';
 import { allInAt, SUPPLIERS } from './_lib/pricing';
+import { LIMITS, limited } from './_lib/ratelimit';
+import { requireIntern } from './_lib/token';
+import { withErrors } from './_lib/report';
 
-const CODE_SHA256 = 'ffdc9a7956718ea53ab72283f7bf07e3a50efadeb24159ff3af104084e362384';
 const H = 3600_000;
 
 export type ZaptecHour = {
@@ -21,14 +26,10 @@ export type ZaptecHour = {
   est?: true;        // uit een samengevouwen interval: verdeeld, geen harde uurmeting
 };
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default withErrors('api/zaptec', async (req: VercelRequest, res: VercelResponse) => {
   res.setHeader('Cache-Control', 'no-store'); // persoonlijke gegevens: niet cachen
-
-  const code = String(req.query.code ?? '');
-  const want = process.env.INTERN_CODE_SHA256 ?? CODE_SHA256;
-  if (createHash('sha256').update(code.trim().toLowerCase()).digest('hex') !== want) {
-    return res.status(401).json({ error: 'Toegangscode klopt niet.' });
-  }
+  if (limited(req, res, LIMITS.zaptec)) return undefined;
+  if (!requireIntern(req, res)) return undefined;
 
   const days = Math.min(Math.max(parseInt(String(req.query.days ?? '7'), 10) || 7, 1), 60);
   const supplier = String(req.query.supplier ?? 'generic');
@@ -101,7 +102,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const status = /ontbreekt in de omgeving/.test(msg) ? 503 : /inloggen mislukt|401/.test(msg) ? 502 : 502;
     return res.status(status).json({ error: msg });
   }
-}
+});
 
 function round(v: number, n: number): number {
   const f = 10 ** n;

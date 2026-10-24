@@ -1,7 +1,8 @@
 """Beoordeelt wat wattnu.vercel.app op dit moment serveert en schrijft sitecheck.json.
 
 Wordt aangeroepen door .github/workflows/sitecheck.yml met drie argumenten: de HTTP-status van
-forecast.json, die van de homepage, en de laatste Forecast-commit op main ("<iso> <bericht>").
+/api/forecast (sinds D18 de plek van de oude forecast.json), die van de homepage, en de laatste
+Forecast-commit op main ("<iso> <bericht>").
 De bewaker leest het resultaat van de tak sitecheck; zie docs/routine-bewaker.md.
 """
 
@@ -49,7 +50,7 @@ def main():
 
     if code != "200":
         res["verdict"] = "onbereikbaar"
-        res["detail"] = f"forecast.json gaf HTTP {code}"
+        res["detail"] = f"/api/forecast gaf HTTP {code}"
         return write(res)
 
     data = json.load(open("live.json", encoding="utf-8"))
@@ -71,7 +72,9 @@ def main():
         "must_have_tomorrow": must_have_tomorrow,
         "tomorrow_published": health.get("tomorrow_published"),
         "health_ok": health.get("ok"),
-        "failing_checks": sorted(k for k, v in (health.get("checks") or {}).items() if not v.get("ok")),
+        # D18: de openbare samenvatting noemt alleen welke controles faalden, niet hun uitleg.
+        "failing_checks": health.get("failed")
+        or sorted(k for k, v in (health.get("checks") or {}).items() if not v.get("ok")),
         "hours": len(data.get("hours") or []),
         "homepage_has_wattnu": "WattNu" in open("home.html", encoding="utf-8", errors="replace").read(),
     })
