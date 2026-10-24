@@ -169,49 +169,48 @@ Vercel bouwt automatisch opnieuw; na een paar minuten serveert `/api/forecast` d
 | wekelijks (automatisch) | back-up van de pushabonnees (`backup-subs.yml`), leveranciersopslagen (`suppliers.yml`), Dependabot |
 | maandelijks (met de hand) | Vercel → Usage: blijven functieaanroepen en bandbreedte binnen het Hobby-plan? |
 | maandelijks (met de hand) | Vercel → Firewall: staan er pieken van één IP op `/api/terugblik`, `/api/car` of `/api/forecast`? Zie hieronder bij "Misbruik van een route" |
-| nu te doen | `main` beschermen, zie hieronder. #23 en #24 zijn gemerged (24 okt), dus de voorwaarde is vervuld. **Nog te doen** (D22) |
+| geblokkeerd | `main` beschermen kan niet op dit plan, zie hieronder. Openstaand besluit (D22) |
 
-### `main` beschermen zonder de dagelijkse run te breken (D22)
+### `main` beschermen: kan niet op dit plan (D22)
 
-Het sluitstuk van D22: een rode test mag niet live kunnen. Twee dingen moeten eerst kloppen, anders
-richt de regel meer schade aan dan hij voorkomt.
+Het sluitstuk van D22 was: een rode test mag niet live kunnen. Dat kan hier niet. `energy-app` is een
+**private repo op het gratis GitHub-plan**, en dan zijn zowel rulesets als klassieke branch
+protection uitgeschakeld. Gecontroleerd op 24 okt, beide endpoints geven hetzelfde antwoord:
 
-**1. De forecast-bot pusht rechtstreeks naar main.** `daily.yml` commit de nieuwe forecast en doet
-`git push` naar main (de stap "Commit refreshed data and forecast"). Een beschermde branch met
-verplichte status checks weigert een push waarvan de checks nog niet gedraaid zijn — en dat kunnen
-ze niet, want ze draaien pás na de push. Zonder uitzondering ligt het model dus stil, elke dag,
-vier keer per dag.
+```
+$ gh api repos/mwassenburg/energy-app/rulesets
+Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)
 
-Dus: maak er een **ruleset** van (GitHub → Settings → Rules → Rulesets) in plaats van klassieke
-branch protection, en zet in de **bypass list** de actor die de forecast pusht. Dat is
-`github-actions[bot]`, want `daily.yml` pusht met de ingebouwde `GITHUB_TOKEN` onder de naam
-`wattnu-bot`. Controleer na de eerste forecast-run dat de push geslaagd is; is `main` daarna stil,
-dan is dit de oorzaak.
+$ gh api repos/mwassenburg/energy-app/branches/main/protection
+Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)
+```
 
-**2. Een check die niet draait, blokkeert voor altijd.** `tests.yml` had een `paths`-filter, zodat
-de tests niet draaiden op een pull request die alleen `journey.html` of een doc raakt. Een
-verplichte check die niet start blijft op "expected" staan en de merge kan nooit. Die filter is
-eruit (24 okt); de workflow draait nu op elke pull request en op elke push naar main.
+Twee wegen om het alsnog te krijgen, allebei een besluit en geen handeling:
 
-**Volgorde.** Zet de regel pas aan nadat #23 en #24 gemerged zijn. Daarvóór heeft `main` nog de
-oude workflow, met één check die `test` heet in plaats van `Model (pytest)` en
-`App (tsc en unit-tests)`; verplicht stellen van die twee namen blokkeert dan precies de merges die
-ze moeten introduceren.
+1. **GitHub Pro** op het account van Mattijs. Dan werkt het klikpad dat hieronder stond.
+2. **De repo openbaar maken.** Dan is het gratis, maar dan ligt ook het model open, en dat is precies
+   wat D21 juist probeerde te beschermen. Niet doen zonder dat opnieuw te wegen.
 
-Aanzetten: Require status checks to pass → `Model (pytest)` en `App (tsc en unit-tests)`. "Require a
-pull request before merging" juist **niet** aanzetten, want dat breekt de forecast-push ook met een
-bypass op de checks.
+**Wat er wel is, en wat dat waard is.** `tests.yml` draait sinds 24 okt op elke push naar main en op
+elke pull request, zonder paths-filter. Een rode test op main levert binnen een minuut een
+GitHub-mail op. Dat is *detectie*, geen *preventie*: een kapotte commit staat dan al op main en
+Vercel heeft hem al uitgerold. De terugweg is dan Vercel → Deployments → Rollback (zie 3.4), en
+daarna de fout repareren.
 
-**Daarna meteen testen, niet afwachten.** Of een bypass voor de Actions-bot echt werkt, zie je pas
-bij een push. Doe dit tussen twee geplande runs in (de runs staan op 06:30, 13:10, 14:10 en 18:30):
+Komt Pro er, dan geldt het oorspronkelijke plan, en let dan op deze twee dingen:
 
-1. GitHub → Actions → Daily forecast → Run workflow, slot `manual`.
-2. Kijk of de stap "Commit refreshed data and forecast" slaagt. Een foutmelding met
-   "protected branch" of "required status check" betekent dat de bypass niet pakt.
-3. Pakt hij niet: zet de ruleset op **Disabled** (één klik, de regels blijven bewaard) en laat het
-   zo tot er een werkende bypass is. Een beschermde main is minder waard dan een draaiend model.
+* **De forecast-bot pusht rechtstreeks naar main.** `daily.yml` commit de nieuwe forecast en doet
+  `git push` (stap "Commit refreshed data and forecast", met de ingebouwde `GITHUB_TOKEN`). Een
+  beschermde branch met verplichte status checks weigert een push waarvan de checks nog niet
+  gedraaid zijn, en dat kunnen ze niet, want ze draaien pás na de push. Zonder bypass voor
+  `github-actions[bot]` ligt het model elke dag stil.
+* **"Require a pull request before merging" niet aanzetten**, want dat breekt die push ook mét een
+  bypass op de checks. Verplichte checks: `Model (pytest)` en `App (tsc en unit-tests)`.
 
-Loopt de volgende geplande run daarna normaal door, dan staat het goed.
+En test het daarna meteen, tussen twee geplande runs in (06:30, 13:10, 14:10 en 18:30): Actions →
+Daily forecast → Run workflow, slot `manual`, en kijk of de stap "Commit refreshed data and
+forecast" slaagt. Zo niet: ruleset op **Disabled**, één klik terug. Een beschermde main is minder
+waard dan een draaiend model.
 
 ### Misbruik van een route (D30, D32)
 
