@@ -48,3 +48,48 @@ jobs:
         run: npx tsc --noEmit
       - name: Unit-tests
         run: npm test
+
+  # Een rode test op main kan hier niet tegengehouden worden: branch protection vraagt GitHub Pro
+  # en deze repo is privé op het gratis plan (zie D22 in docs/draaiboek.md). Wat wel kan is het
+  # hard laten opvallen: dezelfde ntfy-melding als de bronbewaking en de afgekeurde voorspelling.
+  # De commit staat dan al op main en Vercel heeft hem uitgerold, dus de terugweg is Rollback (3.4).
+  melden:
+    name: Melden als main rood staat
+    needs: [model, app]
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ntfy
+        env:
+          TOPIC: ${{ secrets.ALERT_NTFY_TOPIC }}
+          MODEL: ${{ needs.model.result }}
+          APP: ${{ needs.app.result }}
+          SHA: ${{ github.sha }}
+          # Via de omgeving, niet rechtstreeks in de shell: een commit-boodschap met een
+          # aanhalingsteken of een backtick erin zou het script anders breken.
+          MSG: ${{ github.event.head_commit.message }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          stuk=""
+          if [ "$MODEL" != "success" ]; then stuk="model ($MODEL)"; fi
+          if [ "$APP" != "success" ]; then
+            if [ -n "$stuk" ]; then stuk="$stuk en app ($APP)"; else stuk="app ($APP)"; fi
+          fi
+          bericht=$(printf '%s\n%s\n%s\n\n%s\n%s' \
+            "De tests staan rood op main: $stuk." \
+            "Commit $(printf '%s' "$SHA" | cut -c1-8): $(printf '%s' "$MSG" | head -1)" \
+            "Deze commit staat al live; terugdraaien kan via Vercel, Deployments, Rollback (draaiboek 3.4)." \
+            "$URL" "")
+          printf '%s\n' "$bericht"
+          if [ -z "$TOPIC" ]; then
+            echo "::warning::ALERT_NTFY_TOPIC ontbreekt als GitHub-secret; alleen gelogd. Zie docs/draaiboek.md."
+            exit 0
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            -H "Title: WattNu: tests rood op main" \
+            -H "Priority: high" \
+            -H "Tags: rotating_light" \
+            --data-binary "$bericht" \
+            "https://ntfy.sh/$TOPIC" || echo 000)
+          echo "ntfy: HTTP $code"
+          if [ "$code" != "200" ]; then echo "::warning::ntfy gaf HTTP $code"; fi

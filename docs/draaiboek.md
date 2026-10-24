@@ -167,6 +167,7 @@ Vercel bouwt automatisch opnieuw; na een paar minuten serveert `/api/forecast` d
 |---|---|
 | dagelijks (automatisch) | sitecheck na elke forecast-run; faalt hij, dan komt er een mail |
 | wekelijks (automatisch) | back-up van de pushabonnees (`backup-subs.yml`), leveranciersopslagen (`suppliers.yml`), Dependabot |
+| bij elke push naar main | de tests; staan ze rood, dan komt er een ntfy-melding (zie "`main` beschermen") |
 | maandelijks (met de hand) | Vercel → Usage: blijven functieaanroepen en bandbreedte binnen het Hobby-plan? |
 | maandelijks (met de hand) | Vercel → Firewall: staan er pieken van één IP op `/api/terugblik`, `/api/car` of `/api/forecast`? Zie hieronder bij "Misbruik van een route" |
 | geblokkeerd | `main` beschermen kan niet op dit plan, zie hieronder. Openstaand besluit (D22) |
@@ -192,10 +193,15 @@ Twee wegen om het alsnog te krijgen, allebei een besluit en geen handeling:
    wat D21 juist probeerde te beschermen. Niet doen zonder dat opnieuw te wegen.
 
 **Wat er wel is, en wat dat waard is.** `tests.yml` draait sinds 24 okt op elke push naar main en op
-elke pull request, zonder paths-filter. Een rode test op main levert binnen een minuut een
-GitHub-mail op. Dat is *detectie*, geen *preventie*: een kapotte commit staat dan al op main en
-Vercel heeft hem al uitgerold. De terugweg is dan Vercel → Deployments → Rollback (zie 3.4), en
-daarna de fout repareren.
+elke pull request, zonder paths-filter. Faalt er een test op main, dan stuurt de job "Melden als main
+rood staat" een ntfy-melding naar hetzelfde kanaal als de bronbewaking, met wat er stuk is, welke
+commit het was en een link naar de run. Dat is *detectie*, geen *preventie*: de commit staat dan al
+op main en Vercel heeft hem al uitgerold. De terugweg is Vercel → Deployments → Rollback (zie 3.4),
+en daarna de fout repareren.
+
+Die melding hangt aan het GitHub-secret `ALERT_NTFY_TOPIC` (Settings → Secrets and variables →
+Actions → New repository secret), met dezelfde waarde als de Vercel-variabele. Ontbreekt hij, dan
+schrijft de job alleen een waarschuwing in de log en faalt verder niets.
 
 Komt Pro er, dan geldt het oorspronkelijke plan, en let dan op deze twee dingen:
 
