@@ -60,6 +60,7 @@ Na het wijzigen van `INTERN_CODE_SHA256` of `DEVICE_TOKEN_SECRET` zijn alle open
 | ntfy: "prijzen van morgen ontbreken" | `api/cron/refresh` zag om 14:00 nog geen prijzen van morgen |
 | ntfy: "voorspelling niet gepubliceerd" | de uitkomstcontrole van D28 keurde de voorspelling af |
 | ntfy: "fout in api/…" | een API-route of de app gaf een fout (D29) |
+| ntfy: "fout in app: Rejected" met `wrsParams` in de stack | waarschijnlijk Googlebot, geen storing; sinds #28 zou dit niet meer moeten komen (D29) |
 | Sitecheck faalt (Actions) | wat bezoekers zien is oud, kapot of mist morgen |
 | /intern → Bronbewaking en Gezondheid | welke controle van de laatste run faalde |
 
