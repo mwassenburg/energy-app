@@ -14,8 +14,9 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <script>
+      // Sommige omgevingen (Googlebot, privévensters) weigeren een service worker; dat is geen fout van de app.
       if ("serviceWorker" in navigator) {
-        window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js"); });
+        window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
       }
     </script>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
