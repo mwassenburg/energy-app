@@ -4,6 +4,7 @@ import { requestPlan, type Plan, type Profile, type Need } from './planner';
 import type { LedgerEntry } from './store';
 import { nowIsoMinute, todayKey } from './lib';
 import type { Routine } from './settings';
+import { amsLocalToMs } from './time';
 
 export const TZ = 'Europe/Amsterdam';
 export const fmtTime = (ms: number) => new Intl.DateTimeFormat('nl-NL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
@@ -11,11 +12,9 @@ export const fmtDay = (ms: number) => new Intl.DateTimeFormat('nl-NL', { timeZon
 export const eur = (v: number) => `€ ${v.toFixed(2).replace('.', ',')}`;
 
 /** Amsterdam-local "YYYY-MM-DDTHH:MM" to epoch ms, using the offset the forecast hours carry. */
-export function localToMs(data: Forecast, dl: string): number {
-  const exact = data.hours.find((h) => h.time.startsWith(dl));
-  if (exact) return new Date(exact.time).getTime();
-  const sameDay = data.hours.find((h) => h.time.startsWith(dl.slice(0, 10)));
-  return new Date(`${dl}:00${sameDay ? sameDay.time.slice(19) : '+02:00'}`).getTime();
+// D27: niet meer de offset van het eerste uur van die dag lenen; op de dag van de klokwissel zat dat een uur ernaast.
+export function localToMs(_data: Forecast, dl: string): number {
+  return amsLocalToMs(dl);
 }
 
 export function toEntry(p: Plan, dlMs: number, supplier: string, auto: boolean, need: Need): LedgerEntry {

@@ -42,3 +42,16 @@ def test_week_over_dst_switch(start_utc, switch_day, hours_that_day):
         start, mean = metrics.cheapest_window(g, 3)
         if len(g) >= 3:
             assert start in g.index and mean == pytest.approx(g.loc[start:].iloc[:3].mean())
+
+
+@pytest.mark.parametrize("day, n", [("2026-10-24", 24), ("2026-10-25", 25), ("2026-10-26", 24), ("2027-03-28", 23)])
+def test_local_day_index_has_every_hour(day, n):
+    """D27: de voorspelling voor 25 okt miste 23:00 (start + 24 uur); op 28 mrt zou 00:00 van de volgende dag meekomen."""
+    from wattmodel.model import local_day_index
+
+    idx = local_day_index(pd.Timestamp(day))
+    local = idx.tz_convert(TZ)
+    assert len(idx) == n
+    assert local[0].strftime("%Y-%m-%d %H:%M") == f"{day} 00:00"
+    assert local[-1].strftime("%Y-%m-%d %H:%M") == f"{day} 23:00"
+    assert idx.is_unique and idx.is_monotonic_increasing
