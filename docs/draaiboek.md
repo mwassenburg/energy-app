@@ -169,7 +169,38 @@ Vercel bouwt automatisch opnieuw; na een paar minuten serveert `/api/forecast` d
 | wekelijks (automatisch) | back-up van de pushabonnees (`backup-subs.yml`), leveranciersopslagen (`suppliers.yml`), Dependabot |
 | maandelijks (met de hand) | Vercel → Usage: blijven functieaanroepen en bandbreedte binnen het Hobby-plan? |
 | maandelijks (met de hand) | Vercel → Firewall: staan er pieken van één IP op `/api/terugblik`, `/api/car` of `/api/forecast`? Zie hieronder bij "Misbruik van een route" |
-| bij een rode test | `main` beschermen: GitHub → Settings → Branches → Require status checks (`Model (pytest)` en `App (tsc en unit-tests)`). **Nog te doen** (D22) |
+| na het mergen van #23 en #24 | `main` beschermen, zie hieronder. **Nog te doen** (D22) |
+
+### `main` beschermen zonder de dagelijkse run te breken (D22)
+
+Het sluitstuk van D22: een rode test mag niet live kunnen. Twee dingen moeten eerst kloppen, anders
+richt de regel meer schade aan dan hij voorkomt.
+
+**1. De forecast-bot pusht rechtstreeks naar main.** `daily.yml` commit de nieuwe forecast en doet
+`git push` naar main (de stap "Commit refreshed data and forecast"). Een beschermde branch met
+verplichte status checks weigert een push waarvan de checks nog niet gedraaid zijn — en dat kunnen
+ze niet, want ze draaien pás na de push. Zonder uitzondering ligt het model dus stil, elke dag,
+vier keer per dag.
+
+Dus: maak er een **ruleset** van (GitHub → Settings → Rules → Rulesets) in plaats van klassieke
+branch protection, en zet in de **bypass list** de actor die de forecast pusht. Dat is
+`github-actions[bot]`, want `daily.yml` pusht met de ingebouwde `GITHUB_TOKEN` onder de naam
+`wattnu-bot`. Controleer na de eerste forecast-run dat de push geslaagd is; is `main` daarna stil,
+dan is dit de oorzaak.
+
+**2. Een check die niet draait, blokkeert voor altijd.** `tests.yml` had een `paths`-filter, zodat
+de tests niet draaiden op een pull request die alleen `journey.html` of een doc raakt. Een
+verplichte check die niet start blijft op "expected" staan en de merge kan nooit. Die filter is
+eruit (24 okt); de workflow draait nu op elke pull request en op elke push naar main.
+
+**Volgorde.** Zet de regel pas aan nadat #23 en #24 gemerged zijn. Daarvóór heeft `main` nog de
+oude workflow, met één check die `test` heet in plaats van `Model (pytest)` en
+`App (tsc en unit-tests)`; verplicht stellen van die twee namen blokkeert dan precies de merges die
+ze moeten introduceren.
+
+Aanzetten: Require status checks to pass → `Model (pytest)` en `App (tsc en unit-tests)`. "Require a
+pull request before merging" juist **niet** aanzetten, want dat breekt de forecast-push ook met een
+bypass op de checks.
 
 ### Misbruik van een route (D30, D32)
 

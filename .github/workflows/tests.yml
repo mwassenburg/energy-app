@@ -5,24 +5,16 @@ name: Tests
 # prijsrun. Zet main daarna in de repo-instellingen op "require status checks to pass": dan kan
 # een rode test niet meer live.
 
+# Geen paths-filter, met opzet. Een verplichte status check die op een pull request niet draait
+# (omdat er alleen een doc of journey.html in zit), blijft eeuwig op "expected" staan en blokkeert
+# de merge. De hele run duurt 25 tot 45 seconden, dus altijd draaien kost niets.
+#
+# push alleen op main, pull_request op alles: zo draait elke PR één keer in plaats van twee keer
+# (push én pull_request), en houdt main na elke commit van de forecast-bot een eigen uitslag.
 on:
   push:
-    paths:
-      - "model/**"
-      - "app/src/**"
-      - "app/api/**"
-      - "app/tests/**"
-      - "app/package.json"
-      - "app/tsconfig.json"
-      - ".github/workflows/tests.yml"
+    branches: [main]
   pull_request:
-    paths:
-      - "model/**"
-      - "app/src/**"
-      - "app/api/**"
-      - "app/tests/**"
-      - "app/package.json"
-      - "app/tsconfig.json"
   workflow_dispatch:
 
 jobs:
