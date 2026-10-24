@@ -202,6 +202,17 @@ Aanzetten: Require status checks to pass → `Model (pytest)` en `App (tsc en un
 pull request before merging" juist **niet** aanzetten, want dat breekt de forecast-push ook met een
 bypass op de checks.
 
+**Daarna meteen testen, niet afwachten.** Of een bypass voor de Actions-bot echt werkt, zie je pas
+bij een push. Doe dit tussen twee geplande runs in (de runs staan op 06:30, 13:10, 14:10 en 18:30):
+
+1. GitHub → Actions → Daily forecast → Run workflow, slot `manual`.
+2. Kijk of de stap "Commit refreshed data and forecast" slaagt. Een foutmelding met
+   "protected branch" of "required status check" betekent dat de bypass niet pakt.
+3. Pakt hij niet: zet de ruleset op **Disabled** (één klik, de regels blijven bewaard) en laat het
+   zo tot er een werkende bypass is. Een beschermde main is minder waard dan een draaiend model.
+
+Loopt de volgende geplande run daarna normaal door, dan staat het goed.
+
 ### Misbruik van een route (D30, D32)
 
 Op het Hobby-plan is er **geen uitgavenlimiet en ook geen onverwachte rekening**: Spend Management
