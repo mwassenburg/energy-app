@@ -117,7 +117,21 @@ jobs:
           git add model/out/forecast.json model/out/forecast-intern.json model/out/track.json model/out/health.json model/out/records.json model/out/forecast_history.parquet app/assets/forecast.json app/assets/forecast-intern.json app/assets/records.json
           git add model/data/weather_runs_log.csv 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Forecast $(date -u +"%F %H:%M") UTC"
-          git push
+          # main kan verschoven zijn terwijl het model draaide (de run duurt 6 tot 8 minuten, en in
+          # die tijd kan er een commit bij komen). Een kale git push wordt dan geweigerd en de hele
+          # run is voor niets geweest: op 24 okt 13:15 ging zo de prijzenrun verloren. Daarom
+          # rebasen en opnieuw proberen. De bot raakt alleen model/ en app/assets/, dus een rebase
+          # op andermans commit gaat schoon.
+          pushed=false
+          for poging in 1 2 3; do
+            if git push; then pushed=true; break; fi
+            echo "push geweigerd (main is verschoven); rebasen en poging $poging opnieuw"
+            git pull --rebase origin main || break
+          done
+          if [ "$pushed" != "true" ]; then
+            echo "::error::kon de forecast niet pushen; main is blijven verschuiven of de rebase liep vast"
+            exit 1
+          fi
 
       # Pushmeldingen: één per abonnee per dag, zodra een run voor het eerst de prijzen van morgen heeft
       # (ankerdag springt naar morgen). Wacht tot Vercel de nieuwe forecast live heeft (409 = nog niet vers),
