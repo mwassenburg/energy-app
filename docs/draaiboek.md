@@ -168,8 +168,30 @@ Vercel bouwt automatisch opnieuw; na een paar minuten serveert `/api/forecast` d
 | dagelijks (automatisch) | sitecheck na elke forecast-run; faalt hij, dan komt er een mail |
 | wekelijks (automatisch) | back-up van de pushabonnees (`backup-subs.yml`), leveranciersopslagen (`suppliers.yml`), Dependabot |
 | maandelijks (met de hand) | Vercel → Usage: blijven functieaanroepen en bandbreedte binnen het Hobby-plan? |
-| maandelijks (met de hand) | **nog te doen (D32)**: uitgavenlimiet instellen op Vercel (Settings → Billing → Spend Management) en op cron-job.org, zodat een misbruikte route geen onverwachte rekening geeft |
+| maandelijks (met de hand) | Vercel → Firewall: staan er pieken van één IP op `/api/terugblik`, `/api/car` of `/api/forecast`? Zie hieronder bij "Misbruik van een route" |
 | bij een rode test | `main` beschermen: GitHub → Settings → Branches → Require status checks (`Model (pytest)` en `App (tsc en unit-tests)`). **Nog te doen** (D22) |
+
+### Misbruik van een route (D30, D32)
+
+Op het Hobby-plan is er **geen uitgavenlimiet en ook geen onverwachte rekening**: Spend Management
+is een functie van Pro. Hobby heeft vaste limieten die je niet kunt overschrijden met geld, maar
+wel met gebruik — loop je ze vol, dan knijpt of pauzeert Vercel het project. Het risico is dus niet
+een rekening, maar dat de app eruit ligt. (Eerdere versie van dit draaiboek zei "stel een
+uitgavenlimiet in"; dat kan op Hobby niet.)
+
+Wat er wél is:
+
+1. De rate limits en caches uit D30 zijn de eigenlijke maatregel: `/api/terugblik` haalt de
+   jaarprijzen nog één keer per dag op in plaats van per aanroep, `/api/car` cachet kentekens, en
+   elke route heeft een plafond per apparaat of IP.
+2. Vercel → Usage laat zien hoe vol de maand zit. Vercel mailt zelf als je een limiet nadert.
+3. Vercel → Firewall heeft een Attack Challenge Mode die je bij een aanval aan kunt zetten. Of die
+   op Hobby beschikbaar is: nakijken in het project, dat heb ik niet geverifieerd.
+4. cron-job.org draait hier op het gratis plan; daar valt niets te limiteren. Controleer alleen dat
+   het account daar niet op een betaald plan staat.
+
+Blijft een route misbruikt worden, dan is de volgende stap gedeelde opslag voor het rate limit
+(Upstash of Vercel KV), zodat het plafond echt per apparaat geldt in plaats van per instantie.
 
 ---
 
