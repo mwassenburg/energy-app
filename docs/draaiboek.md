@@ -216,8 +216,21 @@ Wat er wél is:
    jaarprijzen nog één keer per dag op in plaats van per aanroep, `/api/car` cachet kentekens, en
    elke route heeft een plafond per apparaat of IP.
 2. Vercel → Usage laat zien hoe vol de maand zit. Vercel mailt zelf als je een limiet nadert.
-3. Vercel → Firewall heeft een Attack Challenge Mode die je bij een aanval aan kunt zetten. Of die
-   op Hobby beschikbaar is: nakijken in het project, dat heb ik niet geverifieerd.
+3. Vercel → Firewall heeft een Attack Challenge Mode, ook op Hobby (gecontroleerd 24 okt).
+   **Zet hem alleen aan als er echt een aanval is, en zet hem daarna meteen weer uit.** Hij daagt
+   álle verkeer uit behalve geverifieerde bots, en dat zijn onze eigen aanroepers niet. Gemeten op
+   24 okt met Attack Mode aan: de homepage gaf 429 met een challenge-pagina en `/forecast.json` en
+   `/api/cron/refresh` gaven 403. Wat er dan stilvalt:
+   - cron-job.org haalt `/api/cron/refresh` niet meer, dus de prijzenrun van 13:10 start niet
+     (de reserve-cron in `daily.yml` draait wel door, die leest de ankerdag uit de repo);
+   - cron-job.org haalt `/api/push/block` niet meer: geen seintje voor het laadplan, geen blokmelding,
+     geen weekbericht;
+   - de stap "Pushmeldingen" in `daily.yml` krijgt 403 en laat de job falen;
+   - `sitecheck.yml` meldt de site als onbereikbaar;
+   - testers krijgen een challenge-pagina, en in de PWA kan een fetch gewoon mislukken.
+
+   Een aanval afslaan zonder dit: zet een Firewall-regel op het pad en het IP-bereik dat misbruikt
+   wordt, in plaats van op al het verkeer.
 4. cron-job.org draait hier op het gratis plan; daar valt niets te limiteren. Controleer alleen dat
    het account daar niet op een betaald plan staat.
 
