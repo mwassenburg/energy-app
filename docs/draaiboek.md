@@ -13,7 +13,7 @@ De technische achtergrond van de dagelijkse run en de deploy staat in
 | Dienst | Waarvoor | Eigenaar | Joris erbij? |
 |---|---|---|---|
 | GitHub `mwassenburg/energy-app` | code, dagelijkse run, secrets | Mattijs | **nog te doen**: Joris als collaborator met write |
-| Vercel-project `energy-app` | hosting, API-routes, env vars, Blob-store | Mattijs | **nog te doen**: Joris als member van het team |
+| Vercel-project `energy-app` | hosting, API-routes, env vars, Blob-store | Mattijs | **kan niet op Hobby**: teamleden vragen Pro. Eerst een besluit: Pro nemen, of accepteren dat alleen Mattijs erbij kan |
 | cron-job.org | de vier aanroepen van `/api/cron/refresh` | Mattijs | **nog te doen**: inloggegevens delen (1Password of een gedeeld account) |
 | ntfy.sh topic (`ALERT_NTFY_TOPIC`) | meldingen bij storing | geen account nodig | **nog te doen**: Joris abonneren in de ntfy-app |
 | Zaptec | laadpaal van Joris | Joris | Mattijs via `ZAPTEC_*` op Vercel |
@@ -169,7 +169,7 @@ Vercel bouwt automatisch opnieuw; na een paar minuten serveert `/api/forecast` d
 | wekelijks (automatisch) | back-up van de pushabonnees (`backup-subs.yml`), leveranciersopslagen (`suppliers.yml`), Dependabot |
 | maandelijks (met de hand) | Vercel → Usage: blijven functieaanroepen en bandbreedte binnen het Hobby-plan? |
 | maandelijks (met de hand) | Vercel → Firewall: staan er pieken van één IP op `/api/terugblik`, `/api/car` of `/api/forecast`? Zie hieronder bij "Misbruik van een route" |
-| na het mergen van #23 en #24 | `main` beschermen, zie hieronder. **Nog te doen** (D22) |
+| nu te doen | `main` beschermen, zie hieronder. #23 en #24 zijn gemerged (24 okt), dus de voorwaarde is vervuld. **Nog te doen** (D22) |
 
 ### `main` beschermen zonder de dagelijkse run te breken (D22)
 
