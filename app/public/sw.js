@@ -1,5 +1,8 @@
-// WattNu service worker: app shell cached, forecast.json network-first with cache fallback.
-const VERSION = "wattnu-v2";
+// WattNu service worker: app shell gecached, de rest network-first met de cache als terugval.
+// D18/D21: de voorspelling komt niet meer uit /forecast.json maar uit /api/forecast (met een
+// apparaattoken). Die mag hier gewoon in de cache als offline terugval; de app bewaart hem
+// daarnaast zelf op het toestel (src/lib.ts).
+const VERSION = "wattnu-v3";
 const SHELL = ["/", "/manifest.json", "/icon-192.png", "/icon-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -10,11 +13,15 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
-  // Data and HTML: network first, so a new deploy or forecast is picked up immediately; cache as offline fallback.
+  // Data en HTML: network first, zodat een nieuwe deploy of voorspelling meteen meekomt; de cache is
+  // alleen de offline terugval. Alleen gelukte antwoorden bewaren: een 401 (verlopen apparaattoken)
+  // of een 429 in de cache zou offline als "het antwoord" terugkomen.
   e.respondWith(
     fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(VERSION).then((c) => c.put(req, copy));
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(VERSION).then((c) => c.put(req, copy));
+      }
       return res;
     }).catch(() => caches.match(req).then((hit) => hit || (req.mode === "navigate" ? caches.match("/") : undefined)))
   );
