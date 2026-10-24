@@ -16,6 +16,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      proefmelding:
+        description: "Alleen de ntfy-melding uitproberen (de tests draaien gewoon, main blijft groen)"
+        type: boolean
+        default: false
 
 jobs:
   model:
@@ -56,7 +61,12 @@ jobs:
   melden:
     name: Melden als main rood staat
     needs: [model, app]
-    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Twee ingangen: echt rood op main, of met de hand een proefmelding (Run workflow met
+    # proefmelding aan). Die tweede is er om de meldketen te toetsen zonder main stuk te maken;
+    # zonder zoiets kun je alleen controleren of het werkt door het expres te laten falen.
+    if: >-
+      (failure() && github.event_name == 'push' && github.ref == 'refs/heads/main')
+      || (github.event_name == 'workflow_dispatch' && inputs.proefmelding)
     runs-on: ubuntu-latest
     steps:
       - name: Ntfy
@@ -69,24 +79,34 @@ jobs:
           # aanhalingsteken of een backtick erin zou het script anders breken.
           MSG: ${{ github.event.head_commit.message }}
           URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PROEF: ${{ github.event_name == 'workflow_dispatch' && inputs.proefmelding }}
         run: |
           stuk=""
           if [ "$MODEL" != "success" ]; then stuk="model ($MODEL)"; fi
           if [ "$APP" != "success" ]; then
             if [ -n "$stuk" ]; then stuk="$stuk en app ($APP)"; else stuk="app ($APP)"; fi
           fi
-          bericht=$(printf '%s\n%s\n%s\n\n%s\n%s' \
-            "De tests staan rood op main: $stuk." \
-            "Commit $(printf '%s' "$SHA" | cut -c1-8): $(printf '%s' "$MSG" | head -1)" \
-            "Deze commit staat al live; terugdraaien kan via Vercel, Deployments, Rollback (draaiboek 3.4)." \
-            "$URL" "")
+          if [ "$PROEF" = "true" ]; then
+            titel="WattNu: proefmelding (er is niets stuk)"
+            bericht=$(printf '%s\n%s\n\n%s\n' \
+              "Dit is een proef om te zien of de meldketen werkt. Er is niets mis." \
+              "Komt dit aan, dan krijg je langs dezelfde weg bericht als de tests op main rood staan." \
+              "$URL")
+          else
+            titel="WattNu: tests rood op main"
+            bericht=$(printf '%s\n%s\n%s\n\n%s\n' \
+              "De tests staan rood op main: $stuk." \
+              "Commit $(printf '%s' "$SHA" | cut -c1-8): $(printf '%s' "$MSG" | head -1)" \
+              "Deze commit staat al live; terugdraaien kan via Vercel, Deployments, Rollback (draaiboek 3.4)." \
+              "$URL")
+          fi
           printf '%s\n' "$bericht"
           if [ -z "$TOPIC" ]; then
             echo "::warning::ALERT_NTFY_TOPIC ontbreekt als GitHub-secret; alleen gelogd. Zie docs/draaiboek.md."
             exit 0
           fi
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
-            -H "Title: WattNu: tests rood op main" \
+            -H "Title: $titel" \
             -H "Priority: high" \
             -H "Tags: rotating_light" \
             --data-binary "$bericht" \

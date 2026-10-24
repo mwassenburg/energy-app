@@ -203,6 +203,12 @@ Die melding hangt aan het GitHub-secret `ALERT_NTFY_TOPIC` (Settings → Secrets
 Actions → New repository secret), met dezelfde waarde als de Vercel-variabele. Ontbreekt hij, dan
 schrijft de job alleen een waarschuwing in de log en faalt verder niets.
 
+**De meldketen toetsen zonder iets stuk te maken.** Actions → Tests → Run workflow, met
+**proefmelding** aan. De tests draaien dan gewoon en main blijft groen, maar je krijgt wel een
+melding met de titel "WattNu: proefmelding (er is niets stuk)". Doe dit na het wijzigen van het
+topic of van het secret; anders merk je pas dat de ketting stuk is op het moment dat je hem nodig
+hebt.
+
 Komt Pro er, dan geldt het oorspronkelijke plan, en let dan op deze twee dingen:
 
 * **De forecast-bot pusht rechtstreeks naar main.** `daily.yml` commit de nieuwe forecast en doet
