@@ -126,7 +126,10 @@ jobs:
           for poging in 1 2 3; do
             if git push; then pushed=true; break; fi
             echo "push geweigerd (main is verschoven); rebasen en poging $poging opnieuw"
-            git pull --rebase origin main || break
+            # --autostash: de modelrun laat bestanden achter die niet in de git add-lijst staan
+            # (losse data- en outputbestanden), en zonder dit weigert rebase met "You have
+            # unstaged changes". Dat liet op 24 okt 13:22 de herkansing alsnog stuklopen.
+            git pull --rebase --autostash origin main || break
           done
           if [ "$pushed" != "true" ]; then
             echo "::error::kon de forecast niet pushen; main is blijven verschuiven of de rebase liep vast"
