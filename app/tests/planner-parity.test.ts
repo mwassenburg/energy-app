@@ -1,9 +1,23 @@
 // Pariteitstest: de behoefteberekening in de app (src/planner.ts) en op de server (api/_lib/planner.ts)
 // moet hetzelfde rekenen, en het plan dat de server maakt moet die behoefte gebruiken.
+//
+// D20: sinds de planner alleen nog op de server staat komen beide kanten uit src/need.ts, dus de
+// pariteit is per constructie goed. Deze test blijft staan als wacht: hij valt zodra iemand ergens
+// weer een eigen kopie van de berekening maakt, en hij controleert nog steeds dat makePlan precies
+// de behoefte plant die needKwh zegt.
 // Draaien: cd app && npx tsx tests/planner-parity.test.ts
 import * as appP from '../src/planner';
 import * as apiP from '../api/_lib/planner';
+import * as need from '../src/need';
 import type { Hour } from '../api/_lib/planner';
+
+// Eén bron: beide modules exporteren letterlijk de functies uit src/need.ts.
+for (const fn of ['usableKwh', 'fullRangeKm', 'rawNeedKwh', 'needKwh', 'defaultChargeKw'] as const) {
+  if ((appP as any)[fn] !== (need as any)[fn] || (apiP as any)[fn] !== (need as any)[fn]) {
+    console.error(`FAIL ${fn} is geen verwijzing naar src/need.ts meer`);
+    process.exit(1);
+  }
+}
 
 let fails = 0;
 function eq(label: string, a: number | boolean, b: number | boolean) {

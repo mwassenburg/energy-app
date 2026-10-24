@@ -1,6 +1,7 @@
-// Laadgeschiedenis van de Zaptec-laadpaal. Het inloggen gebeurt op de server (api/zaptec.ts);
-// de app stuurt alleen de interne toegangscode mee en krijgt uren, kWh en kosten terug.
-import { API_URL } from './lib';
+// Laadgeschiedenis van de Zaptec-laadpaal. Het inloggen bij Zaptec gebeurt op de server
+// (api/zaptec.ts); de app stuurt de sessie van /intern mee (D19, niet meer de code zelf) en krijgt
+// uren, kWh en kosten terug.
+import { internFetch } from './intern';
 
 export type ZaptecHour = { time: string; kwh: number; price: number | null; allIn: number | null; cost: number | null; est?: true };
 export type ZaptecSession = { id: string; start: string; end: string | null; kwh: number; user: string | null; detailPoints: number };
@@ -19,10 +20,10 @@ export type ZaptecReport = {
 };
 
 /** `user` leeg = alle gebruikers; anders alleen de sessies van die naam (de laadpaal is gedeeld). */
-export async function loadCharging(code: string, days: number, supplier: string, user = ''): Promise<ZaptecReport> {
-  const q = new URLSearchParams({ code, days: String(days), supplier, user });
+export async function loadCharging(days: number, supplier: string, user = ''): Promise<ZaptecReport> {
+  const q = new URLSearchParams({ days: String(days), supplier, user });
   let r: Response;
-  try { r = await fetch(`${API_URL}/api/zaptec?${q}`, { cache: 'no-store' }); } catch { throw new Error('De laadpaal is nu niet bereikbaar. Controleer je verbinding.'); }
+  try { r = await internFetch(`/api/zaptec?${q}`); } catch { throw new Error('De laadpaal is nu niet bereikbaar. Controleer je verbinding.'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((j as any)?.error ?? `Ophalen mislukt (${r.status}).`);
   return j as ZaptecReport;

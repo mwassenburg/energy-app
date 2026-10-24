@@ -4,6 +4,7 @@
 // duidelijk groter is dan de onzekerheidsband van het model.
 import { allIn } from './pricing';
 import { byInstant, hourKey } from '../../src/time';
+import { needKwh, type Need } from '../../src/need';
 
 export type Hour = { time: string; price: number; source: 'epex' | 'forecast'; horizon: number; low?: number; high?: number };
 export type SolarByDir = { zuid: number; oost: number; west: number; noord: number };
@@ -27,34 +28,9 @@ export type Profile = {
   quarterPlanning?: boolean; // geavanceerd: plan op kwartierprijzen (vandaag/morgen), zinvol bij kwartierfacturering (Tibber, ANWB)
 };
 
-export type Mode = 'full' | 'target' | 'km' | 'kwh';
-export type Need = { mode: Mode; socNow: number; socTarget: number; km: number; kwh: number };
-
-// ---------------------------------------------------------------------------------------------
-// Behoefte in kWh. Deze functies staan letterlijk ook in app/src/planner.ts (de app toont de
-// omrekening direct, zonder serverronde). Wijzig ze altijd samen; tests/planner-parity.test.ts
-// controleert dat beide hetzelfde rekenen.
-// ---------------------------------------------------------------------------------------------
-export function usableKwh(p: Profile): number { return p.batteryKwh * ((p.sohPct ?? 100) / 100); }
-/** Kilometers die een volle, bruikbare accu oplevert (voor de tekst "meer dan een volle accu"). */
-export function fullRangeKm(p: Profile): number { return p.kwhPer100km > 0 ? (usableKwh(p) * 100) / p.kwhPer100km : 0; }
-/** Behoefte vóór de marge, begrensd op wat de accu kan bevatten (km en kWh kunnen daar overheen vragen). */
-export function rawNeedKwh(n: Need, p: Profile): { kwh: number; capped: boolean } {
-  const cap = usableKwh(p);
-  let raw: number;
-  if (n.mode === 'kwh') raw = Math.max(0, n.kwh);
-  else if (n.mode === 'km') raw = (Math.max(0, n.km) * p.kwhPer100km) / 100;
-  else {
-    const target = n.mode === 'full' ? 100 : n.socTarget;
-    raw = Math.max(0, (cap * (target - n.socNow)) / 100);
-  }
-  const capped = (n.mode === 'kwh' || n.mode === 'km') && raw > cap + 1e-9;
-  return { kwh: capped ? cap : raw, capped };
-}
-export function needKwh(n: Need, p: Profile): number {
-  const margin = 1 + (p.marginPct ?? 10) / 100; // laadverlies + marge, ook op km en kWh
-  return rawNeedKwh(n, p).kwh * margin;
-}
+// De behoefteberekening staat in src/need.ts: één bron voor de app en de server (D20).
+export { usableKwh, fullRangeKm, rawNeedKwh, needKwh, defaultChargeKw } from '../../src/need';
+export type { Mode, Need } from '../../src/need';
 
 export type PlanHour = Hour & { priceIn: number; kwh: number; dur: number }; // dur in hours (1 or 0.25)
 

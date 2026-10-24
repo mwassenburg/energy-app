@@ -2,6 +2,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import webpush from 'web-push';
 import { loadSubscribers, saveSubscriber, deleteSubscriber, composeMessage } from '../_lib/push';
+import { ageHours, forecast } from '../_lib/forecast';
 
 export const config = { maxDuration: 60 };
 
@@ -14,11 +15,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!pub || !priv) return res.status(500).json({ error: 'VAPID keys missing' });
   webpush.setVapidDetails('mailto:mattijs@wassenburg.com', pub, priv);
 
-  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
-  const fr = await fetch(`https://${host}/forecast.json`, { cache: 'no-store' });
-  if (!fr.ok) return res.status(502).json({ error: `forecast ${fr.status}` });
-  const fc = await fr.json();
-  const ageH = (Date.now() - new Date(fc.meta.generated_at).getTime()) / 3600000;
+  // D18: forecast.json is niet meer openbaar. De voorspelling zit in deze deploy; een instantie die
+  // nog op de oude deploy draait heeft dus ook de oude voorspelling, en de 409 hieronder blijft doen
+  // wat hij deed: wachten tot de nieuwe deploy live is.
+  const fc = forecast() as any;
+  const ageH = ageHours(fc);
   const force = req.query.force === '1';
   if (ageH > 3 && !force) return res.status(409).json({ error: 'forecast not fresh yet', ageH: Math.round(ageH * 10) / 10 });
 

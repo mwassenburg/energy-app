@@ -5,8 +5,8 @@ import { SUPPLIERS, SUPPLIER_OPTIONS } from '../lib';
 import { useSettings, QUARTER_SUPPLIERS, type Level } from '../settings';
 import { C } from '../theme';
 import { PlateLookup, applyPlate } from '../components/CarFields';
-import TerugblikCard, { KM_OPTIONS, DEFAULT_KM } from '../components/Terugblik';
-import { defaultChargeKw } from '../planner';
+import TerugblikCard, { KM_OPTIONS, DEFAULT_KM, KM_LABEL } from '../components/Terugblik';
+import { defaultChargeKw, PHEV_KWH } from '../planner';
 import type { PlateInfo } from '../rdw';
 import type { Forecast } from '../types';
 import Verdict from '../components/Verdict';
@@ -29,6 +29,12 @@ export default function Onboarding({ data }: { data: Forecast | null }) {
   const [where, setWhere] = useState<'paal' | 'stopcontact'>('paal');
   const [kmYear, setKmYear] = useState(s.profile.kmPerYear ?? DEFAULT_KM);
   const [level, setLevel] = useState<Level>('plannen');
+
+  // Accu van de nu gekozen auto, om te weten of het een plug-in hybride is (backlog 58).
+  const batteryHere = car === 'none' ? 0
+    : car === 'plate' ? (info?.batteryKwhEst ?? s.profile.batteryKwh)
+      : CARS[car as number].kwh;
+  const phevHere = car !== 'none' && batteryHere > 0 && batteryHere < PHEV_KWH;
 
   const carProfile = () => {
     const hasEV = car !== 'none';
@@ -97,8 +103,10 @@ export default function Onboarding({ data }: { data: Forecast | null }) {
           {car !== 'none' && (
             <View>
               <Pills label="Waar laad je thuis?" options={[{ v: 'paal', l: 'Laadpaal' }, { v: 'stopcontact', l: 'Gewoon stopcontact' }]} value={where} onChange={(v) => setWhere(v as 'paal' | 'stopcontact')} />
-              <Pills label="Hoeveel rijd je per jaar?" options={KM_OPTIONS.map((v) => ({ v, l: `${v.toLocaleString('nl-NL')} km` }))} value={kmYear} onChange={setKmYear} />
-              <Small>Een schatting is goed genoeg. Hiermee rekenen we uit wat slim laden je het afgelopen jaar had opgeleverd.</Small>
+              {/* Backlog 58: bij een kleine accu (plug-in hybride) vragen we de elektrische kilometers,
+                  anders valt de terugblik te hoog uit: die neemt aan dat alle kilometers elektrisch zijn. */}
+              <Pills label={KM_LABEL(phevHere)} options={KM_OPTIONS.map((v) => ({ v, l: `${v.toLocaleString('nl-NL')} km` }))} value={kmYear} onChange={setKmYear} />
+              <Small>Een schatting is goed genoeg. Hiermee rekenen we uit wat slim laden je het afgelopen jaar had opgeleverd.{phevHere ? ' Rijd je een deel op benzine, reken dan alleen de elektrische kilometers mee.' : ''}</Small>
             </View>
           )}
         </Card>

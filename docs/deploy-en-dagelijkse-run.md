@@ -1,3 +1,7 @@
+# Deploy en dagelijkse run
+
+Technische achtergrond. Wat te doen als het misgaat staat in [draaiboek.md](draaiboek.md) (D31).
+
 
 ## Vercel Functions (sinds 14 sep): planner en kenteken server-side
 

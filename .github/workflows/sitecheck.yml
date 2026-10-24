@@ -40,8 +40,11 @@ jobs:
       - name: Live site ophalen en beoordelen
         id: probe
         run: |
-          url="https://wattnu.vercel.app/forecast.json?t=$(date +%s)"
-          code=$(curl -sS -D headers.txt -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' -o live.json -w '%{http_code}' "$url" || echo 000)
+          # D18/D21: forecast.json is geen openbaar bestand meer. De voorspelling komt uit
+          # /api/forecast, achter een anoniem apparaattoken dat /api/token zonder inloggen uitgeeft.
+          token=$(curl -sS -X POST https://wattnu.vercel.app/api/token | python3 -c 'import json,sys;print(json.load(sys.stdin).get("token") or "")' || true)
+          url="https://wattnu.vercel.app/api/forecast?t=$(date +%s)"
+          code=$(curl -sS -D headers.txt -H "Authorization: Bearer $token" -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' -o live.json -w '%{http_code}' "$url" || echo 000)
           home=$(curl -sS -o home.html -w '%{http_code}' https://wattnu.vercel.app/ || echo 000)
           commit=$(git log -1 --format='%cI %s' --grep '^Forecast' HEAD || true)
           python3 .github/scripts/sitecheck.py "$code" "$home" "$commit"

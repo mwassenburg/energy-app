@@ -7,6 +7,7 @@
 //  * de Vercel-cron (vangnet, zonder slot): start alleen als de forecast verouderd is
 // Authorization: Bearer CRON_SECRET (Vercel) of Bearer CRONJOB_ORG_SECRET (cron-job.org).
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { ageHours, forecast } from '../_lib/forecast';
 
 const OWNER = 'mwassenburg';
 const REPO = 'energy-app';
@@ -29,13 +30,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const slotParam = String(req.query.slot ?? '');
   const slot = slotParam === 'weather' || slotParam === 'prices' ? slotParam : 'safety-net';
 
-  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL ?? process.env.VERCEL_URL;
-  const fr = await fetch(`https://${host}/forecast.json?t=${Date.now()}`, { cache: 'no-store' });
-  if (!fr.ok) return res.status(502).json({ error: `forecast ${fr.status}` });
-  const fc = await fr.json();
+  // D18: forecast.json is niet meer openbaar. De voorspelling van deze deploy is dezelfde die de
+  // site serveert (de forecast-commit van de workflow zet de deploy aan), dus dit meet hetzelfde als
+  // het ophalen van de live URL, zonder netwerkronde.
+  const fc = forecast() as any;
 
   const now = new Date();
-  const ageH = (now.getTime() - new Date(fc.meta.generated_at).getTime()) / 3600000;
+  const ageH = ageHours(fc);
   const anchor = String(fc.meta.anchor_day ?? '');
   const wanted = tomorrowNL(now);
   const hasTomorrow = anchor === wanted;
@@ -55,7 +56,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Topic staat in ALERT_NTFY_TOPIC; zonder topic wordt alleen gelogd.
   let alerted = false;
   if (slot === 'prices' && !hasTomorrow && hourNL(now) >= 14) {
-    const src = fc.health?.checks?.price_source?.info ?? fc.meta.price_source ?? 'onbekend';
+    const src = fc.meta.price_source ?? 'onbekend'; // D18: de controledetails staan nu alleen intern
     alerted = await alert(`Prijzen van morgen (${wanted}) zijn om ${timeNL(now)} nog niet binnen. Laatste run ${fc.meta.generated_at.slice(0, 16)}, ankerdag ${anchor}, bron: ${src}. Kijk op /intern.`);
   }
   if (!reason) return res.status(200).json({ dispatched: false, reason: 'niet nodig, forecast is vers', alerted, ...state });

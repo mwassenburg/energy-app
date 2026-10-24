@@ -1,0 +1,119 @@
+"""D22: regressietests voor price_gaps en fill_price_gaps, en voor last_full_day.
+
+Het incident: op 10 oktober 2026 leverde energy-charts die dag twee dagen te laat. Een missende dag
+breekt de lagfeatures stil (zie test_features.py), dus deze twee functies zijn de vangnetten: gaten
+opvullen uit een tweede bron, en wat overblijft laten zien zodat de dagelijkse run faalt (D9).
+"""
+import datetime as dt
+
+import pandas as pd
+import pytest
+
+from wattmodel import data
+from wattmodel.model import last_full_day
+
+TZ = "Europe/Amsterdam"
+
+
+def uren(van: str, tot: str) -> pd.DatetimeIndex:
+    return pd.date_range(pd.Timestamp(van, tz=TZ), pd.Timestamp(tot, tz=TZ), freq="h", inclusive="left").tz_convert("UTC")
+
+
+def reeks(van: str, tot: str, waarde: float = 0.10) -> pd.Series:
+    i = uren(van, tot)
+    return pd.Series(waarde, index=i, name="price")
+
+
+def test_price_gaps_zonder_gat():
+    s = reeks("2026-10-01", "2026-10-15")
+    assert len(data.price_gaps(s, days=30)) == 0
+
+
+def test_price_gaps_vindt_een_missende_dag():
+    s = reeks("2026-10-01", "2026-10-15")
+    gat = uren("2026-10-10", "2026-10-11")
+    s = s.drop(gat)
+    g = data.price_gaps(s, days=30)
+    assert len(g) == 24
+    assert g.min() == gat.min() and g.max() == gat.max()
+
+
+def test_price_gaps_kijkt_niet_verder_terug_dan_days():
+    """Een gat van vorige maand hoort de dagelijkse run niet meer te laten falen."""
+    s = reeks("2026-08-01", "2026-10-15").drop(uren("2026-08-05", "2026-08-06"))
+    assert len(data.price_gaps(s, days=30)) == 0
+    assert len(data.price_gaps(s, days=90)) == 24
+
+
+def test_fill_price_gaps_vult_uit_energyzero(monkeypatch):
+    s = reeks("2026-10-01", "2026-10-15")
+    gat = uren("2026-10-10", "2026-10-11")
+    met_gat = s.drop(gat)
+
+    gevraagd: list[tuple[dt.date, dt.date]] = []
+
+    def nep(start, end):
+        gevraagd.append((start, end))
+        return pd.Series(0.22, index=gat, name="price")
+
+    monkeypatch.setattr(data, "fetch_prices_energyzero", nep)
+    monkeypatch.delenv("ENTSOE_TOKEN", raising=False)
+    out = data.fill_price_gaps(met_gat, days=30)
+
+    assert len(data.price_gaps(out, days=30)) == 0
+    assert out.reindex(gat).eq(0.22).all()
+    # de reeks blijft gesorteerd en zonder dubbele uren
+    assert out.index.is_monotonic_increasing and out.index.is_unique
+    # er is om een dag marge rond het gat gevraagd
+    assert gevraagd and gevraagd[0][0] <= dt.date(2026, 10, 9) and gevraagd[0][1] >= dt.date(2026, 10, 11)
+
+
+def test_fill_price_gaps_overschrijft_bestaande_uren_niet(monkeypatch):
+    s = reeks("2026-10-01", "2026-10-15", waarde=0.10)
+    gat = uren("2026-10-10", "2026-10-11")
+    met_gat = s.drop(gat)
+    # De tweede bron levert ook uren die we al hadden, met een andere waarde.
+    monkeypatch.setattr(data, "fetch_prices_energyzero", lambda a, b: pd.Series(0.99, index=uren("2026-10-09", "2026-10-12"), name="price"))
+    monkeypatch.delenv("ENTSOE_TOKEN", raising=False)
+    out = data.fill_price_gaps(met_gat, days=30)
+    assert out.loc[uren("2026-10-09", "2026-10-10")].eq(0.10).all()  # eigen uren blijven staan
+    assert out.reindex(gat).eq(0.99).all()                            # alleen het gat is gevuld
+
+
+def test_fill_price_gaps_laat_het_gat_staan_als_de_bron_faalt(monkeypatch):
+    s = reeks("2026-10-01", "2026-10-15")
+    gat = uren("2026-10-10", "2026-10-11")
+    met_gat = s.drop(gat)
+
+    def stuk(a, b):
+        raise RuntimeError("EnergyZero doet niet open")
+
+    monkeypatch.setattr(data, "fetch_prices_energyzero", stuk)
+    monkeypatch.delenv("ENTSOE_TOKEN", raising=False)
+    out = data.fill_price_gaps(met_gat, days=30)
+    # Niets gevuld, en het gat is nog te zien: zo faalt prices_complete in de dagelijkse run.
+    assert len(data.price_gaps(out, days=30)) == 24
+
+
+def test_fill_price_gaps_zonder_gat_roept_niets_aan(monkeypatch):
+    def nooit(a, b):
+        raise AssertionError("er was geen gat")
+
+    monkeypatch.setattr(data, "fetch_prices_energyzero", nooit)
+    s = reeks("2026-10-01", "2026-10-15")
+    pd.testing.assert_series_equal(data.fill_price_gaps(s, days=30), s)
+
+
+@pytest.mark.parametrize("tot, verwacht", [
+    ("2026-10-15 00:00", "2026-10-14"),   # t/m 14 okt 23:00 bekend
+    ("2026-10-15 13:00", "2026-10-14"),   # halve dag erbij verandert niets
+])
+def test_last_full_day(tot, verwacht):
+    s = reeks("2026-10-01", tot)
+    assert last_full_day(s) == pd.Timestamp(verwacht)
+
+
+def test_last_full_day_op_de_klokwisseldag():
+    """25 oktober 2026 heeft 25 uur; de drempel van 23 uur moet die dag ook volledig vinden (D27)."""
+    s = reeks("2026-10-20", "2026-10-26")
+    assert last_full_day(s) == pd.Timestamp("2026-10-25")

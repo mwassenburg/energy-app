@@ -1,0 +1,224 @@
+# Draaiboek WattNu
+
+D31. Wat te doen als het misgaat, en wie waar bij kan. Bedoeld voor Mattijs én Joris: als Mattijs
+onbereikbaar is moet Joris hiermee alleen verder kunnen.
+
+De technische achtergrond van de dagelijkse run en de deploy staat in
+[deploy-en-dagelijkse-run.md](deploy-en-dagelijkse-run.md); dit bestand gaat over ingrijpen.
+
+---
+
+## 1. Wie heeft waar toegang (bij te werken door Mattijs)
+
+| Dienst | Waarvoor | Eigenaar | Joris erbij? |
+|---|---|---|---|
+| GitHub `mwassenburg/energy-app` | code, dagelijkse run, secrets | Mattijs | **nog te doen**: Joris als collaborator met write |
+| Vercel-project `energy-app` | hosting, API-routes, env vars, Blob-store | Mattijs | **nog te doen**: Joris als member van het team |
+| cron-job.org | de vier aanroepen van `/api/cron/refresh` | Mattijs | **nog te doen**: inloggegevens delen (1Password of een gedeeld account) |
+| ntfy.sh topic (`ALERT_NTFY_TOPIC`) | meldingen bij storing | geen account nodig | **nog te doen**: Joris abonneren in de ntfy-app |
+| Zaptec | laadpaal van Joris | Joris | Mattijs via `ZAPTEC_*` op Vercel |
+
+Deze vijf regels zijn het punt van D31 waar Mattijs zelf iets moet doen; de rest van dit draaiboek
+kan daar niet op wachten. Zet de datum erbij zodra het geregeld is.
+
+### Omgevingsvariabelen op Vercel
+
+| Variabele | Waarvoor | Zonder deze variabele |
+|---|---|---|
+| `DEVICE_TOKEN_SECRET` | ondertekent het anonieme apparaattoken (D21) en de sessie van /intern (D19) | de app blijft werken (alleen een rate limit per IP), maar **/intern kan niemand meer in**. `PUSH_SECRET` en `CRON_SECRET` dienen als terugval, dus zolang die bestaan werkt /intern ook. Zet hem alsnog: een eigen sleutel hoort niet aan de pushsleutel te hangen |
+| `INTERN_CODE_SHA256` | sha256 van de toegangscode van /intern (kleine letters, zonder witruimte) | dan geldt de code die in `api/_lib/token.ts` staat |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | pushmeldingen | geen meldingen (500 op `api/push/*`) |
+| `PUSH_SECRET` | `api/push/send`, `api/cron/backup-subs` | de workflow kan geen meldingen sturen of back-uppen |
+| `CRON_SECRET` | Vercel-cron naar `api/cron/refresh` | de vangnet-cron is onbeschermd |
+| `CRONJOB_ORG_SECRET` | cron-job.org naar `api/cron/refresh` en `api/push/block` | de planner komt er niet in (401) |
+| `GH_WORKFLOW_TOKEN` | start `Daily forecast` via de GitHub API | geen enkele run start meer op tijd |
+| `ALERT_NTFY_TOPIC` | meldingen bij storing en fouten (D29) | alles wordt alleen gelogd |
+| `ZAPTEC_USERNAME`, `ZAPTEC_PASSWORD`, `ZAPTEC_CHARGER_ID` | laadpaal op /intern | 503 op `api/zaptec` |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob (abonnees, prijscache, back-ups) | geen meldingen en geen prijscache |
+
+GitHub-secrets: `PUSH_SECRET` (zelfde waarde als op Vercel), `ENTSOE_TOKEN`, `NED_API_KEY`.
+
+### Een sleutel vervangen
+
+1. Nieuwe waarde maken bij de leverancier (of `openssl rand -base64 32` voor een eigen sleutel).
+2. Vercel → Project → Settings → Environment Variables → waarde vervangen (Production **en** Preview).
+3. Hangt er een GitHub-secret aan dezelfde waarde (`PUSH_SECRET`), die ook bijwerken.
+4. **Opnieuw deployen**: een gewijzigde env var geldt pas na een nieuwe deploy.
+5. Staat de oude waarde ooit in git of in een chat, dan is wijzigen de oplossing, niet verwijderen:
+   de git-historie houdt hem (zie D17).
+
+Na het wijzigen van `INTERN_CODE_SHA256` of `DEVICE_TOKEN_SECRET` zijn alle openstaande
+/intern-sessies meteen ongeldig; opnieuw inloggen is genoeg.
+
+---
+
+## 2. Hoe je ziet dat er iets mis is
+
+| Signaal | Waar |
+|---|---|
+| GitHub-mail "Daily forecast failed" | de modelrun faalde; log in de Actions-tab |
+| ntfy: "prijzen van morgen ontbreken" | `api/cron/refresh` zag om 14:00 nog geen prijzen van morgen |
+| ntfy: "voorspelling niet gepubliceerd" | de uitkomstcontrole van D28 keurde de voorspelling af |
+| ntfy: "fout in api/…" | een API-route of de app gaf een fout (D29) |
+| Sitecheck faalt (Actions) | wat bezoekers zien is oud, kapot of mist morgen |
+| /intern → Bronbewaking en Gezondheid | welke controle van de laatste run faalde |
+
+---
+
+## 3. Per storing
+
+### 3.1 De prijzen komen niet binnen
+
+Zo te zien: ntfy-melding na 14:00, `anchor_day` is niet de dag van morgen, /intern zegt
+"NOG NIET BINNEN".
+
+1. Kijk op /intern → Bronbewaking welke bron de laatste run gebruikte.
+2. Start de run met de hand: GitHub → Actions → **Daily forecast** → Run workflow, slot `prices`.
+3. Blijft het hangen, kijk of de bron zelf plat ligt:
+   `curl -s 'https://api.energy-charts.info/price?bzn=NL' | head -c 300`
+4. Energy-charts plat: de run valt zelf terug op ENTSO-E en EnergyZero (D6, D9). Gebeurt dat niet,
+   dan staat er een gat in de reeks en faalt `prices_complete` — zie 3.2.
+5. Laatste redmiddel: niets doen. De vorige voorspelling blijft staan en de app zegt zelf
+   "⚠ Verouderd" zodra die ouder is dan 26 uur.
+
+### 3.2 `prices_complete` faalt (gat in de prijsreeks)
+
+Dit is het incident van 10 oktober 2026: energy-charts leverde een dag twee dagen te laat, en de
+voorspellingen voor 13 tot 15 oktober zakten ~10 ct onderuit (D9).
+
+1. De run schrijft met opzet **geen** nieuwe forecast; dat is goed.
+2. `fill_price_gaps` probeert het gat uit EnergyZero en ENTSO-E te vullen. Lukt dat niet, wacht dan
+   een run af: de bron levert vaak een dag later alsnog.
+3. Blijft het gat, dan handmatig in `model/`:
+   `python -m wattmodel.data` (of een run met `ENTSOE_TOKEN` gezet, dan komt ENTSO-E erbij).
+
+### 3.3 De voorspelling is afgekeurd (D28)
+
+ntfy: "voorspelling niet gepubliceerd", met de reden erbij.
+
+1. De vorige forecast.json blijft staan; de app toont dus nog iets kloppends. Geen haast.
+2. Lees de reden. "wijkt extreem af" betekent bijna altijd een probleem in de input (zie 3.2) of
+   een kapot model, niet een rare week.
+3. Is de reden onterecht (het is echt zo'n week), start de run dan met `WATT_SANITY=off`:
+   GitHub → Actions → Daily forecast → Run workflow kan dat niet rechtstreeks, dus lokaal:
+   `cd model && WATT_SANITY=off python -m wattmodel.forecast`, en de uitkomst committen zoals de
+   workflow dat doet (zie 3.6).
+4. Kwam het door een echte fout, repareer die en voeg een test toe in `model/tests/` (D22).
+
+### 3.4 De app ligt plat of toont niets
+
+1. Kijk eerst of de homepage leeft: `curl -sI https://wattnu.vercel.app/ | head -1`.
+2. Dan de voorspelling (sinds D18/D21 achter een apparaattoken):
+   ```
+   t=$(curl -s -X POST https://wattnu.vercel.app/api/token | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"] or "")')
+   curl -s -H "Authorization: Bearer $t" https://wattnu.vercel.app/api/forecast | head -c 200
+   ```
+3. 401 op `/api/forecast`: `DEVICE_TOKEN_SECRET` staat niet (meer) goed, of de deploy is half.
+4. 429: het rate limit slaat toe. Dat hoort bij veel verkeer van één IP; wacht een minuut.
+5. Vercel → Deployments: is de laatste deploy mislukt, zet dan de vorige terug met **Rollback**.
+   Dat is de snelste reparatie en kan altijd.
+6. Vercel → Logs filtert op de functie die faalt; fouten staan er met `[fout]` ervoor (D29).
+
+### 3.5 Niemand krijgt meldingen
+
+1. `curl -s -X POST -H "Authorization: Bearer $PUSH_SECRET" https://wattnu.vercel.app/api/push/send`
+   geeft terug hoeveel abonnees er zijn en wat er verstuurd is.
+2. `409 forecast not fresh yet`: de deploy met de nieuwe forecast is nog niet live. Wacht, of
+   `?force=1` om de dagcheck te omzeilen.
+3. `total: 0`: de Blob-store is leeg. Zet de laatste back-up terug (D32): Vercel → Storage → Blob →
+   `backup/subs-<datum>.json`; elk item eruit hoort weer als `subs/<id>.json` in de store.
+4. `VAPID keys missing`: de env vars staan niet op Vercel.
+
+### 3.6 Een vorige voorspelling terugzetten
+
+De forecast staat in git, dus terugzetten is een commit:
+
+```
+git log --oneline --grep '^Forecast' -- app/assets/forecast.json | head
+git checkout <commit> -- app/assets/forecast.json app/assets/forecast-intern.json model/out/forecast.json model/out/forecast-intern.json
+git commit -m "Forecast terug naar <commit>"
+git push
+```
+
+Vercel bouwt automatisch opnieuw; na een paar minuten serveert `/api/forecast` die versie.
+
+### 3.7 Een run met de hand starten
+
+* Normaal: GitHub → Actions → **Daily forecast** → Run workflow. Kies `slot`: `weather`, `prices`
+  of `manual`. `send_push` alleen aanzetten als je de dagelijkse melding wilt forceren.
+* Via de API-route (zoals cron-job.org het doet):
+  `curl -s -H "Authorization: Bearer $CRONJOB_ORG_SECRET" 'https://wattnu.vercel.app/api/cron/refresh?slot=prices'`
+* Lokaal, als GitHub dwarsligt: `cd model && pip install -e . && python -m wattmodel.forecast`,
+  daarna `cp out/forecast.json out/forecast-intern.json out/records.json ../app/assets/` en committen.
+
+### 3.8 Een sleutel is uitgelekt
+
+1. Direct wijzigen bij de bron (zie "Een sleutel vervangen" hierboven). Verwijderen uit git is
+   **niet** genoeg: de historie houdt hem.
+2. Zaptec: het wachtwoord wijzigen moet Joris doen (hij is eigenaar van de laadpaal).
+3. Daarna: staat de sleutel in een bestand in de repo, haal dat bestand eruit en zet het patroon in
+   `.gitignore` (zie D17).
+
+---
+
+## 4. Terugkerende controles
+
+| Wanneer | Wat |
+|---|---|
+| dagelijks (automatisch) | sitecheck na elke forecast-run; faalt hij, dan komt er een mail |
+| wekelijks (automatisch) | back-up van de pushabonnees (`backup-subs.yml`), leveranciersopslagen (`suppliers.yml`), Dependabot |
+| maandelijks (met de hand) | Vercel → Usage: blijven functieaanroepen en bandbreedte binnen het Hobby-plan? |
+| maandelijks (met de hand) | **nog te doen (D32)**: uitgavenlimiet instellen op Vercel (Settings → Billing → Spend Management) en op cron-job.org, zodat een misbruikte route geen onverwachte rekening geeft |
+| bij een rode test | `main` beschermen: GitHub → Settings → Branches → Require status checks (`Model (pytest)` en `App (tsc en unit-tests)`). **Nog te doen** (D22) |
+
+---
+
+## 5. Hosting-instellingen die bij de code horen
+
+`app/vercel.json` kent geen commentaar (Vercel valideert het bestand tegen een schema), dus hier wat
+de keuzes daar betekenen:
+
+* **buildCommand** kopieert alleen `records.json` naar `dist/`. `forecast.json` gaat er met opzet
+  *niet* in: die komt uit `/api/forecast` (D18, D21). `forecast-intern.json` komt nergens in `dist/`
+  en zit alleen in de functiebundel.
+* **Content-Security-Policy** staat `'unsafe-inline'` toe voor scripts en stijlen. De webexport van
+  Expo zet inline stijlen en een inline opstartscript (de service-worker-registratie) in
+  `index.html`; nonces kan een statische export niet zetten. `connect-src` noemt alleen wat de app
+  echt aanroept: onze eigen API, Open-Meteo (zonverwachting), PDOK (postcode opzoeken) en Vercel
+  Analytics. Voeg je een bron toe aan de app, dan hoort hij hier ook bij, anders blokkeert de
+  browser hem stil.
+* **crons** heeft op het Hobby-plan maar ruimte voor een dagelijkse aanroep; die is voor
+  `api/cron/refresh`. De kwartierlijkse aanroep (`api/push/block`) en de wekelijkse back-up staan
+  daarom bij cron-job.org en in GitHub Actions.
+
+---
+
+## 6. Waar wat staat
+
+```
+model/src/wattmodel/      het voorspelmodel
+  forecast.py             de dagelijkse run; splitst openbaar en intern (D18), keurt de uitkomst (D28)
+  sanity.py               de uitkomstcontrole van D28
+  data.py                 prijzen en weer ophalen, gaten vullen (D9)
+model/out/                wat de run oplevert (in git, dus terug te zetten)
+model/tests/              regressietests (D22)
+
+app/src/                  de app (Expo web)
+app/api/                  Vercel Functions
+  _lib/token.ts           apparaattoken en /intern-sessie (D19, D21)
+  _lib/ratelimit.ts       rate limit per apparaat of IP (D20, D30)
+  _lib/report.ts          foutmeldingen naar log en ntfy (D29)
+  forecast.ts             de voorspelling voor de app
+  intern/                 inloggen en de interne cijfers
+app/assets/
+  forecast.json           openbaar, via /api/forecast
+  forecast-intern.json    niet openbaar, via /api/intern/forecast
+app/tests/                unit-tests (npm test)
+
+.github/workflows/
+  daily.yml               de dagelijkse run
+  tests.yml               model- en app-tests
+  sitecheck.yml           wat bezoekers echt zien
+  suppliers.yml           leveranciersopslagen
+  backup-subs.yml         back-up pushabonnees (D32)
+```

@@ -1,6 +1,8 @@
 import type { Forecast, Hour } from './types';
+import { apiFetch } from './device';
+import { loadRaw, save } from './store';
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/$/, '');
+export { API_BASE, apiUrl } from './device';
 
 // 2026 NL components, EUR/kWh excl. VAT. Supplier markups are published typical values.
 export const ENERGY_TAX = 0.0916;
@@ -55,6 +57,10 @@ export function labelFull(iso: string): string {
 export function labelTiny(iso: string): string {
   const dow = new Date(iso.slice(0, 10) + 'T12:00:00').getDay();
   return `${DAYS[dow]} ${parseInt(iso.slice(8, 10), 10)}`;
+}
+/** "do": alleen de dagnaam, voor een smalle weekgrafiek (backlog 63). */
+export function labelDow(iso: string): string {
+  return DAYS[new Date(iso.slice(0, 10) + 'T12:00:00').getDay()];
 }
 export function labelShort(iso: string): string {
   const dow = new Date(iso.slice(0, 10) + 'T12:00:00').getDay();
@@ -112,19 +118,37 @@ export function agoLabel(iso: string): string {
   return h < 48 ? `${h} uur geleden` : `${Math.round(h / 24)} dagen geleden`;
 }
 
+const FORECAST_CACHE = 'wattnu.forecast';
+
+/**
+ * De voorspelling ophalen (D18 en D21): via /api/forecast, met het apparaattoken. Het antwoord gaat
+ * op dit toestel in de cache, zodat de app ook zonder verbinding nog de laatst gelezen week toont.
+ *
+ * Vroeger zat er een momentopname van de modelrun in de app-bundel als terugval. Die is eruit: dat
+ * bestand bevatte ook interne cijfers, en een snapshot uit de bundel wordt met elke dag dat de
+ * deploy stil staat stiller ouder dan de gebruiker denkt. Is er niets opgehaald en niets in de
+ * cache, dan toont de app een foutmelding in plaats van oude prijzen.
+ */
 export async function loadForecast(): Promise<Forecast> {
-  // 1) API if configured, 2) static forecast.json next to the deployed web app (Cloudflare Pages),
-  // 3) bundled snapshot from the last model run so the app also works offline.
-  const candidates: string[] = [];
-  if (API_URL) candidates.push(`${API_URL}/v1/forecast`, `${API_URL}/forecast.json`);
-  if (typeof window !== 'undefined' && window.location?.protocol?.startsWith('http')) candidates.push('/forecast.json');
-  for (const url of candidates) {
-    try {
-      const r = await fetch(url, { cache: 'no-store' });
-      if (r.ok) return (await r.json()) as Forecast;
-    } catch {}
-  }
-  return require('../assets/forecast.json') as Forecast;
+  try {
+    const r = await apiFetch('/api/forecast');
+    if (r.ok) {
+      const fc = (await r.json()) as Forecast;
+      if (fc?.hours?.length) {
+        save(FORECAST_CACHE, fc);
+        return fc;
+      }
+    }
+  } catch { /* geen verbinding: hieronder de cache */ }
+  const cached = loadRaw<Forecast>(FORECAST_CACHE);
+  if (cached?.hours?.length) return cached;
+  throw new Error('De prijzen zijn niet op te halen. Controleer je verbinding en probeer het opnieuw.');
+}
+
+/** De laatst opgehaalde voorspelling, zonder netwerk. Null als er nog nooit een opgehaald is. */
+export function cachedForecast(): Forecast | null {
+  const c = loadRaw<Forecast>(FORECAST_CACHE);
+  return c?.hours?.length ? c : null;
 }
 
 /**

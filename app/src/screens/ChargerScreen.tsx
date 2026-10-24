@@ -8,6 +8,7 @@ import { useSettings } from '../settings';
 import { load, save } from '../store';
 import { C } from '../theme';
 import { byDay, loadCharging, type ZaptecReport } from '../zaptec';
+import { session } from '../intern';
 
 /**
  * Laadpaal (intern tabblad): wat er per uur naar de auto ging en wat dat uur kostte.
@@ -26,7 +27,7 @@ const PERIODS = [{ v: 7, l: '7 dagen' }, { v: 30, l: '30 dagen' }];
 const uurLabel = (iso: string) =>
   `${iso.slice(11, 16)}–${new Intl.DateTimeFormat('nl-NL', { timeZone: 'Europe/Amsterdam', hour: '2-digit', minute: '2-digit' }).format(new Date(Date.parse(iso) + 3600_000))}`;
 
-export default function ChargerScreen({ code, supplier }: { code: string; supplier: string }) {
+export default function ChargerScreen({ supplier, onLoggedOut }: { supplier: string; onLoggedOut?: () => void }) {
   const { ledger, setLedger } = useSettings();
   const [days, setDays] = useState(7);
   const [open, setOpen] = useState<string | null>(null);
@@ -38,11 +39,11 @@ export default function ChargerScreen({ code, supplier }: { code: string; suppli
 
   const haal = useCallback(() => {
     setBusy(true);
-    loadCharging(code, days, supplier, user)
+    loadCharging(days, supplier, user)
       .then((r) => { setData(r); setErr(null); })
-      .catch((e) => setErr(String(e?.message ?? e)))
+      .catch((e) => { setErr(String(e?.message ?? e)); if (!session()) onLoggedOut?.(); })
       .finally(() => setBusy(false));
-  }, [code, days, supplier, user]);
+  }, [days, supplier, user, onLoggedOut]);
   useEffect(() => { haal(); }, [haal]);
 
   // Alles wat de laadpaal aflevert gaat op dezelfde rekening, van wie de sessie ook was, dus meet de
