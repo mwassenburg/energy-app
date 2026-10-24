@@ -6,8 +6,14 @@
 //               (dezelfde URL dient als herkansing een uur later)
 //  * de Vercel-cron (vangnet, zonder slot): start alleen als de forecast verouderd is
 // Authorization: Bearer CRON_SECRET (Vercel) of Bearer CRONJOB_ORG_SECRET (cron-job.org).
+//
+// Tweede taak in deze functie: ?job=backup-subs maakt de wekelijkse back-up van de pushabonnees
+// (D32). Samen in één functie omdat het Hobby-plan van Vercel hooguit twaalf functies per deploy
+// toestaat; vercel.json schrijft /api/cron/backup-subs hierheen.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ageHours, forecast } from '../_lib/forecast';
+import { backupSubscribers } from '../_lib/backup';
+import { withErrors } from '../_lib/report';
 
 const OWNER = 'mwassenburg';
 const REPO = 'energy-app';
@@ -21,8 +27,18 @@ function tomorrowNL(now: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(nl);
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+export default withErrors('api/cron/refresh', async (req: VercelRequest, res: VercelResponse) => {
   res.setHeader('Cache-Control', 'no-store');
+
+  // D32: back-up van de pushabonnees. Hangt aan PUSH_SECRET, net als api/push/send.
+  if (String(req.query.job ?? '') === 'backup-subs') {
+    const pushSecrets = [process.env.PUSH_SECRET, process.env.CRON_SECRET].filter((s): s is string => !!s);
+    if (!pushSecrets.length || !pushSecrets.some((s) => req.headers.authorization === `Bearer ${s}`)) {
+      return res.status(401).json({ error: 'unauthorized' });
+    }
+    return res.status(200).json(await backupSubscribers());
+  }
+
   // CRON_SECRET stuurt Vercel zelf mee (vangnet-cron); CRONJOB_ORG_SECRET is de eigen sleutel van cron-job.org.
   const secrets = [process.env.CRON_SECRET, process.env.CRONJOB_ORG_SECRET].filter((s): s is string => !!s);
   if (secrets.length && !secrets.some((s) => req.headers.authorization === `Bearer ${s}`)) return res.status(401).json({ error: 'unauthorized' });
@@ -77,7 +93,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   });
   if (gh.status !== 204) return res.status(502).json({ error: `workflow dispatch ${gh.status}`, detail: await gh.text(), alerted, ...state });
   return res.status(200).json({ dispatched: true, reason, alerted, ...state });
-}
+});
 
 function hourNL(now: Date): number {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hour12: false }).format(now));

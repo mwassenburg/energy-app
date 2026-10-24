@@ -190,6 +190,18 @@ de keuzes daar betekenen:
 * **crons** heeft op het Hobby-plan maar ruimte voor een dagelijkse aanroep; die is voor
   `api/cron/refresh`. De kwartierlijkse aanroep (`api/push/block`) en de wekelijkse back-up staan
   daarom bij cron-job.org en in GitHub Actions.
+* **rewrites** houden de URL's los terwijl er minder functies zijn. Het Hobby-plan staat hooguit
+  twaalf Serverless Functions per deploy toe, en met losse bestanden per route zaten we daarboven
+  (de deploy faalt dan bij "Deploying outputs", zonder bouwfout). Daarom:
+
+  | URL | Functie |
+  |---|---|
+  | `/api/intern/login`, `/api/intern/forecast` | `api/intern.ts` (`?action=`) |
+  | `/api/token`, `/api/report` | `api/client.ts` (`?do=`) |
+  | `/api/cron/backup-subs` | `api/cron/refresh.ts` (`?job=`) |
+
+  Voeg je een route toe, tel dan eerst:
+  `find app/api -name '*.ts' -not -path '*/_lib/*' | wc -l` moet onder de 12 blijven.
 
 ---
 
@@ -204,12 +216,14 @@ model/out/                wat de run oplevert (in git, dus terug te zetten)
 model/tests/              regressietests (D22)
 
 app/src/                  de app (Expo web)
-app/api/                  Vercel Functions
+app/api/                  Vercel Functions (hooguit 12, zie 5)
   _lib/token.ts           apparaattoken en /intern-sessie (D19, D21)
   _lib/ratelimit.ts       rate limit per apparaat of IP (D20, D30)
   _lib/report.ts          foutmeldingen naar log en ntfy (D29)
-  forecast.ts             de voorspelling voor de app
-  intern/                 inloggen en de interne cijfers
+  _lib/backup.ts          back-up van de pushabonnees (D32)
+  forecast.ts             de voorspelling voor de app (D21)
+  intern.ts               inloggen en de interne cijfers (D18, D19)
+  client.ts               apparaattoken uitgeven en crashes ontvangen (D21, D29)
 app/assets/
   forecast.json           openbaar, via /api/forecast
   forecast-intern.json    niet openbaar, via /api/intern/forecast
