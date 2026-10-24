@@ -3,6 +3,7 @@
 // de asymmetrische beslisregel kiest bekende EPEX-uren boven verwachte uren tenzij de winst
 // duidelijk groter is dan de onzekerheidsband van het model.
 import { allIn } from './pricing';
+import { byInstant, hourKey } from '../../src/time';
 
 export type Hour = { time: string; price: number; source: 'epex' | 'forecast'; horizon: number; low?: number; high?: number };
 export type SolarByDir = { zuid: number; oost: number; west: number; noord: number };
@@ -62,9 +63,9 @@ export type PlanHour = Hour & { priceIn: number; kwh: number; dur: number }; // 
 export function buildSlots(hours: Hour[], quarters: { time: string; price: number }[] | undefined, useQuarters: boolean, supplier: string): PlanHour[] {
   const out: PlanHour[] = [];
   const byHour = new Map<string, { time: string; price: number }[]>();
-  if (useQuarters && quarters) for (const q of quarters) { const k = q.time.slice(0, 13); (byHour.get(k) ?? byHour.set(k, []).get(k)!).push(q); }
+  if (useQuarters && quarters) for (const q of quarters) { const k = hourKey(q.time); (byHour.get(k) ?? byHour.set(k, []).get(k)!).push(q); }
   for (const h of hours) {
-    const qs = h.source === 'epex' ? byHour.get(h.time.slice(0, 13)) : undefined;
+    const qs = h.source === 'epex' ? byHour.get(hourKey(h.time)) : undefined;
     if (qs && qs.length === 4) {
       for (const q of qs) out.push({ ...h, time: q.time, price: q.price, priceIn: allIn(q.price, supplier), kwh: 0, dur: 0.25 });
     } else {
@@ -86,7 +87,7 @@ export type Plan = {
 
 function select(cands: PlanHour[], need: number, kw: number): PlanHour[] | null {
   // cheapest slots first until the need is covered; the last slot may be partial
-  const sorted = [...cands].sort((a, b) => a.priceIn - b.priceIn || a.time.localeCompare(b.time));
+  const sorted = [...cands].sort((a, b) => a.priceIn - b.priceIn || byInstant(a, b));
   const chosen: PlanHour[] = [];
   let rem = need;
   for (const s of sorted) {
@@ -95,7 +96,7 @@ function select(cands: PlanHour[], need: number, kw: number): PlanHour[] | null 
     s.kwh = Math.min(cap, rem); rem -= s.kwh; chosen.push(s);
   }
   if (rem > 1e-6) return null;
-  return chosen.sort((a, b) => a.time.localeCompare(b.time));
+  return chosen.sort(byInstant);
 }
 const cost = (hs: PlanHour[]) => hs.reduce((s, h) => s + h.kwh * h.priceIn, 0);
 
@@ -131,7 +132,7 @@ export function makePlan(hours: Hour[], nowIso: string, deadlineIso: string, nee
     return { ...base, feasible: false, reason: `Dat past niet meer: hiervoor is ongeveer ${needH < 1 ? 'een' : needH.toFixed(0)} uur laden nodig en er ${availH < 1.5 ? 'is' : 'zijn'} nog maar ${availH.toFixed(0)} uur tot het klaar-moment. Kies een later moment of laad minder.` };
   }
   // naive = charge from plug-in onward: earliest slots first
-  const naiveCands = [...cands].sort((a, b) => a.time.localeCompare(b.time)).map((h) => ({ ...h }));
+  const naiveCands = [...cands].sort(byInstant).map((h) => ({ ...h }));
   const naive = (() => { let rem = kwhNeed; const out: PlanHour[] = []; for (const c of naiveCands) { if (rem <= 1e-9) break; c.kwh = Math.min(kw * c.dur, rem); rem -= c.kwh; out.push(c); } return out; })();
   const c = cost(chosen), nc = cost(naive);
   let result: Plan = { ...base, hours: chosen, windows: mergeWindows(chosen), cost: c, naiveCost: nc, saving: nc - c, savingPct: nc > 0 ? (100 * (nc - c)) / nc : 0, containsForecast: chosen.some((h) => h.source === 'forecast'), feasible: true };

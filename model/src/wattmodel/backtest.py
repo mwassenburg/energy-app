@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 
 from . import data, metrics
-from .model import HORIZONS, ForecastModel, TrainConfig
+from .model import HORIZONS, ForecastModel, TrainConfig, local_day_index
 
 log = logging.getLogger(__name__)
 TZ = "Europe/Amsterdam"
@@ -35,8 +35,7 @@ def forecast_weather_for(prev: pd.DataFrame, era5: pd.DataFrame, anchor_day: pd.
     w = era5[era5.index < anchor_end].copy()
     parts = [w]
     for k in HORIZONS:
-        day = (pd.Timestamp(anchor_day) + pd.Timedelta(days=k)).tz_localize(TZ)
-        idx = pd.date_range(day, day + pd.Timedelta(days=1), freq="1h", inclusive="left").tz_convert("UTC")
+        idx = local_day_index(pd.Timestamp(anchor_day) + pd.Timedelta(days=k))
         lead = min(k + 1, 7)
         cols = {c: f"{c}_previous_day{lead}" for c in base_cols}
         f = prev.reindex(idx)[list(cols.values())]

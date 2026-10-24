@@ -3,6 +3,7 @@ import { createHash } from 'crypto';
 import { put, get, del, list } from '@vercel/blob';
 import { makePlan, type Hour, type Need, type Profile } from './planner';
 import { allIn } from './pricing';
+import { amsLocalToMs } from '../../src/time';
 
 export type Routine = { enabled: boolean; days: boolean[]; hour: number; mode: 'full' | 'target'; socTarget: number; socAssumed: number };
 /** Alleen wat nodig is om een bericht te maken; geen kenteken, merk of adresgegevens. */
@@ -125,8 +126,7 @@ export function composeMessage(fc: Forecast, s: PushSettings, now = nlParts()): 
   const p = s.profile;
   const dl = s.hasEV ? nextRoutineDeadline(s.routine, now) : null;
   if (dl) {
-    const sameDay = fc.hours.find((h) => h.time.startsWith(dl.slice(0, 10)));
-    const hoursToDl = (new Date(`${dl}:00${sameDay ? sameDay.time.slice(19) : '+01:00'}`).getTime() - Date.now()) / 3600000;
+    const hoursToDl = (amsLocalToMs(dl) - Date.now()) / 3600000;
     if (hoursToDl <= 30) {
       const need: Need = { mode: s.routine.mode, socNow: s.routine.socAssumed, socTarget: s.routine.socTarget, km: 0, kwh: 0 };
       const plan = makePlan(fc.hours, now, dl, need, p, fc.quarters);
@@ -233,8 +233,7 @@ function planCandidates(fc: Forecast, s: PushSettings, now: string): PlanCandida
   // Routine: het eerstvolgende routinemoment, als de app daar (nog) geen plan voor doorgaf.
   const dl = s.hasEV ? nextRoutineDeadline(s.routine, now) : null;
   if (dl) {
-    const sameDay = fc.hours.find((h) => h.time.startsWith(dl.slice(0, 10)));
-    const dlMs = new Date(`${dl}:00${sameDay ? sameDay.time.slice(19) : '+01:00'}`).getTime();
+    const dlMs = amsLocalToMs(dl);
     const covered = (s.plans ?? []).some((p) => Math.abs(p.deadlineMs - dlMs) < 3600000);
     if (!covered && (dlMs - Date.now()) / 3600000 <= 30) {
       const need: Need = { mode: s.routine.mode, socNow: s.routine.socAssumed, socTarget: s.routine.socTarget, km: 0, kwh: 0 };

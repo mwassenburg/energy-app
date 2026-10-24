@@ -82,8 +82,7 @@ class ForecastModel:
 
     def predict(self, prices: pd.Series, weather: pd.DataFrame, anchor_day: pd.Timestamp, k: int) -> pd.Series:
         """Predict the 24 local hours of anchor_day + k days."""
-        target_day = (pd.Timestamp(anchor_day) + pd.Timedelta(days=k)).tz_localize("Europe/Amsterdam")
-        index = pd.date_range(target_day, target_day + pd.Timedelta(days=1), freq="1h", inclusive="left").tz_convert("UTC")
+        index = local_day_index(pd.Timestamp(anchor_day) + pd.Timedelta(days=k))
         X, _ = build_matrix(prices, weather, k, index=index, fundamentals=self._fund(), anchor_context=self.cfg.anchor_context, fuels=self._fuels())
         X = X[self.feature_names]
         return pd.Series(self.models[k].predict(X), index=index, name="forecast")
@@ -94,6 +93,18 @@ class ForecastModel:
             s = self.predict(prices, weather, anchor_day, k)
             parts.append(pd.DataFrame({"forecast": s, "horizon": k}))
         return pd.concat(parts)
+
+
+def local_day_index(day: pd.Timestamp) -> pd.DatetimeIndex:
+    """All hours of one Amsterdam calendar day, in UTC: 23, 24 or 25 of them (D27, klokwissel).
+
+    The end is midnight of the next local day, not start + 24 h: on 25 Oct 2026 the day has 25 hours,
+    and start + 24 h dropped 23:00; on 28 Mar 2027 it has 23 and start + 24 h took 00:00 of the next day.
+    """
+    day = pd.Timestamp(day).tz_localize(None).normalize()
+    start = day.tz_localize("Europe/Amsterdam")
+    end = (day + pd.Timedelta(days=1)).tz_localize("Europe/Amsterdam")
+    return pd.date_range(start, end, freq="1h", inclusive="left").tz_convert("UTC")
 
 
 def last_full_day(prices: pd.Series) -> pd.Timestamp:
