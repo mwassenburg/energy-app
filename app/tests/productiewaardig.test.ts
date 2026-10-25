@@ -5,7 +5,7 @@ import { LIMITS, clientIp, take } from '../api/_lib/ratelimit';
 import { describe as describeError } from '../api/_lib/report';
 import { terugblik } from '../api/_lib/terugblik';
 import { overview, overviewSummary } from '../src/overview';
-import { pickDayLabel } from '../src/chart';
+import { dayLabel, pickDayLabelMode } from '../src/chart';
 import type { LedgerEntry } from '../src/store';
 
 let fails = 0;
@@ -165,13 +165,20 @@ ok('samenvatting zonder â‰ˆ als alles gemeten is', !alleenGemeten.startsWith('â‰
 // ---------------------------------------------------------------------------------------------
 // Backlog 63: daglabels in de weekgrafiek
 // ---------------------------------------------------------------------------------------------
-ok('ruime dag: volle label', pickDayLabel(60, 12, 'do 15', 'do', true) === 'do 15');
+// De vorm geldt voor de hele as, gekozen op de smalste dag en het langste label. Eerst koos de code
+// per dag, en dan kreeg 1 november "zo 1" terwijl de rest "zo" was. Gezien in de browser op 375 px.
+const VOL = 'zo 25'.length;   // langste "do 15"-vorm
+const KORT = 'zo'.length;
+ok('ruime dag: volle label', pickDayLabelMode(60, 12, VOL, KORT) === 'vol');
 // 360 px Android: ongeveer 35 px per dag. Voorheen viel het label hier weg.
-ok('smalle dag: dagnaam', pickDayLabel(35, 12, 'do 15', 'do', false) === 'do');
-ok('zeer smalle dag: elke tweede dag', pickDayLabel(12, 12, 'do 15', 'do', true) === 'do 15');
-ok('zeer smalle dag: tussenliggende dag leeg', pickDayLabel(12, 12, 'do 15', 'do', false) === null);
-ok('op 360 px staat er altijd iets', [35, 39, 44].every((w) => pickDayLabel(w, 12, 'do 15', 'do', false) !== null));
-ok('op 360 px staat er ook bij groter lettertype iets', [35, 39, 44].every((w) => pickDayLabel(w, 13, 'do 15', 'do', false) !== null));
+ok('smalle dag: dagnaam', pickDayLabelMode(35, 12, VOL, KORT) === 'kort');
+ok('zeer smalle dag: om de dag', pickDayLabelMode(12, 12, VOL, KORT) === 'omdedag');
+ok('op 360 px staat er altijd iets', [35, 39, 44].every((w) => pickDayLabelMode(w, 12, VOL, KORT) !== 'omdedag'));
+ok('ook bij groter lettertype', [35, 39, 44].every((w) => pickDayLabelMode(w, 13, VOL, KORT) !== 'omdedag'));
+// De as blijft consistent: een korte datum krijgt niet ineens een andere vorm dan de rest.
+ok('kort blijft kort, ook bij "zo 1"', dayLabel('kort', 'zo 1', 'zo', true) === 'zo' && dayLabel('kort', 'za 31', 'za', false) === 'za');
+ok('vol blijft vol', dayLabel('vol', 'zo 1', 'zo', false) === 'zo 1');
+ok('om de dag: even wel, oneven niet', dayLabel('omdedag', 'zo 1', 'zo', true) === 'zo 1' && dayLabel('omdedag', 'ma 2', 'ma', false) === null);
 
 if (fails) { console.error(`\n${fails} fout(en)`); process.exit(1); }
 console.log('productiewaardig: alles goed');

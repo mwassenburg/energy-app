@@ -4,7 +4,7 @@ import Svg, { Rect, Line, Text as SvgText, G, Circle, Path } from 'react-native-
 import type { Hour } from '../types';
 import { C } from '../theme';
 import { fmt, hourOf, labelDay, labelTiny, labelDow, dateKey } from '../lib';
-import { pickDayLabel } from '../chart';
+import { dayLabel, pickDayLabelMode } from '../chart';
 import { useSettings } from '../settings';
 
 type Props = {
@@ -57,6 +57,14 @@ export default function PriceChart({ hours, transform, highlight, highlights, no
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const dayStarts = useMemo(() => hours.map((h, i) => (i === 0 || dateKey(h.time) !== dateKey(hours[i - 1].time) ? i : -1)).filter((i) => i >= 0), [hours]);
+  // Backlog 63: één labelvorm voor de hele as, gekozen op de smalste dag en het langste label.
+  const dagVorm = useMemo(() => {
+    if (mode !== 'week' || !dayStarts.length) return 'kort' as const;
+    const breedtes = dayStarts.map((i, j) => ((dayStarts[j + 1] ?? hours.length) - i) * bw);
+    const vol = dayStarts.map((i) => labelTiny(hours[i].time).length);
+    const kort = dayStarts.map((i) => labelDow(hours[i].time).length);
+    return pickDayLabelMode(Math.min(...breedtes), fs, Math.max(...vol), Math.max(...kort));
+  }, [mode, dayStarts, hours, bw, fs]);
 
   const pick = (x: number) => {
     if (!hours.length) return;
@@ -141,20 +149,22 @@ export default function PriceChart({ hours, transform, highlight, highlights, no
               ? dayStarts.map((i, j) => {
                 const next = dayStarts[j + 1] ?? hours.length;
                 const dayW = (next - i) * bw;
-                // Backlog 63: pickDayLabel kiest de vorm die past; hier houden we hem binnen de grafiek.
-                const full = labelTiny(hours[i].time);   // "do 15"
-                const short = labelDow(hours[i].time);   // "do"
-                const label = pickDayLabel(dayW, fs, full, short, j % 2 === 0);
-                if (!label) {
-                  return i > 0 ? <Line key={i} x1={padL + i * bw} x2={padL + i * bw} y1={padT} y2={padT + hgt} stroke={C.line} strokeDasharray="2 3" /> : null;
-                }
+                // Backlog 63, Joris: "duidelijke verticale lijnen en dag onder de grafiek. Mensen zonder
+                // kennis snappen niet waar ze naar kijken anders." Dus: een doorgetrokken scheiding die
+                // tot onder de as doorloopt, zodat het label zichtbaar bij zijn eigen dag hoort, en de
+                // dagnaam in de inktkleur in plaats van grijs. pickDayLabel kiest de vorm die past.
+                const label = dayLabel(dagVorm, labelTiny(hours[i].time), labelDow(hours[i].time), j % 2 === 0);
+                const scheiding = i > 0
+                  ? <Line x1={padL + i * bw} x2={padL + i * bw} y1={padT} y2={height - fs - 8} stroke={C.dayLine} strokeWidth={1} />
+                  : null;
+                if (!label) return scheiding ? <G key={i}>{scheiding}</G> : null;
                 const want = padL + i * bw + dayW / 2;
                 const halfText = (label.length * fs * 0.62) / 2;
                 const x = Math.min(Math.max(want, padL + halfText), width - padR - halfText);
                 return (
                   <G key={i}>
-                    {i > 0 && <Line x1={padL + i * bw} x2={padL + i * bw} y1={padT} y2={padT + hgt} stroke={C.line} strokeDasharray="2 3" />}
-                    <SvgText fontFamily={FONT} x={x} y={height - 8} fontSize={fs} fill={C.muted} textAnchor="middle">{label}</SvgText>
+                    {scheiding}
+                    <SvgText fontFamily={FONT} x={x} y={height - 6} fontSize={fs} fontWeight="600" fill={C.ink} textAnchor="middle">{label}</SvgText>
                   </G>
                 );
               })
