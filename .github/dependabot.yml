@@ -13,11 +13,15 @@ updates:
     open-pull-requests-limit: 3
     groups:
       # Expo en React Native horen bij elkaar: los bijwerken geeft onwerkbare combinaties.
+      # @react-native-community/slider hoort er ook bij. Hij stond eerst in "overig", en toen gaf
+      # Expo 58 (#26) meteen een rode build: de slider van 5.2.0 past niet op de nieuwe
+      # React-Native-types, en de fix zat in de andere pull request. Groepeer dus op wat van
+      # elkaars types afhangt, niet op wat op elkaar lijkt qua naam.
       expo:
-        patterns: ["expo", "expo-*", "react", "react-dom", "react-native", "react-native-*", "@expo/*", "@types/react"]
+        patterns: ["expo", "expo-*", "react", "react-dom", "react-native", "react-native-*", "@expo/*", "@types/react", "@react-native-community/*"]
       overig:
         patterns: ["*"]
-        exclude-patterns: ["expo", "expo-*", "react", "react-dom", "react-native", "react-native-*", "@expo/*", "@types/react"]
+        exclude-patterns: ["expo", "expo-*", "react", "react-dom", "react-native", "react-native-*", "@expo/*", "@types/react", "@react-native-community/*"]
 
   - package-ecosystem: pip
     directory: /model

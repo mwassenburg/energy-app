@@ -13,7 +13,9 @@ const VISIBLE = 3;
 export function Wheel<T extends string | number>({ options, value, onChange, big, testID }: {
   options: { v: T; l: string }[]; value: T; onChange: (v: T) => void; big?: boolean; testID?: string;
 }) {
-  const ref = useRef<ScrollView>(null);
+  // ComponentRef in plaats van ScrollView: vanaf Expo 58 zijn de RN-componenten
+  // functiecomponenten en is de ref geen klasse-instantie meer. Werkt op beide versies.
+  const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastY = useRef(0);
   const programmatic = useRef(false);

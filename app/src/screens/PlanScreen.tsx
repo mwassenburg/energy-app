@@ -119,7 +119,7 @@ export default function PlanScreen({ data, editId, onEditTaken }: { data: Foreca
   // Backlog 49: een plan uit de lijst wijzigen. Het formulier hieronder wordt gevuld met dat plan;
   // "Dit plan gebruiken" vervangt het dan, ook als je de klaar-tijd verandert.
   const [editing, setEditing] = useState<LedgerEntry | null>(null);
-  const formRef = useRef<View>(null);
+  const formRef = useRef<React.ComponentRef<typeof View>>(null); // zie Wheel.tsx: werkt op Expo 57 en 58
   const usePlan = () => {
     if (!plan?.feasible) return;
     const editId = editing?.id;
