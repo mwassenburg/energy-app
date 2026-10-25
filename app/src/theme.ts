@@ -4,6 +4,7 @@ export const C = {
   ink: '#16211B',
   muted: '#5F6B64',
   line: '#E3E7E1',
+  dayLine: '#C2CBC4', // scheiding tussen de dagen in de weekgrafiek (63): donkerder dan line, want die viel weg
   accent: '#0F7B4F', // cheap / brand green
   accentSoft: '#DCEFE5',
   warn: '#C4432B', // expensive
