@@ -39,7 +39,7 @@ jobs:
       ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
       NED_API_KEY: ${{ secrets.NED_API_KEY }}   # optioneel: dagelijkse NED-snapshot (backlog D2)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Reserve-cron: alleen doorgaan als cron-job.org dit moment niet al heeft afgehandeld.
       - name: Reserve nodig?
@@ -63,7 +63,7 @@ jobs:
           esac
           echo "run=true" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.guard.outputs.run == 'true'
         with:
           python-version: "3.12"
