@@ -3,7 +3,7 @@ import { createHash } from 'crypto';
 import { put, get, del, list } from '@vercel/blob';
 import { makePlan, type Hour, type Need, type Profile } from './planner';
 import { allIn } from './pricing';
-import { amsLocalToMs } from '../../src/time';
+import { amsDayKey, amsLocalToMs } from '../../src/time';
 
 export type Routine = { enabled: boolean; days: boolean[]; hour: number; mode: 'full' | 'target'; socTarget: number; socAssumed: number };
 /** Alleen wat nodig is om een bericht te maken; geen kenteken, merk of adresgegevens. */
@@ -55,8 +55,7 @@ function nlParts(d = new Date()) {
   return s.replace(' ', 'T'); // YYYY-MM-DDTHH:MM
 }
 function dayKey(offset: number): string {
-  const d = new Date(Date.now() + offset * 86400000);
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  return amsDayKey(offset); // kalenderdagen, geen stappen van 24 uur (klokwissel)
 }
 export function nextRoutineDeadline(r: Routine, now = nlParts()): string | null {
   if (!r.enabled || !r.days.some(Boolean)) return null;

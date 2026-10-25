@@ -37,3 +37,20 @@ export const byInstant = (a: { time: string }, b: { time: string }) => Date.pars
 
 /** Sleutel voor "dit uur" die de twee uren 02:00 op de wisseldag uit elkaar houdt: "YYYY-MM-DDTHH+01:00". */
 export const hourKey = (iso: string) => iso.slice(0, 13) + iso.slice(19);
+
+const FMT_DAY = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ_AMS, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/**
+ * De Amsterdamse kalenderdag, `offsetDays` dagen verder, als "YYYY-MM-DD".
+ *
+ * Waarom niet gewoon `Date.now() + offset * 86400000`: dat telt 24 uur op, geen dag. Op 25 oktober
+ * 2026 duurt de dag 25 uur, dus 24 uur na 00:30 is 23:30 diezelfde dag — "morgen" was dan vandaag.
+ * Op 28 maart 2027 duurt de dag 23 uur en slaat 24 uur na 23:30 een dag over. Allebei een venster
+ * van een uur, twee keer per jaar, en precies in de nacht waarin de laadplannen lopen.
+ */
+export function amsDayKey(offsetDays = 0, now: Date = new Date()): string {
+  const today = FMT_DAY.format(now);
+  if (!offsetDays) return today;
+  const [y, m, d] = today.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + offsetDays)).toISOString().slice(0, 10);
+}
