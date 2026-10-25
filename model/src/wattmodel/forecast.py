@@ -40,6 +40,17 @@ WINDOWS = [1, 2, 3, 5, 10, 24]
 DEFAULT_BAND = {1: 0.02, 2: 0.022, 3: 0.024, 4: 0.026, 5: 0.028, 6: 0.03, 7: 0.032}
 
 
+def tomorrow_nl(now: pd.Timestamp | None = None) -> dt.date:
+    """De kalenderdag na vandaag in Nederland.
+
+    Niet "nu plus 24 uur": op 25 oktober 2026 duurt de dag 25 uur, en dan komt middernacht plus
+    24 uur uit op 23:00 diezelfde dag. Daardoor stond tomorrow_published die hele dag onterecht op
+    True, en meldde /intern dat de prijzen van morgen binnen waren terwijl ze dat niet waren.
+    """
+    now = pd.Timestamp.now(tz=TZ) if now is None else now
+    return now.date() + dt.timedelta(days=1)
+
+
 def live_weather(era5: pd.DataFrame) -> pd.DataFrame:
     fc = data.fetch_weather_forecast(days=10, past_days=3)[era5.columns]
     w = pd.concat([era5[era5.index < fc.index.min()], fc])
@@ -162,10 +173,12 @@ def week_summary(days: list[dict], series: pd.Series) -> dict:
     days = days[:7]  # seven distinct weekday names: today through +6
     if len(days) < 3:
         return {}
-    last = pd.Timestamp(days[-1]["date"]).tz_localize(TZ) + pd.Timedelta(days=1)
+    # Eerst een kalenderdag verder, dan pas lokaliseren: 24 uur optellen na middernacht komt op een
+    # 25-uursdag uit op 23:00 diezelfde dag, en dan viel het laatste uur buiten de reeks.
+    last = (pd.Timestamp(days[-1]["date"]) + pd.Timedelta(days=1)).tz_localize(TZ)
     series = series[series.index < last]
     today = pd.Timestamp.now(tz=TZ).date().isoformat()
-    tomorrow = (pd.Timestamp.now(tz=TZ) + pd.Timedelta(days=1)).date().isoformat()
+    tomorrow = tomorrow_nl().isoformat()
     name = lambda d: "vandaag" if d["date"] == today else "morgen" if d["date"] == tomorrow else DAY_NAMES[pd.Timestamp(d["date"]).dayofweek]  # noqa: E731
     by_mean = sorted(days, key=lambda d: d["mean"])
     cheap = [d for d in by_mean[:2] if d["mean"] < by_mean[len(by_mean) // 2]["mean"] * 0.85] or by_mean[:1]
@@ -305,7 +318,7 @@ def run(retrain: bool = True) -> dict:
     check("weather_forecast", lambda: f"tot {weather.index.max().tz_convert(TZ).date().isoformat()}")
     anchor = last_full_day(prices)
     log.info("anchor day (last fully known): %s", anchor.date())
-    tomorrow = (pd.Timestamp.now(tz=TZ).normalize() + pd.Timedelta(days=1)).date()
+    tomorrow = tomorrow_nl()
     health["tomorrow_published"] = bool(anchor.date() >= tomorrow)
 
     model = ForecastModel(TrainConfig())

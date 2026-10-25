@@ -1,6 +1,7 @@
 import type { Forecast, Hour } from './types';
 import { apiFetch } from './device';
 import { loadRaw, save } from './store';
+import { amsDayKey } from './time';
 
 export { API_BASE, apiUrl } from './device';
 
@@ -100,8 +101,7 @@ export function nowIsoMinute(): string {
 }
 
 export function todayKey(offsetDays = 0): string {
-  const dt = new Date(Date.now() + offsetDays * 86400000);
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: '2-digit', day: '2-digit' }).format(dt);
+  return amsDayKey(offsetDays); // kalenderdagen, geen stappen van 24 uur (klokwissel)
 }
 
 export function stampLabel(iso: string): string {

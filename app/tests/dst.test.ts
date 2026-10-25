@@ -52,3 +52,36 @@ ok('geen dubbele kwartieren', new Set(slots.map((s) => Date.parse(s.time))).size
 
 if (fails) { console.error(`${fails} fout(en)`); process.exit(1); }
 console.log('dst: alles goed');
+
+// ---------------------------------------------------------------------------------------------
+// Kalenderdagen rond de klokwissel (gevonden 25 okt 2026 op productie).
+// "Morgen" werd uitgerekend als nu plus 24 uur. Op een dag van 25 uur komt 24 uur na middernacht
+// uit op 23:00 diezelfde dag, en op een dag van 23 uur slaat het er juist een over.
+// ---------------------------------------------------------------------------------------------
+import { amsDayKey } from '../src/time';
+
+const dagTests: [string, string, number, string][] = [
+  // [omschrijving, moment (UTC), offset, verwachte dag]
+  ['gewone dag, vandaag', '2026-10-20T10:00:00Z', 0, '2026-10-20'],
+  ['gewone dag, morgen', '2026-10-20T10:00:00Z', 1, '2026-10-21'],
+  ['gewone dag, gisteren', '2026-10-20T10:00:00Z', -1, '2026-10-19'],
+  // 25 okt 2026 duurt 25 uur. Om 00:30 NL (22:30 UTC op de 24e) gaf nu+24u nog steeds 25 okt.
+  ['25-uursdag, net na middernacht', '2026-10-24T22:30:00Z', 0, '2026-10-25'],
+  ['25-uursdag, net na middernacht, morgen', '2026-10-24T22:30:00Z', 1, '2026-10-26'],
+  ['25-uursdag, overdag, morgen', '2026-10-25T10:00:00Z', 1, '2026-10-26'],
+  ['25-uursdag, overdag, gisteren', '2026-10-25T10:00:00Z', -1, '2026-10-24'],
+  // 28 mrt 2027 duurt 23 uur. Om 23:30 NL op de 27e sloeg nu+24u de 28e over.
+  ['23-uursdag, avond ervoor, morgen', '2027-03-27T22:30:00Z', 1, '2027-03-28'],
+  ['23-uursdag, overdag, morgen', '2027-03-28T10:00:00Z', 1, '2027-03-29'],
+  ['23-uursdag, overdag, gisteren', '2027-03-28T10:00:00Z', -1, '2027-03-27'],
+  // maand- en jaargrens
+  ['maandgrens', '2026-10-31T12:00:00Z', 1, '2026-11-01'],
+  ['jaargrens', '2026-12-31T12:00:00Z', 1, '2027-01-01'],
+];
+for (const [wat, moment, offset, verwacht] of dagTests) {
+  const got = amsDayKey(offset, new Date(moment));
+  ok(`amsDayKey ${wat}`, got === verwacht, `${got} (verwacht ${verwacht})`);
+}
+
+if (fails) { console.error(`${fails} fout(en)`); process.exit(1); }
+console.log('dst: kalenderdagen ook goed');

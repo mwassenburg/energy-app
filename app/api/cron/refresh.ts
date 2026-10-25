@@ -12,6 +12,7 @@
 // toestaat; vercel.json schrijft /api/cron/backup-subs hierheen.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ageHours, forecast } from '../_lib/forecast';
+import { amsDayKey } from '../../src/time';
 import { backupSubscribers } from '../_lib/backup';
 import { withErrors } from '../_lib/report';
 
@@ -22,9 +23,9 @@ const MAX_AGE_HOURS = 6;
 const RECENT_MINUTES = 30;
 
 // Ankerdag die we verwachten na de EPEX-publicatie: de dag van morgen in NL-tijd.
+// Kalenderdag, geen stap van 24 uur: op de klokwissel klopt dat laatste niet (zie src/time.ts).
 function tomorrowNL(now: Date): string {
-  const nl = new Date(now.getTime() + 24 * 3600 * 1000);
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(nl);
+  return amsDayKey(1, now);
 }
 
 export default withErrors('api/cron/refresh', async (req: VercelRequest, res: VercelResponse) => {
