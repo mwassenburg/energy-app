@@ -10,6 +10,9 @@
 // Tweede taak in deze functie: ?job=backup-subs maakt de wekelijkse back-up van de pushabonnees
 // (D32). Samen in één functie omdat het Hobby-plan van Vercel hooguit twaalf functies per deploy
 // toestaat; vercel.json schrijft /api/cron/backup-subs hierheen.
+//
+// Derde taak: ?job=suppliers start de wekelijkse workflow Suppliers (maandag, Vercel-cron via de
+// rewrite /api/cron/suppliers). Slaat over als deze week al een geslaagde run was.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ageHours, forecast } from '../_lib/forecast';
 import { amsDayKey } from '../../src/time';
@@ -43,6 +46,8 @@ export default withErrors('api/cron/refresh', async (req: VercelRequest, res: Ve
   // CRON_SECRET stuurt Vercel zelf mee (vangnet-cron); CRONJOB_ORG_SECRET is de eigen sleutel van cron-job.org.
   const secrets = [process.env.CRON_SECRET, process.env.CRONJOB_ORG_SECRET].filter((s): s is string => !!s);
   if (secrets.length && !secrets.some((s) => req.headers.authorization === `Bearer ${s}`)) return res.status(401).json({ error: 'unauthorized' });
+
+  if (String(req.query.job ?? '') === 'suppliers') return res.status(200).json(await dispatchSuppliers());
 
   const slotParam = String(req.query.slot ?? '');
   const slot = slotParam === 'weather' || slotParam === 'prices' ? slotParam : 'safety-net';
@@ -96,6 +101,28 @@ export default withErrors('api/cron/refresh', async (req: VercelRequest, res: Ve
   return res.status(200).json({ dispatched: true, reason, alerted, ...state });
 });
 
+// Start Suppliers via workflow_dispatch, tenzij er de afgelopen vijf dagen al een geslaagde run was.
+async function dispatchSuppliers(): Promise<Record<string, unknown>> {
+  const token = process.env.GH_WORKFLOW_TOKEN;
+  if (!token) return { dispatched: false, error: 'GH_WORKFLOW_TOKEN ontbreekt' };
+  const headers = {
+    authorization: `Bearer ${token}`,
+    accept: 'application/vnd.github+json',
+    'x-github-api-version': '2022-11-28',
+    'content-type': 'application/json',
+  };
+  const base = `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/suppliers.yml`;
+  const since = new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString().slice(0, 19) + 'Z';
+  const runs = await fetch(`${base}/runs?status=success&created=>=${since}`, { headers });
+  if (runs.ok && ((await runs.json()) as any).total_count > 0) return { dispatched: false, reason: 'deze week al een geslaagde run' };
+  const gh = await fetch(`${base}/dispatches`, { method: 'POST', headers, body: JSON.stringify({ ref: 'main' }) });
+  if (gh.status !== 204) {
+    await alert(`Suppliers-workflow kon niet gestart worden (${gh.status}). Start hem handmatig in GitHub Actions.`, 'WattNu: leverancierscheck niet gestart');
+    return { dispatched: false, error: `workflow dispatch ${gh.status}`, detail: await gh.text() };
+  }
+  return { dispatched: true };
+}
+
 function hourNL(now: Date): number {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit', hour12: false }).format(now));
 }
@@ -104,14 +131,14 @@ function timeNL(now: Date): string {
 }
 
 // Melding naar een ntfy.sh-topic (gratis, zonder account; abonneren in de ntfy-app op je telefoon).
-async function alert(message: string): Promise<boolean> {
+async function alert(message: string, title = 'WattNu: prijzen van morgen ontbreken'): Promise<boolean> {
   const topic = process.env.ALERT_NTFY_TOPIC;
   console.warn('[bronbewaking]', message);
   if (!topic) return false;
   try {
     const r = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
       method: 'POST',
-      headers: { Title: 'WattNu: prijzen van morgen ontbreken', Priority: 'high', Tags: 'warning' },
+      headers: { Title: title, Priority: 'high', Tags: 'warning' },
       body: message,
     });
     return r.ok;

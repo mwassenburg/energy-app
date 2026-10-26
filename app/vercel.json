@@ -80,6 +80,10 @@
     {
       "path": "/api/cron/refresh",
       "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron/suppliers",
+      "schedule": "0 5 * * 1"
     }
   ],
   "rewrites": [
@@ -102,6 +106,10 @@
     {
       "source": "/api/cron/backup-subs",
       "destination": "/api/cron/refresh?job=backup-subs"
+    },
+    {
+      "source": "/api/cron/suppliers",
+      "destination": "/api/cron/refresh?job=suppliers"
     },
     {
       "source": "/intern",

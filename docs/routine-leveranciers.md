@@ -1,6 +1,6 @@
 # Routine: WattNu leverancierscheck
 
-Cloud-routine in Claude Code (routine-id trig_01U7ewYh5Jmn1iEfGicT5TpR, repo energy-app), aangemaakt 16 oktober 2026, elke maandag 09:14 NL-tijd. Draait na de GitHub Action **Suppliers** (`.github/workflows/suppliers.yml`, maandag 08:00 NL), die de tarieven van overstappen.nl scrapet en bij wijzigingen een PR opent op een branch `suppliers/<datum>`.
+Cloud-routine in Claude Code (routine-id trig_01U7ewYh5Jmn1iEfGicT5TpR, repo energy-app), aangemaakt 16 oktober 2026, elke maandag 09:14 NL-tijd. Draait na de GitHub Action **Suppliers** (`.github/workflows/suppliers.yml`), die maandag tussen 06:00 en 07:00 NL wordt gestart door de Vercel-cron `/api/cron/suppliers` (GitHub-cron alleen als reserve), die de tarieven van overstappen.nl scrapet en bij wijzigingen een PR opent op een branch `suppliers/<datum>`.
 
 Taakverdeling:
 - **De Action** doet het mechanische werk: opslag en vaste kosten uitlezen, `app/src/suppliers.json` bijwerken, PR openen, en waarschuwen bij vaste kosten boven 20 euro per maand of een verandering van 50% of meer.
@@ -14,8 +14,8 @@ Je bent de wekelijkse leverancierscheck van WattNu, de stroomprijs-app van Matti
 Achtergrond: `app/src/suppliers.json` bevat per dynamische leverancier `markup` (opslag in EUR/kWh ex btw), `fixed` (vaste leveringskosten in EUR per maand, zoals overstappen.nl ze toont) en `quarter`. `quarter: true` betekent dat de leverancier stroom per kwartier (15 minuten) afrekent; ontbreekt het veld of is het `false`, dan rekent hij per uur af; `null` betekent nog niet bepaald. Sinds oktober 2025 is de day-ahead-markt op kwartierbasis, maar veel contracten rekenen nog per uur af.
 
 Stap 1, de PR van deze week:
-- Zoek een open PR met een head-branch die begint met `suppliers/` en die vandaag of gisteren is aangemaakt (GitHub-tool, of `gh api repos/mwassenburg/energy-app/pulls?state=open`).
-- Geen PR: ga door naar stap 3.
+- Zoek alle open PR's met een head-branch die begint met `suppliers/`, ongeacht wanneer ze zijn aangemaakt (GitHub-tool, of `gh api repos/mwassenburg/energy-app/pulls?state=open`). Een PR die een eerdere run al heeft afgehandeld (er staat al een reactie van deze routine op en er is sindsdien niets nieuws gecommit) noem je alleen in de mail als "wacht nog op review sinds <datum>".
+- Geen PR die werk vraagt: ga door naar stap 3.
 - Wel een PR: lees de PR-beschrijving en `app/src/suppliers.json` op die branch.
 
 Stap 2, de PR afmaken:
@@ -28,6 +28,10 @@ Stap 2, de PR afmaken:
 Stap 3, maandelijkse controle (alleen als de datum van vandaag op dag 1 tot en met 7 van de maand valt):
 - Loop voor alle leveranciers in `suppliers.json` (behalve `generic`) na of de kwartiervlag nog klopt.
 - Wijkt er een af en is er al een PR uit stap 1: verwerk het daar. Anders: maak een branch `quarter/<datum>` vanaf main, pas de vlaggen aan, push en open een PR met per leverancier de oude en nieuwe waarde en de bron.
+
+Stap 3b, gezondheid van de Action (elke run):
+- Kijk naar de laatste geslaagde run van workflow `suppliers.yml` (`gh api repos/mwassenburg/energy-app/actions/workflows/suppliers.yml/runs?status=success&per_page=1`).
+- Is die ouder dan 8 dagen, of is de run van vandaag mislukt: zet dat als eerste regel in de mail met "⚠️ Suppliers-Action" en de link naar de laatste run, en noem het in het onderwerp.
 
 Stap 4, mail via Gmail send_message aan mattijs@wassenburg.com:
 - Onderwerp "WattNu leveranciers · <datum> · <kort resultaat>", bijvoorbeeld "geen wijzigingen", "PR #23 klaar voor review" of "PR #23, 1 kwartiervlag onzeker".

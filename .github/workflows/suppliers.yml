@@ -1,9 +1,16 @@
 name: Suppliers
 
 on:
+  # De planner is de Vercel-cron /api/cron/suppliers (maandag 05:00 tot 06:00 UTC), die deze workflow via
+  # workflow_dispatch start, binnen seconden. De cron hieronder is alleen reserve: GitHub voert hem vaak
+  # uren te laat uit, en de stap "Reserve nodig?" stopt hem als deze week al een geslaagde run was.
   schedule:
-    - cron: "0 6 * * 1"   # maandag 06:00 UTC (08:00 NL)
+    - cron: "17 7 * * 1"   # reserve, maandag 07:17 UTC
   workflow_dispatch:
+
+concurrency:
+  group: suppliers
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -13,14 +20,28 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
+      - name: Reserve nodig?
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          SINCE=$(date -u -d '5 days ago' +%FT%TZ)
+          N=$(gh api "repos/${{ github.repository }}/actions/workflows/suppliers.yml/runs?status=success&created=>=$SINCE" --jq '.total_count')
+          if [ "$N" -gt 0 ]; then echo "Deze week al een geslaagde run; reserve niet nodig"; echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+
       - uses: actions/checkout@v7
+        if: steps.guard.outputs.run == 'true'
       - uses: actions/setup-python@v7
+        if: steps.guard.outputs.run == 'true'
         with:
           python-version: "3.12"
       - run: pip install requests
+        if: steps.guard.outputs.run == 'true'
 
       - name: Scrape overstappen.nl and update suppliers.json
         id: scrape
+        if: steps.guard.outputs.run == 'true'
         working-directory: model
         run: |
           set +e
@@ -49,7 +70,7 @@ jobs:
           git stash pop -q || true
 
       - name: Fail loudly if the page could not be parsed
-        if: steps.scrape.outputs.code != '0' && steps.scrape.outputs.code != '3'
+        if: steps.guard.outputs.run == 'true' && steps.scrape.outputs.code != '0' && steps.scrape.outputs.code != '3'
         run: |
           echo "::error::Leverancierspagina kon niet gelezen worden (exitcode ${{ steps.scrape.outputs.code }}); controleer model/src/wattmodel/suppliers.py"
           exit 1
@@ -69,7 +90,7 @@ jobs:
             echo
             cat /tmp/supplier_changes.md
             echo
-            echo "Opslag is ex btw (overstappen toont incl. btw, gedeeld door 1,21). Nieuwe leveranciers krijgen \"quarter\": null; de Claude-routine Leverancierscheck (docs/routine-leveranciers.md) zoekt rond 09:00 uit of ze per kwartier factureren, zet de vlag op deze branch en reageert op deze PR."
+            echo "Opslag is ex btw (overstappen toont incl. btw, gedeeld door 1,21). Nieuwe leveranciers krijgen \"quarter\": null; de Claude-routine Leverancierscheck (docs/routine-leveranciers.md) zoekt rond 09:14 NL uit of ze per kwartier factureren, zet de vlag op deze branch en reageert op deze PR."
             echo
             echo "Mergen deployt automatisch via Vercel."
           } > /tmp/pr_body.md
