@@ -1,6 +1,6 @@
-// Pushmeldingen: abonnees in Vercel Blob (privé), berichten via web-push (VAPID).
+// Pushmeldingen: abonnees in Upstash Redis (D39), berichten via web-push (VAPID).
 import { createHash } from 'crypto';
-import { put, get, del, list } from '@vercel/blob';
+import { Redis } from '@upstash/redis';
 import { makePlan, type Hour, type Need, type Profile } from './planner';
 import { allIn } from './pricing';
 import { amsDayKey, amsLocalToMs } from '../../src/time';
@@ -20,33 +20,41 @@ type Forecast = { meta: { generated_at: string }; hours: Hour[]; quarters?: { ti
 
 const TZ = 'Europe/Amsterdam';
 export const idFor = (endpoint: string) => createHash('sha256').update(endpoint).digest('hex').slice(0, 32);
-const path = (id: string) => `subs/${id}.json`;
+
+// D39: abonnees staan als één Redis-hash `subs` (veld = id, waarde = JSON). Eerst stonden ze als
+// losse bestanden in Vercel Blob, maar api/push/block leest ze elke 15 minuten en een Blob-list()
+// telt als "advanced operation": ~2.900 per maand tegen een Hobby-limiet van 2.000. Op 1 november
+// ging de store daardoor op slot (403 op alles, ook lezen) en vielen alle meldingen stil.
+// Redis (Upstash, gratis 500k commando's per maand) is het juiste gereedschap voor kleine, vaak
+// gelezen records: alles ophalen is één HGETALL.
+const KEY = 'subs';
+let client: Redis | undefined;
+function redis(): Redis {
+  if (client) return client;
+  // De Vercel-integratie zet KV_REST_API_*; een los Upstash-account UPSTASH_REDIS_REST_*.
+  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) throw new Error('Redis niet gekoppeld: KV_REST_API_URL en KV_REST_API_TOKEN ontbreken');
+  client = new Redis({ url, token, automaticDeserialization: false });
+  return client;
+}
+const parse = (v: unknown): Subscriber | null => {
+  if (typeof v !== 'string') return null;
+  try { return JSON.parse(v) as Subscriber; } catch { return null; }
+};
 
 export async function saveSubscriber(s: Subscriber): Promise<void> {
-  await put(path(idFor(s.sub.endpoint)), JSON.stringify(s), { access: 'private', allowOverwrite: true, contentType: 'application/json' });
+  await redis().hset(KEY, { [idFor(s.sub.endpoint)]: JSON.stringify(s) });
 }
 export async function getSubscriber(endpoint: string): Promise<Subscriber | null> {
-  try {
-    const r = await get(path(idFor(endpoint)), { access: 'private' });
-    if (r && r.statusCode === 200) return JSON.parse(await new Response(r.stream).text());
-  } catch { /* niet gevonden */ }
-  return null;
+  return parse(await redis().hget<string>(KEY, idFor(endpoint)));
 }
 export async function deleteSubscriber(endpoint: string): Promise<void> {
-  await del(path(idFor(endpoint)));
+  await redis().hdel(KEY, idFor(endpoint));
 }
 export async function loadSubscribers(): Promise<Subscriber[]> {
-  const out: Subscriber[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await list({ prefix: 'subs/', cursor, limit: 500 });
-    for (const b of page.blobs) {
-      const r = await get(b.pathname, { access: 'private' });
-      if (r && r.statusCode === 200) out.push(JSON.parse(await new Response(r.stream).text()));
-    }
-    cursor = page.hasMore ? page.cursor : undefined;
-  } while (cursor);
-  return out;
+  const all = (await redis().hgetall<Record<string, string>>(KEY)) ?? {};
+  return Object.values(all).map(parse).filter((s): s is Subscriber => !!s);
 }
 
 // ---- tijd in NL, zonder afhankelijkheid van de server-tijdzone

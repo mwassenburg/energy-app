@@ -34,7 +34,8 @@ kan daar niet op wachten. Zet de datum erbij zodra het geregeld is.
 | `GH_WORKFLOW_TOKEN` | start `Daily forecast` via de GitHub API | geen enkele run start meer op tijd |
 | `ALERT_NTFY_TOPIC` | meldingen bij storing en fouten (D29) | alles wordt alleen gelogd |
 | `ZAPTEC_USERNAME`, `ZAPTEC_PASSWORD`, `ZAPTEC_CHARGER_ID` | laadpaal op /intern | 503 op `api/zaptec` |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob (abonnees, prijscache, back-ups) | geen meldingen en geen prijscache |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob (prijscache, back-ups van de abonnees) | geen prijscache en geen back-up |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis via de Vercel-integratie: pushabonnees (D39) | geen meldingen |
 
 GitHub-secrets: `PUSH_SECRET` (zelfde waarde als op Vercel), `ENTSOE_TOKEN`, `NED_API_KEY`.
 
@@ -126,9 +127,14 @@ ntfy: "voorspelling niet gepubliceerd", met de reden erbij.
    geeft terug hoeveel abonnees er zijn en wat er verstuurd is.
 2. `409 forecast not fresh yet`: de deploy met de nieuwe forecast is nog niet live. Wacht, of
    `?force=1` om de dagcheck te omzeilen.
-3. `total: 0`: de Blob-store is leeg. Zet de laatste back-up terug (D32): Vercel → Storage → Blob →
-   `backup/subs-<datum>.json`; elk item eruit hoort weer als `subs/<id>.json` in de store.
-4. `VAPID keys missing`: de env vars staan niet op Vercel.
+3. `total: 0`: de abonnees in Redis zijn weg. Meestal lost het zich vanzelf op: de app meldt het
+   abonnement bij elke keer openen opnieuw aan. Anders de laatste back-up terugzetten (D32): Vercel →
+   Storage → Blob → `backup/subs-<datum>.json`; elk item eruit hoort als veld in de Redis-hash `subs`
+   (veld = de eerste 32 tekens van sha256(endpoint), waarde = het item als JSON).
+4. HTTP 500 met `Redis niet gekoppeld`: de Upstash-integratie of de `KV_REST_API_*` env vars ontbreken.
+5. Limieten (D39): Blob Hobby geeft 2.000 advanced operations (put, list) per maand; daarboven gaat
+   de hele store op slot tot de volgende periode. Daarom staan abonnees in Redis en niet meer in Blob.
+6. `VAPID keys missing`: de env vars staan niet op Vercel.
 
 ### 3.6 Een vorige voorspelling terugzetten
 

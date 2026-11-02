@@ -4,13 +4,15 @@
 // het laden begint (52; bij een nachtplan om 22:00). Vercel Hobby-crons kunnen alleen
 // dagelijks, vandaar cron-job.org.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { withErrors } from '../_lib/report';
 import webpush from 'web-push';
 import { loadSubscribers, saveSubscriber, deleteSubscriber, blockMessage, weeklyMessage, planStartMessage } from '../_lib/push';
 import { forecast } from '../_lib/forecast';
 
 export const config = { maxDuration: 60 };
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+// D39: fouten gaan naar ntfy, zodat een stille storing (zoals de Blob-limiet van 1 november) opvalt.
+export default withErrors('api/push/block', async (req: VercelRequest, res: VercelResponse) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST' && req.method !== 'GET') return res.status(405).json({ error: 'POST or GET' });
   const secrets = [process.env.PUSH_SECRET, process.env.CRONJOB_ORG_SECRET].filter((s): s is string => !!s);
@@ -58,4 +60,4 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
   return res.status(200).json({ ok: true, candidates, block, weekly, plan, removed, failed, total: subs.length });
-}
+});
