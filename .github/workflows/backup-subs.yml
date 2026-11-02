@@ -1,8 +1,9 @@
 name: Back-up pushabonnees
 
-# D32: wekelijkse back-up van de abonnees op pushmeldingen. Is de Blob-store weg, dan krijgt geen
-# enkele tester nog een melding en weten we niet eens wie het waren. api/cron/backup-subs schrijft
-# een bestand per week in dezelfde store en houdt de laatste acht.
+# D32: wekelijkse back-up van de abonnees op pushmeldingen. api/cron/backup-subs geeft de abonnees
+# terug en deze workflow bewaart ze als artifact in GitHub (90 dagen, dus zo'n twaalf back-ups).
+# Zo staat de back-up los van Vercel en van Redis, waar de abonnees zelf staan (D39).
+# Terugzetten: Actions > Back-up pushabonnees > een run > Artifacts > subs-<datum>.
 #
 # Op het Vercel Hobby-plan kan een eigen cron alleen dagelijks, en we hebben er al een voor de
 # forecast; daarom staat deze hier, net als de pushmeldingen zelf.
@@ -12,25 +13,40 @@ on:
     - cron: "17 4 * * 1" # maandag 04:17 UTC
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Back-up aanroepen
+      - name: Back-up ophalen
         env:
           PUSH_SECRET: ${{ secrets.PUSH_SECRET }}
         run: |
           if [ -z "$PUSH_SECRET" ]; then echo "::error::PUSH_SECRET ontbreekt"; exit 1; fi
-          code=$(curl -sS -o /tmp/backup.json -w '%{http_code}' -X POST \
+          mkdir -p backup
+          code=$(curl -sS -o backup/subs.json -w '%{http_code}' -X POST \
             -H "Authorization: Bearer $PUSH_SECRET" \
             https://wattnu.vercel.app/api/cron/backup-subs)
-          cat /tmp/backup.json; echo
-          [ "$code" = "200" ] || { echo "::error::back-up mislukt (HTTP $code)"; exit 1; }
+          # De inhoud niet loggen: daar staan de sleutels van de abonnementen in.
+          [ "$code" = "200" ] || { echo "::error::back-up mislukt (HTTP $code)"; head -c 300 backup/subs.json; echo; exit 1; }
           python3 - <<'PY'
           import json
-          d = json.load(open('/tmp/backup.json'))
-          print(f"{d['count']} abonnees bewaard in {d['path']}; {d['removed']} oude back-up(s) opgeruimd")
+          d = json.load(open('backup/subs.json'))
+          if not d.get('ok') or not isinstance(d.get('subs'), list):
+              raise SystemExit('::error::onverwacht antwoord, geen abonneelijst')
+          print(f"{d['count']} abonnees opgehaald ({d['at']})")
           if d['count'] == 0:
               print('::warning::geen abonnees gevonden: klopt dat?')
           PY
+          echo "DAY=$(TZ=Europe/Amsterdam date +%F)" >> "$GITHUB_ENV"
+
+      - name: Bewaren als artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: subs-${{ env.DAY }}
+          path: backup/subs.json
+          retention-days: 90
+          if-no-files-found: error
