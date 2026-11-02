@@ -1,12 +1,14 @@
 // Wordt na de EPEX-publicatie aangeroepen door de GitHub Action (daily.yml) met PUSH_SECRET.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { withErrors } from '../_lib/report';
 import webpush from 'web-push';
 import { loadSubscribers, saveSubscriber, deleteSubscriber, composeMessage } from '../_lib/push';
 import { ageHours, forecast } from '../_lib/forecast';
 
 export const config = { maxDuration: 60 };
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+// D39: fouten gaan naar ntfy, zodat een stille storing (zoals de Blob-limiet van 1 november) opvalt.
+export default withErrors('api/push/send', async (req: VercelRequest, res: VercelResponse) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const secret = process.env.PUSH_SECRET;
@@ -39,4 +41,4 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
   return res.status(200).json({ ok: true, sent, skipped, removed, failed, total: subs.length });
-}
+});
