@@ -34,7 +34,7 @@ kan daar niet op wachten. Zet de datum erbij zodra het geregeld is.
 | `GH_WORKFLOW_TOKEN` | start `Daily forecast` via de GitHub API | geen enkele run start meer op tijd |
 | `ALERT_NTFY_TOPIC` | meldingen bij storing en fouten (D29) | alles wordt alleen gelogd |
 | `ZAPTEC_USERNAME`, `ZAPTEC_PASSWORD`, `ZAPTEC_CHARGER_ID` | laadpaal op /intern | 503 op `api/zaptec` |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob (prijscache, back-ups van de abonnees) | geen prijscache en geen back-up |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob (prijscache) | geen prijscache |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis via de Vercel-integratie: pushabonnees (D39) | geen meldingen |
 
 GitHub-secrets: `PUSH_SECRET` (zelfde waarde als op Vercel), `ENTSOE_TOKEN`, `NED_API_KEY`.
@@ -128,12 +128,16 @@ ntfy: "voorspelling niet gepubliceerd", met de reden erbij.
 2. `409 forecast not fresh yet`: de deploy met de nieuwe forecast is nog niet live. Wacht, of
    `?force=1` om de dagcheck te omzeilen.
 3. `total: 0`: de abonnees in Redis zijn weg. Meestal lost het zich vanzelf op: de app meldt het
-   abonnement bij elke keer openen opnieuw aan. Anders de laatste back-up terugzetten (D32): Vercel →
-   Storage → Blob → `backup/subs-<datum>.json`; elk item eruit hoort als veld in de Redis-hash `subs`
-   (veld = de eerste 32 tekens van sha256(endpoint), waarde = het item als JSON).
+   abonnement bij elke keer openen opnieuw aan. Anders de laatste back-up terugzetten (D32): GitHub →
+   Actions → **Back-up pushabonnees** → de laatste geslaagde run → Artifacts → `subs-<datum>`. Daarin
+   staat `subs.json`; elk item uit `subs` hoort als veld in de Redis-hash `subs` (veld = de eerste 32
+   tekens van sha256(endpoint), waarde = het item als JSON). Artifacts blijven 90 dagen staan, dus er
+   zijn altijd zo'n twaalf back-ups. Wie terugzet, moet bij de GitHub-repo kunnen (zie 1).
 4. HTTP 500 met `Redis niet gekoppeld`: de Upstash-integratie of de `KV_REST_API_*` env vars ontbreken.
 5. Limieten (D39): Blob Hobby geeft 2.000 advanced operations (put, list) per maand; daarboven gaat
-   de hele store op slot tot de volgende periode. Daarom staan abonnees in Redis en niet meer in Blob.
+   de hele store op slot tot de volgende periode. Daarom staan abonnees in Redis en niet meer in Blob, en
+   staan de back-ups als artifact in GitHub: zo raak je bij een vergrendelde of verloren store niet ook
+   de back-up kwijt.
 6. `VAPID keys missing`: de env vars staan niet op Vercel.
 
 ### 3.6 Een vorige voorspelling terugzetten
@@ -315,7 +319,7 @@ app/api/                  Vercel Functions (hooguit 12, zie 5)
   _lib/token.ts           apparaattoken en /intern-sessie (D19, D21)
   _lib/ratelimit.ts       rate limit per apparaat of IP (D20, D30)
   _lib/report.ts          foutmeldingen naar log en ntfy (D29)
-  _lib/backup.ts          back-up van de pushabonnees (D32)
+  _lib/backup.ts          pushabonnees voor de back-up (D32)
   forecast.ts             de voorspelling voor de app (D21)
   intern.ts               inloggen en de interne cijfers (D18, D19)
   client.ts               apparaattoken uitgeven en crashes ontvangen (D21, D29)
@@ -329,5 +333,5 @@ app/tests/                unit-tests (npm test)
   tests.yml               model- en app-tests
   sitecheck.yml           wat bezoekers echt zien
   suppliers.yml           leveranciersopslagen
-  backup-subs.yml         back-up pushabonnees (D32)
+  backup-subs.yml         back-up pushabonnees, artifact 90 dagen (D32)
 ```
