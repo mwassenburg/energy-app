@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-03T13:18:17.108212+01:00",
+  "generated_at": "2026-11-03T18:38:40.807337+01:00",
   "anchor_day": "2026-11-04",
   "holdout_mae": {
    "1": 0.0214,
@@ -28,7 +28,7 @@
    },
    "price_source": {
     "ok": true,
-    "info": "energy-charts (Fraunhofer ISE); aanvulling EnergyZero, 24 uur tot 04-11 23:00"
+    "info": "energy-charts (Fraunhofer ISE)"
    },
    "weather_archive": {
     "ok": true,
@@ -59,9 +59,9 @@
   "price_source": "energy-charts",
   "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
   "tomorrow_published": true,
-  "generated_at": "2026-11-03T13:18:17.108212+01:00",
+  "generated_at": "2026-11-03T18:38:40.807337+01:00",
   "anchor_day": "2026-11-04",
-  "duration_s": 449,
+  "duration_s": 459,
   "forecast_hours": 216
  },
  "accuracy": {
@@ -174,7 +174,7 @@
   }
  },
  "track": {
-  "generated_at": "2026-11-03T13:18:21.214736+01:00",
+  "generated_at": "2026-11-03T18:38:45.213047+01:00",
   "prices_complete": true,
   "price_gap_hours": 0,
   "periods": {
@@ -1076,13 +1076,13 @@
    }
   },
   "wattwanneer_self_reported": {
-   "generated_at": "2026-11-02T13:20:53.108737+01:00",
+   "generated_at": "2026-11-03T13:23:23.862578+01:00",
    "n_hours": 168,
-   "mae": 0.0449,
-   "within5": 0.6609999999999999,
-   "direction": 0.8140000000000001,
-   "bullseye": 0.25,
-   "window_dh": 6.25
+   "mae": 0.0392,
+   "within5": 0.7140000000000001,
+   "direction": 0.802,
+   "bullseye": 0.125,
+   "window_dh": 6.5
   },
   "wattwanneer_scored_by_us": {
    "days": 7,
