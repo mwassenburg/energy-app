@@ -17,7 +17,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ageHours, forecast } from '../_lib/forecast';
 import { amsDayKey } from '../../src/time';
 import { backupSubscribers } from '../_lib/backup';
-import { withErrors } from '../_lib/report';
+import { report, withErrors } from '../_lib/report';
+import { heartbeatAgeHours } from '../_lib/push';
 
 const OWNER = 'mwassenburg';
 const REPO = 'energy-app';
@@ -62,7 +63,14 @@ export default withErrors('api/cron/refresh', async (req: VercelRequest, res: Ve
   const anchor = String(fc.meta.anchor_day ?? '');
   const wanted = tomorrowNL(now);
   const hasTomorrow = anchor === wanted;
-  const state = { slot, generated_at: fc.meta.generated_at, age_hours: Math.round(ageH * 10) / 10, anchor_day: anchor, expected_anchor_day: wanted };
+  const state: Record<string, unknown> = { slot, generated_at: fc.meta.generated_at, age_hours: Math.round(ageH * 10) / 10, anchor_day: anchor, expected_anchor_day: wanted };
+
+  // D42: één keer per dag kijken of api/push/block nog wordt aangeroepen. Die route draait niet op
+  // onze eigen planning maar op die van cron-job.org, en daar werd de job op 1 november na een reeks
+  // fouten vanzelf uitgezet. De route was daarna weer gezond, dus niets gaf een fout; de meldingen
+  // bleven alleen weg. Dit is het vangnet daarvoor, en het hangt bewust aan de Vercel-cron: als
+  // cron-job.org helemaal stilvalt, blijft juist deze controle draaien.
+  if (slot === 'safety-net') Object.assign(state, await checkBlockHeartbeat());
 
   let reason: string | null = null;
   if (slot === 'weather') {
@@ -100,6 +108,27 @@ export default withErrors('api/cron/refresh', async (req: VercelRequest, res: Ve
   if (gh.status !== 204) return res.status(502).json({ error: `workflow dispatch ${gh.status}`, detail: await gh.text(), alerted, ...state });
   return res.status(200).json({ dispatched: true, reason, alerted, ...state });
 });
+
+// D42: hoe lang geleden rondde api/push/block voor het laatst een run af? Hij hoort elk kwartier te
+// draaien; na twee uur stilte is er iets mis met de aanroeper, niet met ons.
+const BLOCK_SILENT_HOURS = 2;
+
+async function checkBlockHeartbeat(): Promise<Record<string, unknown>> {
+  let hours: number | null;
+  try {
+    hours = await heartbeatAgeHours('push-block');
+  } catch (e) {
+    await report('api/cron/refresh (hartslag lezen)', e);
+    return { block_heartbeat: 'onbekend' };
+  }
+  if (hours != null && hours < BLOCK_SILENT_HOURS) return { block_heartbeat_hours: Math.round(hours * 10) / 10 };
+  const sinds = hours == null ? 'nog nooit gedraaid sinds deze controle er is' : `${hours.toFixed(1)} uur geleden`;
+  const alerted = await alert(
+    `api/push/block is ${sinds} afgerond, terwijl hij elk kwartier hoort te draaien. Blokmelding, weekbericht en het seintje voor een laadplan gaan dus niet uit. Kijk in cron-job.org of de job "WattNu push blok" nog actief staat; die zet zichzelf uit na een reeks fouten.`,
+    'WattNu: blokmeldingen staan stil',
+  );
+  return { block_heartbeat_hours: hours == null ? null : Math.round(hours * 10) / 10, block_heartbeat_alerted: alerted };
+}
 
 // Start Suppliers via workflow_dispatch, tenzij er de afgelopen vijf dagen al een geslaagde run was.
 async function dispatchSuppliers(): Promise<Record<string, unknown>> {

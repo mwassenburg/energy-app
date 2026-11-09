@@ -55,6 +55,10 @@ Na het wijzigen van `INTERN_CODE_SHA256` of `DEVICE_TOKEN_SECRET` zijn alle open
 
 ## 2. Hoe je ziet dat er iets mis is
 
+Alles hieronder komt vanzelf binnen; je hoeft nergens te gaan kijken. Dat is met opzet: de storingen
+van november 2026 waren geen van alle zichtbaar in een foutmelding, ze waren zichtbaar in iets dat
+uitbleef (D42). Een route die niets meer doet geeft geen fout, en een cron-job die uitstaat ook niet.
+
 | Signaal | Waar |
 |---|---|
 | GitHub-mail "Daily forecast failed" | de modelrun faalde; log in de Actions-tab |
@@ -62,7 +66,9 @@ Na het wijzigen van `INTERN_CODE_SHA256` of `DEVICE_TOKEN_SECRET` zijn alle open
 | ntfy: "voorspelling niet gepubliceerd" | de uitkomstcontrole van D28 keurde de voorspelling af |
 | ntfy: "fout in api/…" | een API-route of de app gaf een fout (D29) |
 | ntfy: "fout in app: Rejected" met `wrsParams` in de stack | waarschijnlijk Googlebot, geen storing; sinds #28 zou dit niet meer moeten komen (D29) |
-| Sitecheck faalt (Actions) | wat bezoekers zien is oud, kapot of mist morgen |
+| Sitecheck faalt (Actions) en ntfy: "sitecheck <oordeel>" | wat bezoekers zien is oud, kapot of mist morgen. Sinds D42 meet de Sitecheck ook `/api/terugblik`: `route_kapot` als die geen 200 geeft, `route_traag` boven 25 seconden (dan werkt de prijscache niet en komt de time-out eraan) |
+| ntfy: "blokmeldingen staan stil" | `api/push/block` is meer dan twee uur niet afgerond, terwijl hij elk kwartier hoort te draaien. Bijna altijd de job in cron-job.org die zichzelf heeft uitgezet (D42). Zie 3.5 punt 7 |
+| ntfy: "fout in api/_lib/pricecache" | de prijscache in Redis kan niet gelezen of geschreven worden (D41, D42) |
 | /intern → Bronbewaking en Gezondheid | welke controle van de laatste run faalde |
 
 ---

@@ -57,6 +57,26 @@ export async function loadSubscribers(): Promise<Subscriber[]> {
   return Object.values(all).map(parse).filter((s): s is Subscriber => !!s);
 }
 
+// D42: hartslag. api/push/block wordt niet door ons aangeroepen maar door cron-job.org, en die zet
+// een job na herhaalde fouten zelf uit. Dat gebeurde op 1 november: de route was daarna allang weer
+// gezond, maar er klopte niemand meer aan en de blokmeldingen bleven weg zonder één foutmelding.
+// Een route die niets doet is stil; alleen een hartslag maakt dat zichtbaar. Elke geslaagde run
+// schrijft hier een tijdstempel, en het vangnet in api/cron/refresh kijkt er één keer per dag naar.
+const BEAT = (name: string) => `beat:${name}`;
+
+export async function touchHeartbeat(name: string): Promise<void> {
+  // Ruim langer dan het alarm (26 uur), zodat een verlopen sleutel nooit zelf het alarm veroorzaakt.
+  try { await redis().set(BEAT(name), new Date().toISOString(), { ex: 14 * 86400 }); } catch { /* een gemiste hartslag mag de run niet breken */ }
+}
+
+/** Uren sinds de laatste geslaagde run, of null als er nog nooit een hartslag was. */
+export async function heartbeatAgeHours(name: string): Promise<number | null> {
+  const v = await redis().get<string>(BEAT(name));
+  if (typeof v !== 'string' || !v) return null;
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? (Date.now() - t) / 3600_000 : null;
+}
+
 // ---- tijd in NL, zonder afhankelijkheid van de server-tijdzone
 function nlParts(d = new Date()) {
   const s = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);

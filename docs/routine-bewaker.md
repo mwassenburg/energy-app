@@ -14,7 +14,7 @@ Over de dagelijkse run, zodat je niet aan de verkeerde dingen twijfelt: de GitHu
 Stap 1, live site laten controleren via GitHub Actions:
 - Start de workflow "Sitecheck" (`sitecheck.yml`) op main met workflow_dispatch, via de GitHub-tool.
 - Wacht tot de run klaar is (pollen, maximaal 5 minuten) en lees daarna het bestand `sitecheck.json` van de tak `sitecheck` (GitHub-tool, get_file_contents met ref `sitecheck`). Controleer dat `checked_at` van vandaag is; is het bestand ouder, gebruik dan de conclusie van de workflow-run zelf en zeg in de mail dat sitecheck.json niet ververst is.
-- `sitecheck.json` bevat: verdict (ok, verouderd, morgen_ontbreekt, deploy_achter, homepage_kapot, onbereikbaar), detail, generated_at, age_hours, anchor_day, expected_anchor_day, tomorrow_published, health_ok, failing_checks, hours, homepage_http, de response-headers age, x-vercel-cache, last-modified en x-vercel-id, en de laatste Forecast-commit.
+- `sitecheck.json` bevat: verdict (ok, verouderd, morgen_ontbreekt, deploy_achter, homepage_kapot, route_kapot, route_traag, onbereikbaar), detail, generated_at, age_hours, anchor_day, expected_anchor_day, tomorrow_published, health_ok, failing_checks, hours, homepage_http, de response-headers age, x-vercel-cache, last-modified en x-vercel-id, en de laatste Forecast-commit.
 - Probeer zelf geen curl of WebFetch naar wattnu.vercel.app of wattwanneer.nl; dat wordt geblokkeerd. Ga ook niet zoeken in omgevingsvariabelen of proxy-status; die pogingen worden geweigerd en leveren niets op.
 
 Stap 2, repo-kant controleren (dit mag je wel zelf):
@@ -34,6 +34,12 @@ Stap 4, oordeel:
 - Is het verdict `deploy_achter`: ALERT met als oorzaak de deploy. De run en de commit zijn dan in orde, maar Vercel heeft de nieuwe data niet live gezet. Dat is eerder gebeurd (16 september); de oplossing is Vercel > Deployments > Redeploy, of een nieuwe commit op main.
 - Is het verdict `verouderd` of `morgen_ontbreekt`: kijk naar de laatste Forecast-commit en de laatste runs, en benoem welke van de drie het is: geen run (geen recente run en geen verse commit), geen commit (run gedraaid, niets gecommit) of geen deploy (verse commit, oude data live). ALERT.
 - Is het verdict `onbereikbaar` of `homepage_kapot`: ALERT, de site zelf.
+- Is het verdict `route_kapot` of `route_traag`: ALERT. De voorspelling is dan in orde, maar een andere
+  API-route niet. `terugblik` in sitecheck.json geeft de status en de duur. Een trage terugblik (boven
+  25 seconden) betekent bijna altijd dat de prijscache in Redis niet werkt; de route haalt dan per
+  koude instantie een jaar uurprijzen bij EnergyZero en loopt vroeg of laat in zijn time-out van 60
+  seconden. Dat was de storing van 9 november (D41). Kijk op Vercel bij Logs naar `api/terugblik` en
+  `api/_lib/pricecache`, en controleer of `KV_REST_API_URL` en `KV_REST_API_TOKEN` nog staan.
 - Kon de Sitecheck-run niet starten of niet slagen om een reden die bij GitHub ligt: dan is het onzeker, geen ALERT. Meld wat er misging.
 
 Stap 5, mail via Gmail send_message aan mattijs@wassenburg.com:
