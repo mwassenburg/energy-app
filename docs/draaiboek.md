@@ -34,8 +34,8 @@ kan daar niet op wachten. Zet de datum erbij zodra het geregeld is.
 | `GH_WORKFLOW_TOKEN` | start `Daily forecast` via de GitHub API | geen enkele run start meer op tijd |
 | `ALERT_NTFY_TOPIC` | meldingen bij storing en fouten (D29) | alles wordt alleen gelogd |
 | `ZAPTEC_USERNAME`, `ZAPTEC_PASSWORD`, `ZAPTEC_CHARGER_ID` | laadpaal op /intern | 503 op `api/zaptec` |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob (prijscache) | geen prijscache |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis via de Vercel-integratie: pushabonnees (D39) | geen meldingen |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob; niet meer in gebruik sinds de prijscache naar Redis ging (D41). Kan weg zodra die wijziging live staat | niets |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis via de Vercel-integratie: pushabonnees (D39) en de prijscache van de terugblik (D41) | geen meldingen, en `/api/terugblik` haalt per koude instantie een jaar prijzen op (time-out) |
 
 GitHub-secrets: `PUSH_SECRET` (zelfde waarde als op Vercel), `ENTSOE_TOKEN`, `NED_API_KEY`.
 
@@ -139,6 +139,12 @@ ntfy: "voorspelling niet gepubliceerd", met de reden erbij.
    staan de back-ups als artifact in GitHub: zo raak je bij een vergrendelde of verloren store niet ook
    de back-up kwijt.
 6. `VAPID keys missing`: de env vars staan niet op Vercel.
+7. **Alleen de dagelijkse melding komt aan, de rest niet.** De blokmelding, het weekbericht van
+   zondagavond en het seintje kort voor een laadplan komen niet uit `api/push/send` maar uit
+   `api/push/block`, en die wordt elke 15 minuten aangeroepen door cron-job.org. Kijk daar eerst of de
+   job **WattNu push blok** nog op actief staat: cron-job.org zet een job na herhaalde fouten zelf uit,
+   en dan blijft de route gezond terwijl er niemand meer aanklopt. Dat gebeurde op 1 november, toen de
+   Blob-limiet de route 500 liet geven. Weer aanzetten en in HISTORY kijken of de eerste aanroep 200 geeft.
 
 ### 3.6 Een vorige voorspelling terugzetten
 

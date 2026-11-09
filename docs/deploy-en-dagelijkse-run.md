@@ -9,11 +9,24 @@ Technische achtergrond. Wat te doen als het misgaat staat in [draaiboek.md](draa
 
 ## Pushmeldingen (sinds 14 sep)
 
-Web push via de service worker (`app/public/sw.js`), abonnees als privé-JSON in Vercel Blob (`subs/<sha256(endpoint)>.json`, zonder kenteken/merk/model), versturen met `web-push` (VAPID). Endpoints: `api/push/subscribe` (POST aanmelden of instellingen bijwerken, DELETE afmelden) en `api/push/send` (POST met `Authorization: Bearer PUSH_SECRET`; haalt `/forecast.json` van de eigen deploy, weigert met 409 als die ouder is dan 3 uur, `?force=1` omzeilt de dagcheck). De app stuurt bij elke wijziging van routine/profiel de instellingen opnieuw (`syncPush`), zodat het bericht altijd de actuele routine volgt. De 14:53-run van `daily.yml` wacht 4 minuten op de Vercel-deploy en roept `send` aan (retry op 409); handmatig via Run workflow met `send_push`.
+Web push via de service worker (`app/public/sw.js`), abonnees in Upstash Redis als één hash `subs` (veld = de eerste 32 tekens van `sha256(endpoint)`, waarde = JSON zonder kenteken, merk of model), versturen met `web-push` (VAPID). Tot november 2026 stonden ze als losse privé-bestanden in Vercel Blob; `api/push/block` leest ze elke 15 minuten en een Blob-`list()` telt als advanced operation, waarvan het Hobby-plan er 2.000 per maand heeft. Op 1 november liep dat vol en ging de store op slot, waarna alle meldingen stil uitvielen (D39). Endpoints: `api/push/subscribe` (POST aanmelden of instellingen bijwerken, DELETE afmelden) en `api/push/send` (POST met `Authorization: Bearer PUSH_SECRET`; haalt `/forecast.json` van de eigen deploy, weigert met 409 als die ouder is dan 3 uur, `?force=1` omzeilt de dagcheck). De app stuurt bij elke wijziging van routine/profiel de instellingen opnieuw (`syncPush`), zodat het bericht altijd de actuele routine volgt. De run waarin `meta.anchor_day` voor het eerst naar morgen springt (normaal die van 13:10) wacht 4 minuten op de Vercel-deploy en roept `send` aan (retry op 409); handmatig via Run workflow met `send_push`.
 
 Bericht: met routine en EV het laadplan voor de eerstvolgende routine-deadline plus "zet je autotimer op HH:MM"; zonder routine het goedkoopste en duurste 3-uursvenster van morgen in de prijs van de gekozen leverancier. Eén melding per abonnee per dag (`lastSent`).
 
-Eenmalige inrichting: Vercel → Storage → Create Blob store (koppelt `BLOB_READ_WRITE_TOKEN` automatisch); Vercel env vars `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_SECRET` (sleutels staan lokaal in `~/Documents/GitHub/energy-app/.env.push`, niet in git); GitHub secret `PUSH_SECRET` met dezelfde waarde. iOS: alleen als de PWA op het beginscherm staat (iOS 16.4+).
+Eenmalige inrichting: Vercel → Storage → Upstash Redis koppelen (zet `KV_REST_API_URL` en `KV_REST_API_TOKEN` automatisch; een los Upstash-account werkt ook, dan heten ze `UPSTASH_REDIS_REST_URL` en `UPSTASH_REDIS_REST_TOKEN`); Vercel env vars `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_SECRET` (sleutels staan lokaal in `~/Documents/GitHub/energy-app/.env.push`, niet in git); GitHub secret `PUSH_SECRET` met dezelfde waarde. iOS: alleen als de PWA op het beginscherm staat (iOS 16.4+).
+
+## Opslag (sinds november 2026)
+
+Alles wat de app tussen aanroepen moet onthouden staat in **Upstash Redis**, gekoppeld via Vercel → Storage (`KV_REST_API_URL`, `KV_REST_API_TOKEN`; gratis tier 500k commando's per maand):
+
+| Sleutel | Wat | Verloop |
+|---|---|---|
+| `subs` (hash) | pushabonnees, veld = `sha256(endpoint)` ingekort tot 32 tekens (D39) | geen |
+| `cache:terugblik-prices` | dagcache met een jaar uurprijzen voor `/api/terugblik` (D30, D41) | 2 dagen |
+
+Vercel Blob is er niet meer: elke `put()` en `list()` telt daar als advanced operation en het Hobby-plan heeft er 2.000 per maand. Op 1 november 2026 liep die limiet vol en ging de store 30 dagen op slot, waardoor eerst de meldingen (D39) en daarna ook de prijscache stilvielen (D41). Redis past beter bij kleine records die vaak gelezen worden.
+
+De wekelijkse back-up van de abonnees staat bewust níét in Redis: `.github/workflows/backup-subs.yml` roept `/api/cron/backup-subs` aan en bewaart het antwoord 90 dagen als GitHub-artifact (D32). Zo overleeft de back-up het verlies van de store zelf. De inhoud wordt niet gelogd, want daar zitten de abonnementssleutels in.
 
 ## Vangnet voor late runs (sinds 16 sep)
 

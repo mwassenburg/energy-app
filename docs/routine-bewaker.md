@@ -25,7 +25,7 @@ Stap 3, controles (NL-tijd, Europe/Amsterdam). Zeg bij elk cijfer waar het vanda
 1. Site bereikbaar: sitecheck homepage_http is 200 en de pagina bevat WattNu.
 2. Vers: de live generated_at is minder dan 9 uur oud.
 3. Morgen aanwezig: live tomorrow_published is true en anchor_day is de datum van morgen.
-4. Gezond: health.ok is true en alle checks zijn ok. `health.checks` is een object, geen lijst. De check `entsoe` staat permanent op false omdat het GitHub-secret ENTSOE_TOKEN niet bestaat; dat is een bekende, optionele bron. Noem het hooguit als opmerking en nooit als storing.
+4. Gezond: health.ok is true en alle checks zijn ok. `health.checks` is een object, geen lijst. De check `entsoe` hoort op true te staan: het GitHub-secret ENTSOE_TOKEN bestaat sinds 22 september en de bron wordt geladen. Staat hij op false, behandel dat dan als een gewone gefaalde controle, niet als iets bekends. (Tot november 2026 stond hier dat deze check permanent faalde; dat klopte niet meer.)
 5. Volledig: hours bevat minstens 150 items.
 6. Track record: track.ours.headline (mae, within5, direction, bullseye) naast track.wattwanneer_self_reported; noteer het verdict (verdict_apples_to_apples of verdict_vs_self_reported). Is track.ours.n_hours kleiner dan 120, meld dan "meting vult zich (n/120 uur)". De cijfers van WattWanneer komen uit ons eigen track-blok, niet van wattwanneer.nl; schrijf ze dus niet toe aan de concurrent zelf.
 
