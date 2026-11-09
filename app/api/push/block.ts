@@ -6,7 +6,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { withErrors } from '../_lib/report';
 import webpush from 'web-push';
-import { loadSubscribers, saveSubscriber, deleteSubscriber, blockMessage, weeklyMessage, planStartMessage } from '../_lib/push';
+import { loadSubscribers, saveSubscriber, deleteSubscriber, blockMessage, weeklyMessage, planStartMessage, touchHeartbeat } from '../_lib/push';
 import { forecast } from '../_lib/forecast';
 
 export const config = { maxDuration: 60 };
@@ -59,5 +59,7 @@ export default withErrors('api/push/block', async (req: VercelRequest, res: Verc
       }
     }
   }
+  // D42: pas hier, zodat de hartslag alleen staat als de run ook echt is uitgelopen.
+  await touchHeartbeat('push-block');
   return res.status(200).json({ ok: true, candidates, block, weekly, plan, removed, failed, total: subs.length });
 });

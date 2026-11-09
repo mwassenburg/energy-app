@@ -15,6 +15,7 @@
 // Zonder Redis-sleutels (lokaal testen) valt dit terug op alleen de geheugencache.
 
 import { Redis } from '@upstash/redis';
+import { report } from './report';
 
 const KEY = 'cache:terugblik-prices';
 type Doc = { day: string; prices: Record<string, number[]> };
@@ -24,6 +25,10 @@ let client: Redis | undefined;
 
 // Zelfde koppeling als in _lib/push: de Vercel-integratie zet KV_REST_API_*, een los
 // Upstash-account UPSTASH_REDIS_REST_*.
+const configured = () =>
+  !!(process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL)
+  && !!(process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN);
+
 function redis(): Redis {
   if (client) return client;
   const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
@@ -50,7 +55,12 @@ export async function pricesForDay(day: string, build: () => Promise<Map<string,
         return asMap(doc);
       }
     }
-  } catch { /* niets in de cache, of geen Redis gekoppeld */ }
+  } catch (e) {
+    // D42: niet stil doorlopen. Een cache die niet gelezen kan worden is precies hoe dit in
+    // november misging: /api/terugblik bleef antwoorden, alleen 60 seconden lang, tot hij 504 gaf.
+    // Lokaal zonder Redis is dat geen storing, dus alleen melden als de sleutels er wél zijn.
+    if (configured()) await report('api/_lib/pricecache (lezen)', e);
+  }
 
   const prices = await build();
   const doc: Doc = { day, prices: Object.fromEntries(prices) };
@@ -59,7 +69,7 @@ export async function pricesForDay(day: string, build: () => Promise<Map<string,
     // Twee dagen bewaren; morgen is hij toch verouderd. Zo ruimt Redis zichzelf op.
     await redis().set(KEY, JSON.stringify(doc), { ex: 2 * 86400 });
   } catch (e) {
-    console.warn('[prijscache] opslaan in Redis mislukt', e);
+    if (configured()) await report('api/_lib/pricecache (schrijven)', e);
   }
   return prices;
 }

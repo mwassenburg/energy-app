@@ -47,7 +47,17 @@ jobs:
           code=$(curl -sS -D headers.txt -H "Authorization: Bearer $token" -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' -o live.json -w '%{http_code}' "$url" || echo 000)
           home=$(curl -sS -o home.html -w '%{http_code}' https://wattnu.vercel.app/ || echo 000)
           commit=$(git log -1 --format='%cI %s' --grep '^Forecast' HEAD || true)
-          python3 .github/scripts/sitecheck.py "$code" "$home" "$commit"
+
+          # D42: de forecast was tot nu toe het enige wat we live maten, dus een kapotte andere route
+          # viel pas op als een tester het meldde. /api/terugblik is daarvan de gevoeligste: zonder
+          # werkende prijscache haalt hij een jaar uurprijzen op en loopt hij in zijn time-out (9 nov:
+          # 504 na 60 s). De eigen querystring zet de CDN-cache opzij, anders meten we die in plaats
+          # van de route. maxDuration is 60 s, dus daar zit de curl-limiet net boven.
+          tb_url="https://wattnu.vercel.app/api/terugblik?km=15000&kwh100=18&kw=11&usable=60&t=$(date +%s)"
+          tb=$(curl -sS -m 70 -o tb.json -w '%{http_code} %{time_total}' \
+                 -H "Authorization: Bearer $token" -H 'Cache-Control: no-cache' "$tb_url" || echo "000 70")
+          echo "terugblik: $tb"
+          python3 .github/scripts/sitecheck.py "$code" "$home" "$commit" $tb
 
       - name: Resultaat op de tak sitecheck zetten
         if: always()
@@ -67,6 +77,30 @@ jobs:
           git add sitecheck.json vercel.json app/vercel.json
           git commit -q -m "Sitecheck $(date -u +'%F %H:%M') UTC"
           git push -f origin HEAD:sitecheck
+
+      # D42: tot nu toe was een slecht oordeel alleen zichtbaar als een rode run (GitHub-mail) en in
+      # de mail van de bewaker, 's avonds. Deze workflow draait na elke forecast-run, dus hier komt
+      # het nieuws het eerst binnen; stuur het dan ook meteen naar ntfy, hetzelfde kanaal als de
+      # bronbewaking en de afgekeurde voorspelling.
+      - name: Melden via ntfy bij een slecht oordeel
+        if: always()
+        env:
+          TOPIC: ${{ secrets.ALERT_NTFY_TOPIC }}
+        run: |
+          [ -f /tmp/sitecheck.json ] || exit 0
+          verdict=$(python3 -c "import json;print(json.load(open('/tmp/sitecheck.json'))['verdict'])")
+          if [ "$verdict" = "ok" ]; then exit 0; fi
+          if [ -z "$TOPIC" ]; then
+            echo "::warning::ALERT_NTFY_TOPIC ontbreekt als GitHub-secret; alleen gelogd. Zie docs/draaiboek.md."
+            exit 0
+          fi
+          detail=$(python3 -c "import json;print(json.load(open('/tmp/sitecheck.json')).get('detail',''))")
+          body=$(printf '%s\n\nhttps://github.com/%s/actions/runs/%s' \
+            "$detail" "${{ github.repository }}" "${{ github.run_id }}")
+          code=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H "Title: WattNu: sitecheck $verdict" -H 'Priority: high' -H 'Tags: rotating_light' \
+            -d "$body" "https://ntfy.sh/$TOPIC" || echo 000)
+          echo "ntfy: HTTP $code"
 
       - name: Uitkomst als stap laten falen bij een probleem
         if: always()
