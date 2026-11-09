@@ -15,6 +15,10 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
+  # De stap "Reserve nodig?" vraagt de eigen workflow-runs op. Zonder actions: read geeft die
+  # aanroep 403 ("Resource not accessible by integration") en faalt de reserve-run; op 2 november
+  # ging het daar mis. Zie ook daily.yml, dat geen runs opvraagt en dit dus niet nodig heeft.
+  actions: read
 
 jobs:
   refresh:
@@ -27,8 +31,14 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           SINCE=$(date -u -d '5 days ago' +%FT%TZ)
-          N=$(gh api "repos/${{ github.repository }}/actions/workflows/suppliers.yml/runs?status=success&created=>=$SINCE" --jq '.total_count')
-          if [ "$N" -gt 0 ]; then echo "Deze week al een geslaagde run; reserve niet nodig"; echo "run=false" >> "$GITHUB_OUTPUT"; else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+          # Hapert de API, dan draait de reserve voor de zekerheid: een scrape zonder wijzigingen
+          # opent geen PR, dus een run te veel is onschuldig en een gemiste run niet.
+          N=$(gh api "repos/${{ github.repository }}/actions/workflows/suppliers.yml/runs?status=success&created=>=$SINCE" --jq '.total_count' 2>&1) || N=""
+          case "$N" in
+            ''|*[!0-9]*) echo "Kon de eerdere runs niet opvragen ($N); reserve draait voor de zekerheid"; echo "run=true" >> "$GITHUB_OUTPUT" ;;
+            0)  echo "Geen geslaagde run in vijf dagen; reserve draait"; echo "run=true" >> "$GITHUB_OUTPUT" ;;
+            *)  echo "Deze week al een geslaagde run; reserve niet nodig"; echo "run=false" >> "$GITHUB_OUTPUT" ;;
+          esac
 
       - uses: actions/checkout@v7
         if: steps.guard.outputs.run == 'true'
