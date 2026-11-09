@@ -151,7 +151,9 @@ ntfy: "voorspelling niet gepubliceerd", met de reden erbij.
    `api/push/block`, en die wordt elke 15 minuten aangeroepen door cron-job.org. Kijk daar eerst of de
    job **WattNu push blok** nog op actief staat: cron-job.org zet een job na herhaalde fouten zelf uit,
    en dan blijft de route gezond terwijl er niemand meer aanklopt. Dat gebeurde op 1 november, toen de
-   Blob-limiet de route 500 liet geven. Weer aanzetten en in HISTORY kijken of de eerste aanroep 200 geeft.
+   Blob-limiet de route 500 liet geven; op 9 november is de job weer aangezet en draait hij normaal.
+   Weer aanzetten en in HISTORY kijken of de eerste aanroep 200 geeft. Sinds D42 hoef je hier niet
+   zelf op te komen: blijft `api/push/block` meer dan twee uur stil, dan meldt het vangnet dat.
 
 ### 3.6 Een vorige voorspelling terugzetten
 
