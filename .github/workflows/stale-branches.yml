@@ -1,0 +1,85 @@
+name: Takken zonder pull request
+
+# D42: de prijscache lag tien dagen stuk terwijl de reparatie al geschreven was. Die stond op de tak
+# claude/quirky-mccarthy-4pxvjt, die nooit een pull request kreeg; twee andere pull requests pakten er
+# stukken uit en de rest bleef liggen op een tak die niemand meer bekeek. Een afgemaakte tak zonder
+# pull request is onzichtbaar werk: niets faalt, niemand wordt gemaild, en er gebeurt alleen niets.
+# Deze workflow maakt dat één keer per week zichtbaar.
+#
+# Met opzet geen rode run bij een vondst, alleen een melding. Een wekelijkse rode run went, en juist
+# die gewenning liet de gefaalde Suppliers-reserve maandenlang wegvallen in de ruis (D40).
+
+on:
+  schedule:
+    - cron: "0 8 * * 1"   # maandagochtend; dat dit uren later kan zijn maakt hier niets uit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      # Jonger dan dit is gewoon werk in uitvoering, geen vergeten tak.
+      MIN_AGE_DAYS: "3"
+    steps:
+      - name: Takken verzamelen
+        id: scan
+        run: |
+          # sitecheck is de tak waar de Sitecheck zijn resultaat op parkeert; die loopt per definitie
+          # voor op main en hoort hier niet thuis. Dependabot opent altijd zelf een pull request.
+          now=$(date -u +%s)
+          report=""
+          for b in $(gh api "repos/$REPO/branches" --paginate --jq '.[].name'); do
+            case "$b" in
+              main|sitecheck|dependabot/*) continue ;;
+            esac
+
+            ahead=$(gh api "repos/$REPO/compare/main...$b" --jq '.ahead_by' 2>/dev/null) || continue
+            [ "${ahead:-0}" -gt 0 ] || continue
+
+            prs=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$b" --jq 'length' 2>/dev/null || echo 0)
+            [ "${prs:-0}" -eq 0 ] || continue
+
+            last=$(gh api "repos/$REPO/commits/$b" --jq '.commit.committer.date' 2>/dev/null) || continue
+            age=$(( (now - $(date -u -d "$last" +%s)) / 86400 ))
+            [ "$age" -ge "$MIN_AGE_DAYS" ] || continue
+
+            subject=$(gh api "repos/$REPO/commits/$b" --jq '.commit.message' 2>/dev/null | head -1)
+            line=$(printf -- '- %s: %s commit(s) voor op main, %s dagen stil\n  "%s"\n' "$b" "$ahead" "$age" "$subject")
+            report="${report}${line}"
+          done
+          {
+            echo "report<<EOF"
+            echo "$report"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          if [ -z "$report" ]; then
+            echo "Geen takken zonder pull request." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## Takken zonder pull request" >> "$GITHUB_STEP_SUMMARY"
+            echo "$report" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Melden via ntfy
+        if: steps.scan.outputs.report != ''
+        env:
+          TOPIC: ${{ secrets.ALERT_NTFY_TOPIC }}
+          REPORT: ${{ steps.scan.outputs.report }}
+        run: |
+          if [ -z "$TOPIC" ]; then
+            echo "::warning::ALERT_NTFY_TOPIC ontbreekt als GitHub-secret; alleen in de samenvatting. Zie docs/draaiboek.md."
+            exit 0
+          fi
+          body=$(printf 'Werk dat klaar lijkt maar nergens voorligt:\n\n%s\nhttps://github.com/%s/branches' \
+            "$REPORT" "$REPO")
+          code=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H 'Title: WattNu: takken zonder pull request' -H 'Priority: default' -H 'Tags: mag' \
+            -d "$body" "https://ntfy.sh/$TOPIC" || echo 000)
+          echo "ntfy: HTTP $code"

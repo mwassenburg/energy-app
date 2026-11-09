@@ -69,6 +69,7 @@ uitbleef (D42). Een route die niets meer doet geeft geen fout, en een cron-job d
 | Sitecheck faalt (Actions) en ntfy: "sitecheck <oordeel>" | wat bezoekers zien is oud, kapot of mist morgen. Sinds D42 meet de Sitecheck ook `/api/terugblik`: `route_kapot` als die geen 200 geeft, `route_traag` boven 25 seconden (dan werkt de prijscache niet en komt de time-out eraan) |
 | ntfy: "blokmeldingen staan stil" | `api/push/block` is meer dan twee uur niet afgerond, terwijl hij elk kwartier hoort te draaien. Bijna altijd de job in cron-job.org die zichzelf heeft uitgezet (D42). Zie 3.5 punt 7 |
 | ntfy: "fout in api/_lib/pricecache" | de prijscache in Redis kan niet gelezen of geschreven worden (D41, D42) |
+| ntfy: "takken zonder pull request" (maandag) | er staat werk op een tak dat nergens voorligt. Niet per se een storing, wel de manier waarop de prijscache tien dagen stuk bleef terwijl de reparatie al geschreven was (D41). Beoordeel per tak: PR openen, of de tak weggooien |
 | /intern → Bronbewaking en Gezondheid | welke controle van de laatste run faalde |
 
 ---
