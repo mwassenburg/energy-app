@@ -37,7 +37,9 @@ kan daar niet op wachten. Zet de datum erbij zodra het geregeld is.
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob; niet meer in gebruik sinds de prijscache naar Redis ging (D41). Kan weg zodra die wijziging live staat | niets |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis via de Vercel-integratie: pushabonnees (D39) en de prijscache van de terugblik (D41) | geen meldingen, en `/api/terugblik` haalt per koude instantie een jaar prijzen op (time-out) |
 
-GitHub-secrets: `PUSH_SECRET` (zelfde waarde als op Vercel), `ENTSOE_TOKEN`, `NED_API_KEY`.
+GitHub-secrets: `PUSH_SECRET` (zelfde waarde als op Vercel), `ENTSOE_TOKEN`, `NED_API_KEY`,
+`ALERT_NTFY_TOPIC` (zelfde waarde als op Vercel) en `VERCEL_DEPLOY_HOOK_URL` (tweede kans als Vercel
+een forecast-commit mist; zonder dit secret faalt de run dan meteen, zie 3.9).
 
 ### Een sleutel vervangen
 
@@ -68,6 +70,7 @@ uitbleef (D42). Een route die niets meer doet geeft geen fout, en een cron-job d
 | ntfy: "fout in app: Rejected" met `wrsParams` in de stack | waarschijnlijk Googlebot, geen storing; sinds #28 zou dit niet meer moeten komen (D29) |
 | Sitecheck faalt (Actions) en ntfy: "sitecheck <oordeel>" | wat bezoekers zien is oud, kapot of mist morgen. Sinds D42 meet de Sitecheck ook `/api/terugblik`: `route_kapot` als die geen 200 geeft, `route_traag` boven 25 seconden (dan werkt de prijscache niet en komt de time-out eraan) |
 | ntfy: "blokmeldingen staan stil" | `api/push/block` is meer dan twee uur niet afgerond, terwijl hij elk kwartier hoort te draaien. Bijna altijd de job in cron-job.org die zichzelf heeft uitgezet (D42). Zie 3.5 punt 7 |
+| GitHub-mail "Daily forecast failed" bij de stap **Deploy bevestigen**, en ntfy: "deploy niet live" | de forecast is gepusht, maar Vercel zette hem ook na de Deploy Hook niet live. Zie 3.9 |
 | ntfy: "fout in api/_lib/pricecache" | de prijscache in Redis kan niet gelezen of geschreven worden (D41, D42) |
 | /intern → Bronbewaking en Gezondheid | welke controle van de laatste run faalde |
 
@@ -182,6 +185,52 @@ Vercel bouwt automatisch opnieuw; na een paar minuten serveert `/api/forecast` d
 3. Daarna: staat de sleutel in een bestand in de repo, haal dat bestand eruit en zet het patroon in
    `.gitignore` (zie D17).
 
+
+### 3.9 De deploy komt niet live (Vercel mist een commit)
+
+Het incident van 22 november 2026: de Git-koppeling van Vercel miste forecast-commit `78bbb16`
+volledig. Er kwam geen deploy, ook geen mislukte, dus ook geen mail; het viel pas op in de Sitecheck
+(`deploy_achter`). De oplossing was toen een lege commit op main.
+
+**Wat de run nu zelf doet.** Na de push wacht `daily.yml` in de stap **Deploy bevestigen** tot de
+live `generated_at` (via `/api/token` en `/api/forecast`, net als de Sitecheck) gelijk is aan wat hij
+net pushte. Hij kijkt elke 20 seconden, hooguit 10 minuten. Komt de deploy niet:
+
+1. roept hij de Vercel Deploy Hook aan (`VERCEL_DEPLOY_HOOK_URL`) en wacht nog eens 10 minuten;
+2. lukt het dan nog niet, of is er geen hook ingesteld, dan faalt de run met ntfy "WattNu: deploy
+   niet live" (via `ALERT_NTFY_TOPIC`). De pushmeldingen gaan dan niet uit: die zouden over een oude
+   voorspelling gaan.
+
+Een run die geen nieuwe forecast schreef (bijvoorbeeld afgekeurd door D28) verandert de live versie
+niet en is meteen klaar. De helper is `.github/scripts/live_forecast.py`; de tests staan in
+`model/tests/test_live_forecast.py`.
+
+De Sitecheck wacht op dezelfde manier (hooguit 10 minuten) voordat hij oordeelt, in plaats van een
+vaste 3 minuten. Een trage deploy geeft dus geen vals `deploy_achter` meer. Bij een handmatige start
+of de cron, met een laatste Forecast-commit ouder dan 20 minuten, wacht hij niet: dan valt er niets
+meer te verwachten.
+
+**De Deploy Hook instellen (eenmalig, Mattijs).**
+
+1. Vercel → Project `energy-app` → Settings → Git → **Deploy Hooks**. Naam `github-daily`, branch
+   `main`, **Create Hook**. Kopieer de URL. Die URL is zelf de sleutel: wie hem heeft kan deploys
+   starten, dus niet in git of een chat zetten.
+2. GitHub → Settings → Secrets and variables → Actions → **New repository secret**, naam
+   `VERCEL_DEPLOY_HOOK_URL`, waarde de URL.
+3. Uitgelekt: de hook in Vercel verwijderen, een nieuwe maken en het secret bijwerken.
+
+Zolang het secret ontbreekt meldt de stap dat in de log en faalt hij na de eerste 10 minuten, met
+ntfy. Dat is met opzet: een gemiste deploy moet opvallen.
+
+**Kreeg je de melding toch:**
+
+1. Vercel → Deployments: staat de commit er, en is hij mislukt? Lees de bouwlog. Mislukte deploys
+   laten de vorige live; Rollback is niet nodig.
+2. Staat hij er niet: Redeploy van de laatste deploy op main, of een lege commit:
+   `git commit --allow-empty -m "Redeploy: Vercel miste <commit>" && git push`.
+3. Controleer met `python3 .github/scripts/live_forecast.py get` of de nieuwe `generated_at` live is.
+4. De pushmeldingen van die dag zijn niet verstuurd: Actions → Daily forecast → Run workflow met
+   `send_push` aan, of `curl` zoals in 3.5 punt 1.
 ---
 
 ## 4. Terugkerende controles
