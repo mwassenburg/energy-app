@@ -132,3 +132,37 @@ def test_quarter_gaps_klokwissel_oktober_2025():
     assert len(data.quarter_gaps(pd.Series(0.1, index=i))) == 0
     dag = pd.Series(1, index=i).tz_convert(TZ)
     assert (dag.index.date == dt.date(2025, 10, 26)).sum() == 100
+
+
+def _ec_antwoord(prijzen):
+    t0 = int(pd.Timestamp("2026-11-21", tz=TZ).timestamp())
+    return {"unix_seconds": [t0 + 900 * k for k in range(len(prijzen))], "price": prijzen}
+
+
+def test_fetch_quarters_vult_null_aan_uit_entsoe(monkeypatch):
+    # 21 nov 2026: energy-charts gaf kwartieren als null; ENTSO-E vult die aan, de rest blijft energy-charts.
+    monkeypatch.setenv("ENTSOE_TOKEN", "x")
+    monkeypatch.setattr(data, "_get", lambda *a, **k: _ec_antwoord([100.0, None, None, 80.0]))
+    from wattmodel import entsoe
+    t0 = pd.Timestamp("2026-11-21", tz=TZ).tz_convert("UTC")
+    monkeypatch.setattr(entsoe, "fetch_quarters", lambda z, a, b: pd.Series([0.5, 0.09, 0.091, 0.5], index=pd.date_range(t0, periods=4, freq="15min")))
+    q = data.fetch_quarters(dt.date(2026, 11, 21), dt.date(2026, 11, 22))
+    assert list(q.round(3)) == [0.1, 0.09, 0.091, 0.08]
+
+
+def test_fetch_quarters_zonder_token_geen_nan(monkeypatch):
+    monkeypatch.delenv("ENTSOE_TOKEN", raising=False)
+    monkeypatch.setattr(data, "_get", lambda *a, **k: _ec_antwoord([100.0, None, 90.0]))
+    q = data.fetch_quarters(dt.date(2026, 11, 21), dt.date(2026, 11, 22))
+    assert len(q) == 2 and not q.isna().any()
+
+
+def test_fetch_quarters_energy_charts_plat_entsoe_neemt_over(monkeypatch):
+    monkeypatch.setenv("ENTSOE_TOKEN", "x")
+    def kapot(*a, **k):
+        raise RuntimeError("503")
+    monkeypatch.setattr(data, "_get", kapot)
+    from wattmodel import entsoe
+    t0 = pd.Timestamp("2026-11-21", tz=TZ).tz_convert("UTC")
+    monkeypatch.setattr(entsoe, "fetch_quarters", lambda z, a, b: pd.Series([0.1, 0.2], index=pd.date_range(t0, periods=2, freq="15min")))
+    assert len(data.fetch_quarters(dt.date(2026, 11, 21), dt.date(2026, 11, 22))) == 2

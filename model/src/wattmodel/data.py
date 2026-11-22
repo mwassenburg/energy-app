@@ -100,24 +100,37 @@ def fetch_prices_energyzero(start: dt.date, end: dt.date) -> pd.Series:
 
 
 def fetch_quarters(start: dt.date, end: dt.date) -> pd.Series:
-    """Raw 15-minute day-ahead prices (EUR/kWh) for the advanced quarter-hour planner; falls back to
-    EnergyZero's quarter interval when energy-charts is unavailable."""
+    """Raw 15-minute day-ahead prices (EUR/kWh) for the advanced quarter-hour planner and the
+    quarter archive. Energy-charts first; when it fails or returns nulls (21 nov 2026: today's
+    quarters came back as null) the missing quarters come from ENTSO-E A44 PT15M, if a token is
+    set. EnergyZero is no fallback here: its quarter interval returns nothing (tested 22 nov 2026)."""
+    import os
+    s = pd.Series(dtype="float64")
     try:
         js = _get("https://api.energy-charts.info/price", {"bzn": "NL", "start": start.isoformat(), "end": end.isoformat()}, retries=3)
         idx = pd.to_datetime(js["unix_seconds"], unit="s", utc=True)
         s = pd.Series(js["price"], index=idx, dtype="float64") / 1000.0
     except Exception as e:  # noqa: BLE001
-        log.warning("energy-charts quarters failed (%s); trying EnergyZero", e)
-        a = pd.Timestamp(start, tz="Europe/Amsterdam").tz_convert("UTC")
-        b = pd.Timestamp(end, tz="Europe/Amsterdam").tz_convert("UTC")
-        js = _get("https://api.energyzero.nl/v1/energyprices", {
-            "fromDate": a.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "tillDate": b.strftime("%Y-%m-%dT%H:%M:%S.999Z"),
-            "interval": 1, "usageType": 1, "inclBtw": "false"})
-        rows = js.get("Prices", [])
-        s = pd.Series([r["price"] for r in rows], index=pd.to_datetime([r["readingDate"] for r in rows], utc=True), dtype="float64")
+        log.warning("energy-charts quarters failed (%s)", e)
+    holes = bool(s.isna().any()) or s.empty
     s = s[~s.index.duplicated(keep="last")].sort_index()
-    # only keep true quarter-hour data (hourly-only days are excluded)
-    return s if len(s) and (s.index[1] - s.index[0]) <= pd.Timedelta(minutes=15) else pd.Series(dtype="float64")
+    # only keep true quarter-hour data (hourly-only days are excluded); judged before dropping nulls
+    hourly = len(s) > 1 and s.index.to_series().diff().min() > pd.Timedelta(minutes=15)
+    s = s.dropna()
+    if hourly:
+        s = pd.Series(dtype="float64")
+        holes = True
+    if holes and os.environ.get("ENTSOE_TOKEN"):
+        try:
+            from .entsoe import fetch_quarters as entsoe_quarters
+            extra = entsoe_quarters("nl", start, end)
+            extra = extra[~extra.index.isin(s.index)]
+            if len(extra):
+                log.info("ENTSO-E adds %d quarters", len(extra))
+                s = pd.concat([s, extra]).sort_index()
+        except Exception as e:  # noqa: BLE001
+            log.warning("ENTSO-E quarters failed: %s", e)
+    return s.rename("price") if len(s) else pd.Series(dtype="float64", name="price")
 
 
 QUARTERS_START = pd.Timestamp("2025-10-01", tz="Europe/Amsterdam")  # EPEX day-ahead per kwartier sinds deze dag
