@@ -142,3 +142,13 @@ def test_schakelaar(waarde, aan, monkeypatch):
 def test_schakelaar_standaard_aan(monkeypatch):
     monkeypatch.delenv("WATT_SANITY", raising=False)
     assert sanity.enabled() is True
+
+
+def test_nan_in_kwartieren_valt():
+    """21 nov 2026: 96 kwartierprijzen NaN in forecast.json, alle API-routes gaven HTTP 500."""
+    prices = echte_prijzen(10, 0.15)
+    doc = uitkomst([0.15] * 7)
+    doc["quarters"] = [{"time": "2026-10-13T00:00:00+02:00", "price": float("nan")},
+                       {"time": "2026-10-13T00:15:00+02:00", "price": 0.15}]
+    problemen = sanity.check(doc, prices)
+    assert problemen and any("kwartierprijzen" in p for p in problemen)
