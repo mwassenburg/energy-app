@@ -68,4 +68,5 @@ export const LIMITS = {
   zaptec: { perMinute: 20, name: 'zaptec' },
   subscribe: { perMinute: 20, name: 'subscribe' },
   report: { perMinute: 10, name: 'report' },
+  signup: { perMinute: 5, name: 'signup' },   // aanmelden op /contractkeuze/
 } satisfies Record<string, Limit>;

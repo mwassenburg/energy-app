@@ -91,6 +91,11 @@
       "source": "/stroomprijs",
       "destination": "/stroomprijs/",
       "permanent": false
+    },
+    {
+      "source": "/contractkeuze",
+      "destination": "/contractkeuze/",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -109,6 +114,10 @@
     {
       "source": "/api/report",
       "destination": "/api/client?do=report"
+    },
+    {
+      "source": "/api/signup",
+      "destination": "/api/client?do=signup"
     },
     {
       "source": "/api/cron/backup-subs",
