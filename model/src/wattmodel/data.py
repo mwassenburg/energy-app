@@ -120,6 +120,63 @@ def fetch_quarters(start: dt.date, end: dt.date) -> pd.Series:
     return s if len(s) and (s.index[1] - s.index[0]) <= pd.Timedelta(minutes=15) else pd.Series(dtype="float64")
 
 
+QUARTERS_START = pd.Timestamp("2025-10-01", tz="Europe/Amsterdam")  # EPEX day-ahead per kwartier sinds deze dag
+
+
+def quarter_gaps(q: pd.Series) -> pd.DatetimeIndex:
+    """Kwartieren die ontbreken tussen QUARTERS_START en het laatst bekende kwartier."""
+    if q.empty:
+        return pd.DatetimeIndex([], tz="UTC")
+    full = pd.date_range(QUARTERS_START.tz_convert("UTC"), q.index.max(), freq="15min", tz="UTC")
+    return full.difference(q.index)
+
+
+def load_quarters(refresh_days: int = 10) -> pd.Series:
+    """Archief van de ruwe kwartierprijzen (EUR/kWh, UTC) sinds 1 oktober 2025, naast het
+    uurbestand prices_nl.parquet. Eerste keer: volledige backfill per maand; daarna alleen de
+    laatste `refresh_days` dagen opnieuw ophalen (late correcties) plus morgen. Bron als
+    fetch_quarters(): energy-charts, met EnergyZero als terugval. Het uurgemiddelde van dit
+    bestand is gelijk aan prices_nl.parquet (gecontroleerd 22 nov 2026: 0,00 EUR/MWh verschil)."""
+    path = DATA_DIR / "prices_nl_15min.parquet"
+    today = dt.date.today()
+    if path.exists():
+        q = pd.read_parquet(path)["price"]
+        a = max(QUARTERS_START.date(), q.index.max().tz_convert("Europe/Amsterdam").date() - dt.timedelta(days=refresh_days))
+        new = fetch_quarters(a, today + dt.timedelta(days=2))
+        q = pd.concat([q, new]) if len(new) else q
+    else:
+        parts, a = [], QUARTERS_START.date()
+        while a <= today + dt.timedelta(days=1):
+            b = min((pd.Timestamp(a) + pd.offsets.MonthBegin(1)).date(), today + dt.timedelta(days=2))
+            log.info("quarters %s..%s", a, b)
+            parts.append(fetch_quarters(a, b))
+            a = b
+        q = pd.concat([x for x in parts if len(x)])
+    q = q.dropna()  # energy-charts geeft soms null voor dagen die het nog niet heeft (20-21 nov 2026)
+    q = q[~q.index.duplicated(keep="last")].sort_index().rename("price")
+    q = q[q.index >= QUARTERS_START.tz_convert("UTC")].astype("float64")
+    gaps = quarter_gaps(q)
+    if len(gaps):
+        # Zelfde vangnet als fill_price_gaps(), maar EnergyZero heeft geen kwartieren (interval 1 geeft
+        # niets terug, getest 22 nov 2026). Dus ENTSO-E A44 in PT15M, alleen met token (dagelijkse run).
+        log.warning("kwartierreeks mist %d kwartieren (%s .. %s)", len(gaps), gaps.min(), gaps.max())
+        import os
+        if os.environ.get("ENTSOE_TOKEN"):
+            try:
+                from .entsoe import fetch_quarters as entsoe_quarters
+                a = pd.Timestamp(gaps.min()).tz_convert("Europe/Amsterdam").date() - dt.timedelta(days=1)
+                b = pd.Timestamp(gaps.max()).tz_convert("Europe/Amsterdam").date() + dt.timedelta(days=1)
+                extra = entsoe_quarters("nl", a, b).reindex(gaps).dropna()
+                log.info("ENTSO-E vult %d van %d kwartieren", len(extra), len(gaps))
+                q = pd.concat([q, extra]).sort_index()
+                q = q[~q.index.duplicated(keep="first")]
+            except Exception as e:  # noqa: BLE001
+                log.warning("ENTSO-E kwartieraanvulling mislukt: %s", e)
+    q.to_frame().to_parquet(path)
+    return q
+
+
+
 def price_gaps(prices: pd.Series, days: int = 30) -> pd.DatetimeIndex:
     """Hours missing in the last `days` days (up to the last known hour). A missing day silently
     breaks the lag features: on 10 Oct 2026 energy-charts delivered that day two days late and the

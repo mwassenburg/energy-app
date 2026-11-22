@@ -108,6 +108,21 @@ def fetch_prices(zone: str, start: dt.date, end: dt.date) -> pd.Series:
     return s[~s.index.duplicated(keep="last")].sort_index()
 
 
+def fetch_quarters(zone: str, start: dt.date, end: dt.date) -> pd.Series:
+    """Day-ahead prijzen in hun eigen resolutie (EUR/kWh, UTC); sinds 1 okt 2025 per kwartier.
+    Geeft alleen kwartierdata terug, uurdagen vallen weg."""
+    xml = _get({"documentType": "A44", "in_Domain": ZONES[zone], "out_Domain": ZONES[zone],
+                "periodStart": start.strftime("%Y%m%d0000"), "periodEnd": end.strftime("%Y%m%d0000")})
+    df = _parse(xml, "price.amount")
+    if df.empty:
+        return pd.Series(dtype="float64", name="price")
+    s = df.groupby("time")["value"].mean() / 1000.0
+    s.index = pd.DatetimeIndex(s.index, tz="UTC")
+    s = s.sort_index()
+    step = s.index.to_series().diff()
+    return s[step.fillna(pd.Timedelta(minutes=15)) <= pd.Timedelta(minutes=15)].rename("price")
+
+
 def fetch_load_forecast(zone: str, start: dt.date, end: dt.date) -> pd.Series:
     parts = []
     for a, b in _chunks(start, end):

@@ -303,6 +303,16 @@ def run(retrain: bool = True) -> dict:
             raise RuntimeError(f"{len(gaps)} uur ontbreekt ({gaps.min().tz_convert(TZ):%d-%m %H:%M} .. {gaps.max().tz_convert(TZ):%d-%m %H:%M})")
         return "geen gaten in de laatste 30 dagen"
     check("prices_complete", prices_complete)
+
+    def prices_quarters():
+        # Kwartierarchief sinds 1 okt 2025 (prices_nl_15min.parquet). Niet nodig voor de voorspelling,
+        # dus een fout hier stopt de run niet; wel zichtbaar op /intern.
+        q = data.load_quarters()
+        gaps = data.quarter_gaps(q)
+        if len(gaps):
+            raise RuntimeError(f"{len(gaps)} kwartieren ontbreken ({gaps.min().tz_convert(TZ):%d-%m %H:%M} .. {gaps.max().tz_convert(TZ):%d-%m %H:%M})")
+        return f"{len(q)} kwartieren, tot {q.index.max().tz_convert(TZ):%d-%m %H:%M}"
+    check("prices_quarters", prices_quarters, required=False)
     # Bronbewaking (backlog D6): welke prijsbron deze run gebruikte en onder welke licentie.
     ps = data.PRICE_SOURCE
     bron = {"energy-charts": "energy-charts (Fraunhofer ISE)", "energyzero": "EnergyZero (terugval)", "entsoe": "ENTSO-E Transparency Platform (terugval)"}.get(ps["primary"] or "", "onbekend")

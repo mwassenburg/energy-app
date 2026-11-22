@@ -117,3 +117,18 @@ def test_last_full_day_op_de_klokwisseldag():
     """25 oktober 2026 heeft 25 uur; de drempel van 23 uur moet die dag ook volledig vinden (D27)."""
     s = reeks("2026-10-20", "2026-10-26")
     assert last_full_day(s) == pd.Timestamp("2026-10-25")
+
+
+def test_quarter_gaps_vindt_ontbrekend_kwartier():
+    i = pd.date_range(data.QUARTERS_START.tz_convert("UTC"), periods=96 * 3, freq="15min", tz="UTC")
+    q = pd.Series(0.1, index=i).drop(i[100])
+    gaps = data.quarter_gaps(q)
+    assert list(gaps) == [i[100]]
+
+
+def test_quarter_gaps_klokwissel_oktober_2025():
+    # 26 okt 2025: de dag heeft 25 uur, dus 100 kwartieren; in UTC loopt de reeks gewoon door.
+    i = pd.date_range(pd.Timestamp("2025-10-01", tz=TZ), pd.Timestamp("2025-10-28", tz=TZ), freq="15min", inclusive="left").tz_convert("UTC")
+    assert len(data.quarter_gaps(pd.Series(0.1, index=i))) == 0
+    dag = pd.Series(1, index=i).tz_convert(TZ)
+    assert (dag.index.date == dt.date(2025, 10, 26)).sum() == 100
