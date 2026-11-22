@@ -377,6 +377,9 @@ def run(retrain: bool = True) -> dict:
     try:
         q = data.fetch_quarters(pd.Timestamp.now(tz=TZ).date(), pd.Timestamp.now(tz=TZ).date() + dt.timedelta(days=2))
         q = q[q.index >= now.tz_convert(TZ).normalize().tz_convert("UTC")]
+        # 21 nov 2026: energy-charts gaf de kwartieren van vandaag als null terug. Die werden NaN, en
+        # NaN is geen JSON: de Vercel-functies die forecast.json importeren gaven allemaal HTTP 500.
+        q = q.dropna()
         quarters = [{"time": t.tz_convert(TZ).isoformat(), "price": round(float(v), 5)} for t, v in q.items()]
     except Exception as e:  # noqa: BLE001
         log.warning("quarters unavailable: %s", e)
@@ -452,9 +455,12 @@ def run(retrain: bool = True) -> dict:
     }
 
     public, intern = split_result(result, track_doc)
-    (OUT / "health.json").write_text(json.dumps(health, indent=1, ensure_ascii=False))
-    (OUT / "forecast.json").write_text(json.dumps(public, indent=1, ensure_ascii=False))
-    (OUT / "forecast-intern.json").write_text(json.dumps(intern, indent=1, ensure_ascii=False))
+    # allow_nan=False: liever een mislukte run (vorige forecast.json blijft staan) dan ongeldige JSON
+    # die de hele API platlegt. Eerst alles serialiseren, dan pas schrijven.
+    blobs = {name: json.dumps(doc, indent=1, ensure_ascii=False, allow_nan=False)
+             for name, doc in (("health.json", health), ("forecast.json", public), ("forecast-intern.json", intern))}
+    for name, blob in blobs.items():
+        (OUT / name).write_text(blob)
     log.info("wrote %s (%d hours, cheapest 3h: %s) + forecast-intern.json", OUT / "forecast.json", len(hours), windows.get("3"))
     return result
 

@@ -89,6 +89,11 @@ def check(result: dict, prices: pd.Series, previous: dict | None = None) -> list
     if bad_band:
         problems.append(f"{len(bad_band)} uren hebben een band die de prijs niet omsluit: {', '.join(bad_band[:5])}")
 
+    bad_q = [str(q.get("time")) for q in result.get("quarters") or []
+             if not isinstance(q.get("price"), (int, float)) or not math.isfinite(float(q["price"]))]
+    if bad_q:
+        problems.append(f"{len(bad_q)} kwartierprijzen zijn geen getal: {', '.join(bad_q[:3])}")
+
     wm = result.get("week_mean")
     if not isinstance(wm, (int, float)) or not math.isfinite(float(wm)):
         problems.append(f"week_mean is {wm!r}")
