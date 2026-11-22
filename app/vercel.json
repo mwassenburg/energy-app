@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci",
-  "buildCommand": "npx expo export --platform web && cp assets/records.json dist/",
+  "buildCommand": "npx expo export --platform web && cp assets/records.json dist/ && (python3 stroomprijs/build.py --out dist/stroomprijs || echo 'Stroomprijs-site overgeslagen: build faalde, app gaat gewoon live')",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "headers": [
@@ -84,6 +84,13 @@
     {
       "path": "/api/cron/suppliers",
       "schedule": "0 5 * * 1"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/stroomprijs",
+      "destination": "/stroomprijs/",
+      "permanent": false
     }
   ],
   "rewrites": [

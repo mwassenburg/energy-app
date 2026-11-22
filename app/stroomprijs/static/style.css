@@ -178,3 +178,39 @@ main { padding: 1.4rem 0 2.5rem; }
     .sp-row-label { display: none; }
     .calc-result-v { font-size: 2.5rem; }
 }
+
+/* Mijn energiemaatschappij: oproep zonder keuze, prijs met keuze */
+.sp-mine-chosen { display: none; }
+.sp-has-sup .sp-mine-chosen { display: block; }
+.sp-has-sup .sp-mine-empty { display: none; }
+.sp-mine-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.sp-mine-head h2 { margin-bottom: .8rem; }
+.sp-cta {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem 1.4rem; flex-wrap: wrap;
+    border: 2px dashed #b6d8d3; background: #f1f8f7; border-radius: 12px; padding: 1.2rem 1.3rem;
+}
+.sp-cta-text { margin: 0; flex: 1 1 280px; font-size: 1.02rem; }
+.sp-btn {
+    display: inline-block; background: var(--accent); color: #fff; font-weight: 700; border: 0; cursor: pointer;
+    border-radius: 999px; padding: .65rem 1.2rem; font: inherit; font-weight: 700; white-space: nowrap;
+}
+.sp-btn:hover { text-decoration: none; filter: brightness(1.08); }
+.sp-switch {
+    font: inherit; font-size: .9rem; font-weight: 600; color: var(--link); background: #fff; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 999px; padding: .3rem .85rem;
+}
+.sp-switch:hover { border-color: var(--accent); }
+.sp-picker { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.sp-picker-k { margin: 0 0 .6rem; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.sp-picker-pills { display: flex; flex-wrap: wrap; gap: .45rem; }
+.sp-choice {
+    font: inherit; font-size: .9rem; cursor: pointer; color: var(--ink); background: #fff;
+    border: 1px solid var(--line); border-radius: 999px; padding: .35rem .85rem;
+}
+.sp-choice:hover { border-color: var(--accent); }
+.sp-choice[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.sp-picker-note { margin: .7rem 0 0; }
+.sp-row.is-mine { background: #f1f8f7; box-shadow: inset 4px 0 0 var(--accent); }
+.sp-row.is-mine .sp-row-name::after { content: "jij"; margin-left: .4rem; font-size: .68rem; font-weight: 700; color: #fff; background: var(--accent); border-radius: 999px; padding: .05rem .45rem; vertical-align: middle; }
+.sp-make-mine { margin: -.4rem 0 1rem; }
+.sp-is-mine { font-weight: 700; color: var(--accent); }

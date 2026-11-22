@@ -1,11 +1,13 @@
 """Statische site 'Stroomprijs': de stroomprijs per energieleverancier, nu en de komende dagen.
 
-Leest model/out/forecast.json (beursprijs per uur, EPEX + voorspelling) en app/src/suppliers.json
-(opslag en vaste kosten per leverancier) en schrijft platte HTML naar site/dist/.
+Live op https://wattnu.vercel.app/stroomprijs/ . Vercel bouwt hem mee na de Expo-export (zie
+app/vercel.json), dus elke forecast-commit van de dagelijkse workflow ververst ook deze pagina's.
 
-    python site/build.py                 # bouwt naar site/dist
-    python site/build.py --out /pad      # ander doel
-    python -m http.server -d site/dist   # lokaal bekijken
+Leest app/assets/forecast.json (beursprijs per uur, EPEX + voorspelling) en app/src/suppliers.json
+(opslag en vaste kosten per leverancier) en schrijft platte HTML naar app/dist/stroomprijs/.
+
+    python app/stroomprijs/build.py                    # bouwt naar app/dist/stroomprijs
+    python app/stroomprijs/build.py --out /pad         # ander doel
 
 De pagina's worden een paar keer per dag opnieuw gebouwd (na elke forecast-run). Het getal 'nu'
 schuift tussen twee builds door via een klein script dat het juiste uur uit de ingebedde data pakt;
@@ -21,14 +23,49 @@ import shutil
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-ROOT = Path(__file__).resolve().parents[1]
-FORECAST = ROOT / "model" / "out" / "forecast.json"
-SUPPLIERS = ROOT / "app" / "src" / "suppliers.json"
+APP = Path(__file__).resolve().parents[1]
+FORECAST = APP / "assets" / "forecast.json"
+SUPPLIERS = APP / "src" / "suppliers.json"
 STATIC = Path(__file__).resolve().parent / "static"
-TZ = ZoneInfo("Europe/Amsterdam")
+
+
+def _amsterdam():
+    """Europe/Amsterdam; zonder tz-database (kale build-image) de EU-zomertijdregel met de hand."""
+    try:
+        return ZoneInfo("Europe/Amsterdam")
+    except Exception:
+        class EU(dt.tzinfo):
+            def _dst(self, d):
+                y = d.year
+                start = max(dt.datetime(y, 3, day) for day in range(25, 32) if dt.date(y, 3, day).weekday() == 6) + dt.timedelta(hours=1)
+                end = max(dt.datetime(y, 10, day) for day in range(25, 32) if dt.date(y, 10, day).weekday() == 6) + dt.timedelta(hours=1)
+                return start, end
+
+            def utcoffset(self, d):
+                return dt.timedelta(hours=1) + self.dst(d)
+
+            def dst(self, d):
+                if d is None:
+                    return dt.timedelta(0)
+                start, end = self._dst(d)
+                u = d.replace(tzinfo=None) - dt.timedelta(hours=1)  # benadering in UTC
+                return dt.timedelta(hours=1) if start <= u < end else dt.timedelta(0)
+
+            def fromutc(self, d):
+                start, end = self._dst(d)
+                u = d.replace(tzinfo=None)
+                return (d + dt.timedelta(hours=2 if start <= u < end else 1)).replace(tzinfo=self)
+
+            def tzname(self, d):
+                return "CEST" if self.dst(d) else "CET"
+        return EU()
+
+
+TZ = _amsterdam()
+PREFIX = "/stroomprijs"  # pad waaronder de site draait op wattnu.vercel.app
 
 SITE = "Stroomprijs"
-BASE_URL = "https://www.example.nl"  # TODO: echte domeinnaam invullen
+BASE_URL = "https://wattnu.vercel.app"
 ENERGY_TAX = 0.0916  # EUR/kWh ex btw, 2026 (gelijk aan app/src/lib.ts)
 VAT = 1.21
 
@@ -147,8 +184,23 @@ class Ctx:
             "tax": ENERGY_TAX, "vat": VAT,
             "bands": [[b[0], b[1], b[2], b[3]] for b in BANDS],
             "hours": {h["t"].strftime("%Y-%m-%dT%H"): round(h["p"], 5) for h in self.hours},
-            "sup": {s: [self.name(s), self.markup(s), self.path(s)] for s in [*self.slugs, "generic"]},
+            "now": self.cur["t"].strftime("%Y-%m-%dT%H"),
+            "final": [d.isoformat() for d in self.days if all(h["final"] for h in self.by_day[d])],
+            "sup": {s: [self.name(s), self.markup(s), PREFIX + self.path(s)] for s in [*self.slugs, "generic"]},
+            "base": PREFIX,
         }
+
+
+def url(path: str) -> str:
+    return PREFIX + ("/" if path == "/" else path)
+
+
+def prefixed(htm: str) -> str:
+    """Alle interne links en bestanden onder PREFIX hangen; externe links (https://) blijven staan."""
+    for attr in ("href", "src"):
+        htm = htm.replace(f'{attr}="/"', f'{attr}="{PREFIX}/"')
+        htm = htm.replace(f'{attr}="/', f'{attr}="{PREFIX}/').replace(f'{attr}="{PREFIX}/{PREFIX.strip("/")}/', f'{attr}="{PREFIX}/')
+    return htm
 
 
 def slug_url(name: str) -> str:
@@ -174,15 +226,16 @@ def page(ctx: Ctx, path: str, title: str, desc: str, body: str, data: bool = Fal
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{e(full_title)}</title>
 <meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{BASE_URL}{path}">
+<link rel="canonical" href="{BASE_URL}{url(path)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{SITE}">
 <meta property="og:locale" content="nl_NL">
-<meta property="og:url" content="{BASE_URL}{path}">
+<meta property="og:url" content="{BASE_URL}{url(path)}">
 <meta property="og:title" content="{e(full_title)}">
 <meta property="og:description" content="{e(desc)}">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="stylesheet" href="/style.css?v=1">
+<link rel="stylesheet" href="/style.css?v=2">
+<script>try{{if(localStorage.getItem('sp-sup'))document.documentElement.classList.add('sp-has-sup')}}catch(e){{}}</script>
 {head_extra}</head>
 <body>
 <header class="site-header">
@@ -242,6 +295,48 @@ def badge(ctx: Ctx, slug: str) -> str:
 </div>"""
 
 
+MINE_EXTRA = {
+    "now": "Vandaag",
+    "today": "Vandaag",
+    "tomorrow": "Morgen",
+    "forecast": "Komende 7 dagen",
+}
+
+
+def my_block(ctx: Ctx, where: str) -> str:
+    """Blok met de prijs nu bij de gekozen leverancier, met keuzeknoppen zoals in de app.
+
+    Zonder keuze (of zonder JavaScript) toont het blok een oproep om je energiemaatschappij te kiezen.
+    """
+    opts = [("generic", "Anders / weet ik niet")] + [(s, ctx.name(s)) for s in ctx.slugs]
+    pills = "\n".join(f'<button type="button" class="sp-choice" data-sup="{s}" aria-pressed="false">{e(n)}</button>' for s, n in opts)
+    return f"""<section class="panel hero-panel sp-mine" data-sp-mine data-where="{where}">
+<div class="sp-mine-empty">
+<h2>Wat kost stroom nu bij jouw energiemaatschappij?</h2>
+<div class="sp-cta">
+<p class="sp-cta-text">Kies je energiemaatschappij en zie op elke pagina je eigen prijs per kWh, inclusief opslag, energiebelasting en btw.</p>
+<a class="sp-btn js-pick-open" href="/leveranciers" aria-expanded="false">Kies je energiemaatschappij</a>
+</div>
+</div>
+<div class="sp-mine-chosen">
+<div class="sp-mine-head">
+<h2>Stroomprijs nu bij <span class="js-mine-name">jouw energiemaatschappij</span></h2>
+<button type="button" class="sp-switch js-pick-open" aria-expanded="false">Wijzig</button>
+</div>
+{badge(ctx, "generic")}
+<div class="sp-minmax"><div class="sp-minmax-item"><span class="sp-minmax-k js-mine-k">{MINE_EXTRA[where]}</span><span class="sp-minmax-v js-mine-extra"></span></div></div>
+<p class="hero-cta"><a class="js-mine-link" href="/leveranciers">Bekijk alle leveranciers &rarr;</a></p>
+</div>
+<div class="sp-picker" hidden>
+<p class="sp-picker-k">Kies je energiemaatschappij</p>
+<div class="sp-picker-pills">
+{pills}
+</div>
+<p class="note sp-picker-note">Alleen dynamische contracten. Je keuze wordt alleen in deze browser bewaard.</p>
+</div>
+</section>"""
+
+
 def pill(price: float, slug: str | None = None, live: bool = False) -> str:
     _, label, color, _ = band(price)
     attr = f' data-sp-pill="{slug}"' if live and slug else ""
@@ -252,7 +347,7 @@ def supplier_row(ctx: Ctx, slug: str, now_price: float, label: str, range_html: 
     s = ctx.suppliers[slug]
     tag = '<span class="sp-row-tag" title="Rekent af per kwartier">kwartier</span>' if s.get("quarter") else ""
     attr = f' data-sp-label="{slug}"' if live else ""
-    return f"""<a class="sp-row" href="{ctx.path(slug)}">
+    return f"""<a class="sp-row" href="{ctx.path(slug)}" data-sp-row="{slug}">
 <span class="sp-row-name">{e(s['name'])}{tag}</span>
 <span class="sp-row-now">{pill(now_price, slug, live)}<span class="sp-row-label"{attr}>{e(label)}</span></span>
 <span class="sp-row-range">{range_html}</span>
@@ -294,14 +389,9 @@ HORIZON_NOTE = ("De prijzen van morgen worden rond 13:00 vastgesteld op de EPEX-
 # ---------------------------------------------------------------- pages
 
 def p_home(ctx: Ctx) -> str:
-    slug = "generic"
     body = hero("Stroomprijs", "Zie wat een kWh stroom je echt kost bij jouw energieleverancier, nu en de komende dagen.")
     body += f"""
-<section class="panel hero-panel" data-sp-hero>
-<h2>Stroomprijs nu bij <span class="js-hero-name">een gemiddelde dynamische leverancier</span></h2>
-{badge(ctx, slug)}
-<p class="hero-cta"><a class="js-hero-link" href="/leveranciers">Kies je leverancier &rarr;</a></p>
-</section>
+{my_block(ctx, "now")}
 <section class="panel">
 <h2>Stroomprijs per leverancier</h2>
 <p class="note sp-list-cap">Prijs per kWh nu, met de laagste en hoogste van vandaag. Alle prijzen inclusief belasting en btw.</p>
@@ -345,6 +435,7 @@ def p_ranked(ctx: Ctx, d: dt.date, path: str) -> str:
            else '<a href="/vandaag">Vandaag</a> &middot; <a href="/verwachting">Verwachting &rarr;</a>')
     body = hero(f"Stroomprijs {word}", e(lede))
     body += f"""
+{my_block(ctx, "today" if is_today else "tomorrow")}
 <section class="panel">
 <p class="note sp-list-cap">{dayname(d, ctx.today)} {d.day}/{d.month}. Gerangschikt op de gemiddelde prijs per kWh, goedkoopste eerst. {status}</p>
 {list_head(mid="Gemiddeld per kWh", right=f"Laagste · Hoogste")}
@@ -356,7 +447,7 @@ def p_ranked(ctx: Ctx, d: dt.date, path: str) -> str:
 <section class="panel">{blk_html}<p class="note">{HORIZON_NOTE}</p></section>
 {info_note(ctx)}"""
     return page(ctx, path, f"Stroomprijs {word}, per leverancier",
-                f"Wat een kWh stroom {word} kost bij elke dynamische energieleverancier, goedkoopste eerst.", body)
+                f"Wat een kWh stroom {word} kost bij elke dynamische energieleverancier, goedkoopste eerst.", body, data=True)
 
 
 def p_forecast(ctx: Ctx) -> str:
@@ -373,6 +464,7 @@ def p_forecast(ctx: Ctx) -> str:
     body = hero("Stroomprijs-verwachting: de komende 7 dagen",
                 "Wanneer stroom de komende week het goedkoopst is, en wat je dan per kWh betaalt bij elke leverancier.")
     body += f"""
+{my_block(ctx, "forecast")}
 <section class="panel">
 <p class="note sp-list-cap">Gerangschikt op de laagste verwachte prijs per kWh in de komende 7 dagen.</p>
 {list_head(mid="Laagste per kWh", right="Wanneer")}
@@ -384,7 +476,7 @@ def p_forecast(ctx: Ctx) -> str:
 <section class="panel"><p class="note">{HORIZON_NOTE}</p></section>
 {info_note(ctx)}"""
     return page(ctx, "/verwachting", "7-daagse stroomprijs-verwachting, per leverancier",
-                "Wanneer stroom de komende 7 dagen het goedkoopst is, per dynamische energieleverancier.", body)
+                "Wanneer stroom de komende 7 dagen het goedkoopst is, per dynamische energieleverancier.", body, data=True)
 
 
 def p_supplier(ctx: Ctx, slug: str) -> str:
@@ -469,6 +561,7 @@ def p_supplier(ctx: Ctx, slug: str) -> str:
 </section>"""
 
     body = hero(f"Stroomprijs bij {name}", f"{name} · dynamisch contract · NL")
+    body += f'''\n<p class="sp-make-mine"><button type="button" class="sp-switch js-make-mine" data-sup="{slug}">Maak {name} mijn energiemaatschappij</button><span class="sp-is-mine" hidden>&#10003; Jouw energiemaatschappij</span></p>'''
     body += f"""
 <section class="panel highlight-panel">
 {badge(ctx, slug)}
@@ -644,21 +737,19 @@ def build(out: Path, now: dt.datetime | None = None):
         pages[ctx.path(s)] = p_supplier(ctx, s)
     for path, htm in pages.items():
         f = out / ("index.html" if path == "/" else f"{path.strip('/')}.html")
-        f.write_text(htm)
+        f.write_text(prefixed(htm))
     for f in STATIC.iterdir():
         shutil.copy(f, out / f.name)
     stamp = ctx.now.date().isoformat()
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                                     + "\n".join(f"<url><loc>{BASE_URL}{p}</loc><lastmod>{stamp}</lastmod></url>" for p in pages)
+                                     + "\n".join(f"<url><loc>{BASE_URL}{url(p)}</loc><lastmod>{stamp}</lastmod></url>" for p in pages)
                                      + "\n</urlset>\n")
-    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE_URL}/sitemap.xml\n")
-    (out / "vercel.json").write_text(json.dumps({"cleanUrls": True, "trailingSlash": False}, indent=2))
     return len(pages)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(Path(__file__).resolve().parent / "dist"))
+    ap.add_argument("--out", default=str(APP / "dist" / "stroomprijs"))
     ap.add_argument("--now", help="ISO-tijd om mee te bouwen (test), standaard nu")
     a = ap.parse_args()
     n = build(Path(a.out), dt.datetime.fromisoformat(a.now).astimezone(TZ) if a.now else None)

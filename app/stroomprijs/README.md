@@ -4,11 +4,13 @@ Statische SEO-site: de stroomprijs per kWh per dynamische energieleverancier, nu
 Opzet en vormgeving naar het model van gevoelstemperatuur.com, met leveranciers op de plek van steden.
 
 ```
-python site/build.py                      # schrijft site/dist (in .gitignore)
-python site/build.py --now 2026-11-22T15:00   # bouwen alsof het dat moment is
+python app/stroomprijs/build.py                             # schrijft app/dist/stroomprijs (in .gitignore)
+python app/stroomprijs/build.py --now 2026-11-22T15:00:00+01:00   # bouwen alsof het dat moment is
 ```
 
-Bronnen: `model/out/forecast.json` (EPEX + voorspelling) en `app/src/suppliers.json` (opslag, vaste kosten).
+Live op https://wattnu.vercel.app/stroomprijs/ ; Vercel bouwt de site mee met de app (`app/vercel.json`).
+
+Bronnen: `app/assets/forecast.json` (EPEX + voorspelling) en `app/src/suppliers.json` (opslag, vaste kosten).
 Geen dependencies buiten de standaardbibliotheek. `static/live.js` schuift 'nu' tussen builds door naar het juiste uur.
 
 | gevoelstemperatuur.com | Stroomprijs |
@@ -21,5 +23,4 @@ Geen dependencies buiten de standaardbibliotheek. `static/live.js` schuift 'nu' 
 | `/kaart` | vervalt (geen geografie) |
 | `/berekenen` comfortschaal | prijscalculator + prijsschaal |
 
-Nog te doen: domeinnaam (`BASE_URL` in build.py), deploy (Vercel-project met `site/dist` als output),
-en een stap in `.github/workflows/daily.yml` die na elke forecast-run opnieuw bouwt en deployt.
+Nog te doen: eigen domeinnaam (dan `BASE_URL` en `PREFIX` in build.py aanpassen).
