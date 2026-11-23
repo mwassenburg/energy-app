@@ -8,6 +8,10 @@
    "ok": true,
    "info": "geen gaten in de laatste 30 dagen"
   },
+  "prices_quarters": {
+   "ok": false,
+   "error": "'price'"
+  },
   "price_source": {
    "ok": true,
    "info": "energy-charts (Fraunhofer ISE)"
@@ -18,7 +22,7 @@
   },
   "weather_forecast": {
    "ok": true,
-   "info": "tot 2026-12-02"
+   "info": "tot 2026-12-03"
   },
   "track": {
    "ok": true,
@@ -30,7 +34,7 @@
   },
   "ned_snapshot": {
    "ok": true,
-   "info": "t/m 2026-11-30"
+   "info": "t/m 2026-12-01"
   },
   "forecast_sane": {
    "ok": true,
@@ -40,9 +44,9 @@
  "ok": true,
  "price_source": "energy-charts",
  "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
- "tomorrow_published": true,
- "generated_at": "2026-11-22T18:38:05.253686+01:00",
+ "tomorrow_published": false,
+ "generated_at": "2026-11-23T06:35:49.819309+01:00",
  "anchor_day": "2026-11-23",
- "duration_s": 423,
- "forecast_hours": 216
+ "duration_s": 286,
+ "forecast_hours": 192
 }
