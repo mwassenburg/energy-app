@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-11-28T13:15:27.043340+01:00",
+  "generated_at": "2026-11-28T18:37:51.998435+01:00",
   "anchor_day": "2026-11-29",
   "holdout_mae": {
    "1": 0.0214,
@@ -32,7 +32,7 @@
    },
    "price_source": {
     "ok": true,
-    "info": "energy-charts (Fraunhofer ISE); aanvulling EnergyZero, 24 uur tot 29-11 23:00"
+    "info": "energy-charts (Fraunhofer ISE)"
    },
    "weather_archive": {
     "ok": true,
@@ -63,9 +63,9 @@
   "price_source": "energy-charts",
   "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
   "tomorrow_published": true,
-  "generated_at": "2026-11-28T13:15:27.043340+01:00",
+  "generated_at": "2026-11-28T18:37:51.998435+01:00",
   "anchor_day": "2026-11-29",
-  "duration_s": 279,
+  "duration_s": 411,
   "forecast_hours": 216
  },
  "accuracy": {
@@ -178,7 +178,7 @@
   }
  },
  "track": {
-  "generated_at": "2026-11-28T13:15:29.258996+01:00",
+  "generated_at": "2026-11-28T18:37:54.821185+01:00",
   "prices_complete": true,
   "price_gap_hours": 0,
   "periods": {
@@ -1080,13 +1080,13 @@
    }
   },
   "wattwanneer_self_reported": {
-   "generated_at": "2026-11-27T13:20:21.726599+01:00",
-   "n_hours": 144,
-   "mae": 0.0256,
-   "within5": 0.868,
-   "direction": 0.8109999999999999,
-   "bullseye": 0.2857142857142857,
-   "window_dh": 3.0
+   "generated_at": "2026-11-28T13:21:56.084211+01:00",
+   "n_hours": 158,
+   "mae": 0.0278,
+   "within5": 0.835,
+   "direction": 0.809,
+   "bullseye": 0.14285714285714285,
+   "window_dh": 4.142857142857143
   },
   "wattwanneer_scored_by_us": {
    "days": 7,
@@ -1185,7 +1185,7 @@
     "n_days": 6
    }
   },
-  "verdict_vs_self_reported": "slechter",
+  "verdict_vs_self_reported": "beter_of_gelijk",
   "verdict_apples_to_apples": "gelijkwaardig",
   "note": "Verdict needs >= 5 days of live history (120 hours). Horizon 1 = forecast made the day before day-ahead publication. bullseye_1h = cheapest 3h window within one hour of the real one; window_cost = EUR/kWh paid extra by charging in our window."
  }
