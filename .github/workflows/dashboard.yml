@@ -1,0 +1,82 @@
+name: Dashboard
+
+# Data en meldingen voor het dashboard (Claude-artefact). Raakt het model niet: leest alleen wat
+# "Daily forecast" heeft weggeschreven en bewaart wat concurrenten publiceren. Zie docs/dashboard.md.
+#
+# De planner is cron-job.org, via app/api/cron/refresh?job=dashboard&stap=...:
+#   14:00 NL   snapshot   voorspellingen van concurrenten bewaren (t/m 7 dagen vooruit)
+#   14:30 NL   check      herkansing voor wat mislukte, controle per concurrent, meldingen via ntfy
+# Daarnaast draait "build" vanzelf na elke geslaagde "Daily forecast", zodat de bestanden van het
+# dashboard steeds de laatste modelrun bevatten (dus ook de run van 06:30, ruim voor 08:00).
+# De crons hieronder zijn alleen reserve: GitHub voert ze uren te laat uit. Tijden in UTC.
+on:
+  schedule:
+    - cron: "5 13 * * *"    # reserve snapshot (14:05 NL in de winter)
+    - cron: "35 13 * * *"   # reserve check
+  workflow_run:
+    workflows: ["Daily forecast"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      stap:
+        description: "snapshot (14:00), check (14:30) of build"
+        type: choice
+        options: [build, snapshot, check]
+        default: build
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dashboard
+  cancel-in-progress: false
+
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    env:
+      ALERT_NTFY_TOPIC: ${{ secrets.ALERT_NTFY_TOPIC }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -e model
+
+      - name: Stap bepalen
+        id: stap
+        run: |
+          case "${{ github.event_name }}:${{ github.event.schedule }}" in
+            workflow_dispatch:*)      STAP="${{ inputs.stap }}" ;;
+            "schedule:5 13 * * *")    STAP=snapshot ;;
+            "schedule:35 13 * * *")   STAP=check ;;
+            *)                        STAP=build ;;
+          esac
+          echo "stap=$STAP" >> "$GITHUB_OUTPUT"
+
+      - name: Dashboard ${{ steps.stap.outputs.stap }}
+        working-directory: model
+        run: python -m wattmodel.dashboard "${{ steps.stap.outputs.stap }}"
+
+      - name: Commit
+        run: |
+          git config user.name "wattnu-bot"
+          git config user.email "actions@github.com"
+          git add model/out/dashboard
+          [ -d model/data/competitors ] && git add model/data/competitors || true
+          git diff --cached --quiet && { echo "niets gewijzigd"; exit 0; }
+          git commit -m "Dashboard ${{ steps.stap.outputs.stap }} $(date -u +"%F %H:%M") UTC"
+          # Zelfde reden als in daily.yml: main kan verschuiven terwijl deze run loopt.
+          pushed=false
+          for poging in 1 2 3; do
+            if git push; then pushed=true; break; fi
+            git pull --rebase --autostash origin main || break
+          done
+          if [ "$pushed" != "true" ]; then echo "::error::kon de dashboarddata niet pushen"; exit 1; fi

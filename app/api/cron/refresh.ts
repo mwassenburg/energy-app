@@ -13,6 +13,9 @@
 //
 // Derde taak: ?job=suppliers start de wekelijkse workflow Suppliers (maandag, Vercel-cron via de
 // rewrite /api/cron/suppliers). Slaat over als deze week al een geslaagde run was.
+//
+// Vierde taak: ?job=dashboard&stap=snapshot|check|build start de workflow Dashboard (cron-job.org,
+// 14:00 en 14:30 NL). Het vangnet van Vercel kijkt daarnaast of die workflow vandaag gedraaid heeft.
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ageHours, forecast } from '../_lib/forecast';
 import { amsDayKey } from '../../src/time';
@@ -49,6 +52,7 @@ export default withErrors('api/cron/refresh', async (req: VercelRequest, res: Ve
   if (secrets.length && !secrets.some((s) => req.headers.authorization === `Bearer ${s}`)) return res.status(401).json({ error: 'unauthorized' });
 
   if (String(req.query.job ?? '') === 'suppliers') return res.status(200).json(await dispatchSuppliers());
+  if (String(req.query.job ?? '') === 'dashboard') return res.status(200).json(await dispatchDashboard(String(req.query.stap ?? '')));
 
   const slotParam = String(req.query.slot ?? '');
   const slot = slotParam === 'weather' || slotParam === 'prices' ? slotParam : 'safety-net';
@@ -71,6 +75,7 @@ export default withErrors('api/cron/refresh', async (req: VercelRequest, res: Ve
   // bleven alleen weg. Dit is het vangnet daarvoor, en het hangt bewust aan de Vercel-cron: als
   // cron-job.org helemaal stilvalt, blijft juist deze controle draaien.
   if (slot === 'safety-net') Object.assign(state, await checkBlockHeartbeat());
+  if (slot === 'safety-net') Object.assign(state, await checkDashboardRan(now));
 
   let reason: string | null = null;
   if (slot === 'weather') {
@@ -150,6 +155,53 @@ async function dispatchSuppliers(): Promise<Record<string, unknown>> {
     return { dispatched: false, error: `workflow dispatch ${gh.status}`, detail: await gh.text() };
   }
   return { dispatched: true };
+}
+
+function ghHeaders(token: string): Record<string, string> {
+  return {
+    authorization: `Bearer ${token}`,
+    accept: 'application/vnd.github+json',
+    'x-github-api-version': '2022-11-28',
+    'content-type': 'application/json',
+  };
+}
+
+// Start Dashboard via workflow_dispatch: de snapshot van concurrenten (14:00) of de controle (14:30).
+async function dispatchDashboard(stapParam: string): Promise<Record<string, unknown>> {
+  const stap = stapParam === 'snapshot' || stapParam === 'check' ? stapParam : 'build';
+  const token = process.env.GH_WORKFLOW_TOKEN;
+  if (!token) return { dispatched: false, error: 'GH_WORKFLOW_TOKEN ontbreekt' };
+  const gh = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/dashboard.yml/dispatches`, {
+    method: 'POST',
+    headers: ghHeaders(token),
+    body: JSON.stringify({ ref: 'main', inputs: { stap } }),
+  });
+  if (gh.status !== 204) {
+    await alert(`De workflow Dashboard (${stap}) kon niet gestart worden (${gh.status}). De voorspellingen van concurrenten worden dan niet bewaard en zijn achteraf niet meer op te halen. Start hem handmatig in GitHub Actions.`, 'Stroomsignaal: dashboard niet gestart');
+    return { dispatched: false, stap, error: `workflow dispatch ${gh.status}`, detail: await gh.text() };
+  }
+  return { dispatched: true, stap };
+}
+
+// Vangnet voor het dashboard: draait de workflow niet, dan meldt hij ook niets. Daarom kijkt de
+// Vercel-cron (15:00 NL in de winter, 16:00 in de zomer) of er vandaag een geslaagde run was.
+async function checkDashboardRan(now: Date): Promise<Record<string, unknown>> {
+  const token = process.env.GH_WORKFLOW_TOKEN;
+  if (!token) return { dashboard_run: 'onbekend (GH_WORKFLOW_TOKEN ontbreekt)' };
+  try {
+    const since = new Date(now.getTime() - 3 * 3600 * 1000).toISOString().slice(0, 19) + 'Z';
+    const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/dashboard.yml/runs?status=success&created=>=${since}&per_page=1`, { headers: ghHeaders(token) });
+    if (!r.ok) return { dashboard_run: `onbekend (GitHub ${r.status})` };
+    if (((await r.json()) as any).total_count > 0) return { dashboard_run: 'vandaag gedraaid' };
+  } catch (e) {
+    await report('api/cron/refresh (dashboard-run lezen)', e);
+    return { dashboard_run: 'onbekend' };
+  }
+  const alerted = await alert(
+    `De workflow Dashboard heeft de afgelopen drie uur niet met succes gedraaid (stand ${timeNL(now)}). De data van het dashboard is dus verouderd en de voorspellingen van concurrenten van vandaag zijn mogelijk niet bewaard. Kijk in cron-job.org of de jobs van 14:00 en 14:30 nog actief staan, en in GitHub Actions naar de laatste run.`,
+    'Stroomsignaal: dashboarddata verouderd',
+  );
+  return { dashboard_run: 'niet gedraaid', dashboard_alerted: alerted };
 }
 
 function hourNL(now: Date): number {
