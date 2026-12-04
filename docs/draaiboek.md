@@ -73,6 +73,17 @@ uitbleef (D42). Een route die niets meer doet geeft geen fout, en een cron-job d
 
 ---
 
+### Controles die de voorspelling niet tegenhouden (sinds 4 dec 2026)
+
+Sommige controles in `model/out/health.json` stoppen de run niet: `prices_quarters` (kwartierarchief),
+`wattwanneer_snapshot` (dagelijkse snapshot van hun voorspelling), `ned_snapshot` en `track`. Tot 4 december
+vielen die stil uit: `ok` bleef true. De snapshot van WattWanneer mislukte zo negen dagen (zij veranderden het
+formaat van hun bestand) en het kwartierarchief liep sinds 23 november niet meer bij (bestand zonder kolomnaam).
+
+Nu staan falende controles van dit type in `health.json` onder `warnings`, en gaat er bij de middagrun één
+melding per dag naar het ntfy-kanaal met de titel "Modelrun: controle faalt". `ok` blijft true, want de
+voorspelling is wel gepubliceerd. `entsoe` en `price_source` geven geen melding (optioneel of informatief).
+
 ## 3. Per storing
 
 ### 3.1 De prijzen komen niet binnen

@@ -153,7 +153,9 @@ def load_quarters(refresh_days: int = 10) -> pd.Series:
     path = DATA_DIR / "prices_nl_15min.parquet"
     today = dt.date.today()
     if path.exists():
-        q = pd.read_parquet(path)["price"]
+        # Eén kolom; de naam kan ontbreken (tot 4 dec 2026 schreef de aanvulling uit ENTSO-E het
+        # bestand zonder kolomnaam weg, waarna elke volgende run hier op KeyError 'price' strandde).
+        q = pd.read_parquet(path).iloc[:, 0].rename("price")
         a = max(QUARTERS_START.date(), q.index.max().tz_convert("Europe/Amsterdam").date() - dt.timedelta(days=refresh_days))
         new = fetch_quarters(a, today + dt.timedelta(days=2))
         q = pd.concat([q, new]) if len(new) else q
@@ -185,6 +187,7 @@ def load_quarters(refresh_days: int = 10) -> pd.Series:
                 q = q[~q.index.duplicated(keep="first")]
             except Exception as e:  # noqa: BLE001
                 log.warning("ENTSO-E kwartieraanvulling mislukt: %s", e)
+    q = q.rename("price")  # concat met een reeks zonder naam wist de naam
     q.to_frame().to_parquet(path)
     return q
 

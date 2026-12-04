@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 
 from . import data, metrics, notify, sanity
-from .bias import BiasCorrector
+from .bias import BiasCorrector, run_slot
 from .model import HORIZONS, ForecastModel, TrainConfig, last_full_day
 
 log = logging.getLogger(__name__)
@@ -253,6 +253,15 @@ def public_health(health: dict) -> dict:
     return out
 
 
+# Controles die mogen falen zonder melding: optioneel zonder sleutel, of informatief.
+QUIET_CHECKS = {"entsoe", "price_source"}
+
+
+def optional_failures(health: dict) -> list[str]:
+    """Namen van falende controles die de run niet stoppen maar wel aandacht vragen."""
+    return sorted(k for k, v in health.get("checks", {}).items() if not v.get("ok") and k not in QUIET_CHECKS)
+
+
 def split_result(result: dict, track_doc: dict | None) -> tuple[dict, dict]:
     """(openbaar, intern). Het interne bestand draagt zelf genoeg meta om los te lezen."""
     public = {k: result[k] for k in PUBLIC_KEYS if k in result}
@@ -417,6 +426,10 @@ def run(retrain: bool = True) -> dict:
         track_doc = track.build(prices)
         (OUT / "track.json").write_text(json.dumps(track_doc, indent=1, ensure_ascii=False))
         health["checks"]["track"] = {"ok": True, "info": f"{track_doc['ours']['n_hours']} live uren gescoord"}
+        ww = track_doc.get("ww_snapshot") or {}
+        health["checks"]["wattwanneer_snapshot"] = (
+            {"ok": True, "info": f"{ww.get('files')} bestanden, laatste {ww.get('last')}"} if ww.get("ok")
+            else {"ok": False, "error": f"{ww.get('error')}; laatste bestand {ww.get('last')}"})
     except Exception as e:  # noqa: BLE001
         health["checks"]["track"] = {"ok": False, "error": str(e)[:300]}
     # Onze eigen live cijfers mogen mee in de openbare trefzekerheid (backlog 15 en Meer).
@@ -463,6 +476,19 @@ def run(retrain: bool = True) -> dict:
         "ok": True,
         "info": "aan" if sanity.enabled() else "overgeslagen (WATT_SANITY=off)",
     }
+
+    # Controles die de voorspelling niet tegenhouden (snapshots, kwartierarchief) vielen tot
+    # 4 dec 2026 stil uit: health.ok bleef true en niemand zag het. Nu: een lijst in health.json
+    # en één melding per dag, bij de middagrun.
+    health["warnings"] = optional_failures(health)
+    if health["warnings"] and run_slot() == "middag":
+        notify.alert(
+            "Modelrun: controle faalt",
+            "De voorspelling is gepubliceerd, maar deze controles falen: "
+            + " | ".join(f"{k}: {health['checks'][k].get('error', '')}" for k in health["warnings"])
+            + "\nKijk op /intern.",
+            priority="default",
+        )
 
     public, intern = split_result(result, track_doc)
     # allow_nan=False: liever een mislukte run (vorige forecast.json blijft staan) dan ongeldige JSON

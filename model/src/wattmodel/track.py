@@ -95,20 +95,64 @@ def by_slot(prices: pd.Series, history_path: Path = OUT / "forecast_history.parq
     return out
 
 
-def snapshot_wattwanneer(today: dt.date | None = None) -> Path | None:
-    """Store today's WattWanneer forecast so we can score it later (one file per day)."""
+def ww_rows(payload) -> list[dict]:
+    """De uurrijen uit week_forecast.json. Tot 26 nov 2026 was dat bestand een lijst; daarna een
+    object met de lijst onder een sleutel (de snapshot strandde op 'string indices must be
+    integers' en dat bleef negen dagen onopgemerkt). We zoeken de lijst met rijen die een
+    'datetime' hebben, ook één niveau dieper, zodat een volgende herschikking niet weer breekt."""
+    def is_rows(v):
+        return isinstance(v, list) and len(v) > 0 and isinstance(v[0], dict) and "datetime" in v[0]
+    if is_rows(payload):
+        return payload
+    if isinstance(payload, dict):
+        for v in payload.values():
+            if is_rows(v):
+                return v
+        for v in payload.values():
+            if isinstance(v, dict):
+                for w in v.values():
+                    if is_rows(w):
+                        return w
+        raise ValueError(f"geen uurrijen gevonden; sleutels: {sorted(payload)[:12]}")
+    raise ValueError(f"onverwacht formaat: {type(payload).__name__}")
+
+
+def slim_rows(rows: list[dict]) -> list[dict]:
+    """Wat we per uur bewaren. p = hun gecorrigeerde prijs (zoals altijd, zodat oude en nieuwe
+    snapshots vergelijkbaar blijven), p_raw = de ongecorrigeerde prijs die zij zelf publiceren
+    en scoren."""
+    out = []
+    for r in rows:
+        raw = r.get("predicted_price_eur_kwh", r.get("price_eur_kwh"))
+        out.append({"t": r["datetime"], "p": r.get("corrected_price_eur_kwh", raw), "p_raw": raw,
+                    "src": r.get("source"), "gen": r.get("generated_at")})
+    return out
+
+
+def snapshot_wattwanneer(today: dt.date | None = None) -> Path:
+    """Store today's WattWanneer forecast so we can score it later (one file per day).
+    Raises on failure: build() vangt dat af en zet het in de bewaking."""
     today = today or dt.date.today()
     WW_DIR.mkdir(exist_ok=True)
     path = WW_DIR / f"{today.isoformat()}.json"
-    try:
-        rows = requests.get("https://wattwanneer.nl/public/week_forecast.json", timeout=30, headers=UA).json()
-        slim = [{"t": r["datetime"], "p": r.get("corrected_price_eur_kwh", r.get("predicted_price_eur_kwh")),
-                 "src": r.get("source"), "gen": r.get("generated_at")} for r in rows]
-        path.write_text(json.dumps(slim, separators=(",", ":")))
-        return path
-    except Exception as e:  # noqa: BLE001
-        log.warning("wattwanneer snapshot failed: %s", e)
-        return None
+    payload = requests.get("https://wattwanneer.nl/public/week_forecast.json", timeout=30, headers=UA).json()
+    slim = slim_rows(ww_rows(payload))
+    if not any(r["p"] is not None for r in slim):
+        raise ValueError(f"rijen zonder prijs; velden: {sorted(ww_rows(payload)[0])[:12]}")
+    path.write_text(json.dumps(slim, separators=(",", ":")))
+    return path
+
+
+def snapshot_status(error: str | None = None, today: dt.date | None = None) -> dict:
+    """Voor health.json: lukte de snapshot van vandaag, en van wanneer is het laatste bestand?"""
+    today = today or dt.date.today()
+    files = sorted(f.stem for f in WW_DIR.glob("*.json")) if WW_DIR.exists() else []
+    last = files[-1] if files else None
+    ok = error is None and last == today.isoformat()
+    out = {"ok": ok, "last": last, "files": len(files)}
+    if not ok:
+        out["error"] = (error or "geen snapshot van vandaag")[:200]
+    return out
 
 
 def wattwanneer_self_reported() -> dict | None:
@@ -188,7 +232,12 @@ def append_log(day: str, o: dict, t_self: dict | None, t_scored: dict) -> None:
 
 
 def build(prices: pd.Series) -> dict:
-    snapshot_wattwanneer()
+    ww_error = None
+    try:
+        snapshot_wattwanneer()
+    except Exception as e:  # noqa: BLE001
+        ww_error = f"{type(e).__name__}: {e}"
+        log.warning("wattwanneer snapshot failed: %s", ww_error)
     o = ours(prices)
     t_self = wattwanneer_self_reported()
     t_scored = wattwanneer_scored(prices)
@@ -211,6 +260,7 @@ def build(prices: pd.Series) -> dict:
         "price_gap_hours": int(len(gaps)),
         "periods": periods,
         "by_slot": by_slot(prices),
+        "ww_snapshot": snapshot_status(ww_error),
         "ours": o,
         "wattwanneer_self_reported": t_self,
         "wattwanneer_scored_by_us": t_scored,
