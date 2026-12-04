@@ -32,6 +32,7 @@ def repo(tmp_path, monkeypatch):
     for name, value in (("DATA_DIR", data), ("OUT", out), ("DASH", out / "dashboard")):
         monkeypatch.setattr(d, name, value)
     monkeypatch.setattr(competitors, "COMP_DIR", data / "competitors")
+    monkeypatch.setattr(d.bouwstenen, "build", lambda now=None: {"fouten": {"TTF": "429"}, "ned_snapshot": None, "brandstof": {}})
     days = [dt.date(2026, 11, 20) + dt.timedelta(days=i) for i in range(15) if i != 5]   # 25 nov: geen run
     history(days).to_parquet(out / "forecast_history.parquet")
     idx = pd.date_range("2026-11-01", "2026-12-04 22:00", freq="h", tz="UTC")
@@ -125,5 +126,6 @@ def test_build_schrijft_de_drie_bestanden(repo, monkeypatch):
     assert {p.name for p in d.DASH.iterdir()} == {"model_uur.csv", "concurrenten_uur.csv", "status.json", "sent.json"}
     assert status["generated_at"] == "2026-12-04T14:00:00Z" and status["verstuurd"]
     assert pd.read_csv(d.DASH / "model_uur.csv").columns[0] == "tijd"
+    assert [a["titel"] for a in status["meldingen"] if a["soort"] == "bron"] == ["Bron niet ververst: TTF"]
     ww = next(p for p in status["partijen"] if p["id"] == "wattwanneer")
     assert ww["actief"] is False and "toestemming" in ww["reden"]

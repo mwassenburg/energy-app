@@ -1,18 +1,69 @@
 {
- "generated_at": "2026-12-04T11:03:01Z",
+ "generated_at": "2026-12-04T14:11:40Z",
  "meldingen": [
   {
-   "id": "modelfout:2026-12-04T11:00:00Z",
+   "id": "verouderd:model:2026-12-04",
+   "soort": "verouderd",
+   "titel": "Modelrun van 13:10 ontbreekt",
+   "tekst": "De laatste run van 13:10 in de voorspelhistorie is van 03-12 13:17. D-1 tot en met D-7 lopen dus achter."
+  },
+  {
+   "id": "modelfout:2026-12-04T14:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "22 uur met meer dan 10 ct/kWh afwijking: 02-12 20:00 tot 21:00, 03-12 07:00 tot 22:00, 04-12 07:00 tot 13:00. Grootste: 03-12 18:00, werkelijk 90.1 ct, D-1 34.6 ct, D-2 32.6 ct, Duitse residuele last 69.0 GW."
+   "tekst": "25 uur met meer dan 10 ct/kWh afwijking: 02-12 20:00 tot 21:00, 03-12 07:00 tot 22:00, 04-12 07:00 tot 16:00. Grootste: 03-12 18:00, werkelijk 90.1 ct, D-1 34.6 ct, D-2 32.6 ct, Duitse residuele last 69.0 GW."
+  },
+  {
+   "id": "bron:schatting DE wind en zon (Open-Meteo):2026-12-04",
+   "soort": "bron",
+   "titel": "Bron niet ververst: schatting DE wind en zon (Open-Meteo)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 429 Client Error: Too Many Requests for url: https://api.open-meteo.com/v1/forecast?latitude=52.1&longitude=5.3&forecast_days=9&hourly=temperature_2m%2Cwind_speed_100m%2Cshortwave_radiation"
+  },
+  {
+   "id": "bron:EUA (Yahoo CO2.L):2026-12-04",
+   "soort": "bron",
+   "titel": "Bron niet ververst: EUA (Yahoo CO2.L)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 429 Client Error: Too Many Requests for url: https://query2.finance.yahoo.com/v8/finance/chart/CO2.L?range=3mo&interval=1d"
   }
  ],
  "verstuurd": [],
  "logging": {
-  "dag": "2026-12-03",
+  "dag": "2026-12-04",
   "gestart": "2026-12-04",
-  "partijen": {}
+  "partijen": {
+   "jeroen": {
+    "name": "Jeroen.nl",
+    "ok": true,
+    "problem": null,
+    "detail": "144 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-04T11:00:43Z",
+    "forecast_hours": 144.0
+   },
+   "stroomvoorspeller": {
+    "name": "Stroomvoorspeller",
+    "ok": true,
+    "problem": null,
+    "detail": "168 uur voorspelling, per uur.",
+    "fetched_at": "2026-12-04T11:00:43Z",
+    "forecast_hours": 168.0
+   },
+   "epexpredictor": {
+    "name": "EpexPredictor",
+    "ok": true,
+    "problem": null,
+    "detail": "154 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-04T11:00:43Z",
+    "forecast_hours": 154.5
+   },
+   "stroomprijsvoorspeller": {
+    "name": "Stroomprijsvoorspeller",
+    "ok": true,
+    "problem": null,
+    "detail": "144 uur voorspelling, per uur.",
+    "fetched_at": "2026-12-04T11:00:43Z",
+    "forecast_hours": 144.0
+   }
+  }
  },
  "modelfout_uren": [
   {
@@ -168,6 +219,27 @@
    "d1": 43.79,
    "d2": 32.93,
    "residuele_last_de_gw": 60.2
+  },
+  {
+   "tijd": "2026-12-04T12:00:00Z",
+   "werkelijk": 57.64,
+   "d1": 44.88,
+   "d2": 32.43,
+   "residuele_last_de_gw": 60.1
+  },
+  {
+   "tijd": "2026-12-04T13:00:00Z",
+   "werkelijk": 61.19,
+   "d1": 47.9,
+   "d2": 33.43,
+   "residuele_last_de_gw": 62.2
+  },
+  {
+   "tijd": "2026-12-04T14:00:00Z",
+   "werkelijk": 68.38,
+   "d1": 49.53,
+   "d2": 36.38,
+   "residuele_last_de_gw": 65.6
   }
  ],
  "partijen": [
@@ -259,6 +331,27 @@
   },
   "residuele_last_de": {
    "bron": "ENTSO-E day-ahead verwachting: vraag min wind en zon, Duitsland"
+  },
+  "bouwstenen": {
+   "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
+   "ned_snapshot": "2026-12-04T05:37:32.806193+00:00"
+  },
+  "brandstof": {
+   "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
+   "laatste_slot": {
+    "ttf_eur_mwh": {
+     "waarde": 79.57,
+     "dag": "2026-12-04"
+    },
+    "eua_eur_ton": {
+     "waarde": 80.34,
+     "dag": "2026-12-04"
+    },
+    "kolen_eur_ton": null
+   }
+  },
+  "merit": {
+   "bron": "Opgesteld vermogen NL: energy-charts.info. Vraag, wind en zon: NED. Kosten: aannames op het dashboard"
   }
  }
 }

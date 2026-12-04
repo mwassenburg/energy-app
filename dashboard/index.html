@@ -11,8 +11,10 @@
 .ss-controls label{display:inline-flex;align-items:center;gap:6px}
 .ss-date{font:inherit;color:inherit;background-color:var(--color-bg);border:1px solid var(--color-border-line);border-radius:6px;padding:2px 6px}
 .ss-sw{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--color-fg)}
-.ss-chart{position:relative;min-height:340px}
+.ss-chart{position:relative;min-height:350px}
 .ss-chart svg{display:block;width:100%}
+.ss-chart.ss-small{min-height:220px}
+.ss-num{width:5.5em}
 .ss-chart .ss-axis text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans)}
 .ss-chart .ss-axis path,.ss-chart .ss-axis line{stroke:var(--cds-chart-axis)}
 .ss-chart .ss-grid line{stroke:var(--cds-chart-grid)}
@@ -114,13 +116,51 @@
 <ul class="ss-list ss-muted" data-draw="uit-partijen" data-source="status"></ul>
 </section>
 
-<section class="ss-card" id="volgt">
-<h2 class="ss-h2">Volgt: grafiek 3, 4 en 5</h2>
-<ul class="ss-list">
-<li>3. Bouwstenen komende week: vraag en aanbod per bron voor Nederland en Duitsland, met de Duitse residuele last en de knik bij 57 GW. Het huidige model gebruikt vraag en aanbod nog niet als invoer.</li>
-<li>4. Brandstof en CO2: TTF, EUA en kolen, laatste 30 dagen en de termijnprijs voor de komende week waar een bruikbare bron bestaat.</li>
-<li>5. Merit order per dag: marginale kosten tegen beschikbaar vermogen, met de geijkte schaarstecurve uit hoofdstuk 3 van het modelrapport als analyse.</li>
-</ul>
+<section class="ss-card" id="grafiek3">
+<h2 class="ss-h2">3. Bouwstenen komende week</h2>
+<p class="ss-muted">Vraag en aanbod per bron in GW. Het huidige model gebruikt vraag en aanbod nog niet als invoer: dit is context bij de voorspelling. Lichtere vlakken zijn eigen schattingen (geschat), vollere vlakken zijn verwachtingen van anderen. WKK heeft geen eigen bron en zit in gas. Interconnectie is de sluitpost en staat alleen in het vlak als het import is.</p>
+<div class="ss-controls"><label>Land <select class="dash-select" data-b="land" aria-label="Land"><option value="NL" selected>Nederland</option><option value="DE">Duitsland</option></select></label></div>
+<div class="ss-chart dash-skeleton" data-draw="grafiek3" data-source="bouwstenen_uur"></div>
+<div class="ss-controls" data-draw="legenda3" data-source="bouwstenen_uur"></div>
+<h3 class="ss-h2" id="residuele-last">Duitse residuele last, met de knik bij 57 GW</h3>
+<p class="ss-muted">Vraag min wind en zon. Boven de knik stijgt de prijs veel steiler (hoofdstuk 3 van het modelrapport). Doorgetrokken lijn: verwachting van ENTSO-E tot en met morgen. Stippellijn: eigen schatting uit de weersverwachting, geschat, gemiddeld ongeveer 4 GW ernaast.</p>
+<div class="ss-chart dash-skeleton" data-draw="grafiek3-rl" data-source="bouwstenen_uur"></div>
+<p class="ss-muted" data-draw="bron3" data-source="status">—</p>
+</section>
+
+<section class="ss-card" id="grafiek4">
+<h2 class="ss-h2">4. Brandstof en CO2</h2>
+<p class="ss-muted">Dagelijkse slotkoersen van de laatste 30 dagen. Dagen zonder handel hebben geen punt. De stippellijn trekt de laatste koers door naar de komende week.</p>
+<div class="ss-row">
+<div class="ss-main"><h3 class="ss-h2">TTF gas <b data-draw="laatste-ttf" data-source="brandstof_dag" data-field="ttf_eur_mwh">—</b> €/MWh</h3><div class="ss-chart ss-small dash-skeleton" data-draw="brandstof-ttf" data-source="brandstof_dag"></div><p class="ss-muted">ICE Endex TTF, contract voor de eerstvolgende maand. Dit is zelf een termijnprijs: de stippellijn is de markt voor de komende weken.</p></div>
+<div class="ss-main"><h3 class="ss-h2">EUA CO2 <b data-draw="laatste-eua" data-source="brandstof_dag" data-field="eua_eur_ton">—</b> €/ton</h3><div class="ss-chart ss-small dash-skeleton" data-draw="brandstof-eua" data-source="brandstof_dag"></div><p class="ss-muted">Beursproduct dat de EUA-spotprijs volgt (SparkChange Physical Carbon EUA ETC), geen officiële EUA-koers. Stippellijn: laatste slotkoers, geen termijnprijs.</p></div>
+<div class="ss-main"><h3 class="ss-h2">Kolen <b data-draw="laatste-kolen" data-source="brandstof_dag" data-field="kolen_eur_ton">—</b> €/ton</h3><div class="ss-chart ss-small dash-skeleton" data-draw="brandstof-kolen" data-source="brandstof_dag"></div><p class="ss-muted">Geen bron: voor API2-kolen bestaat geen gratis reeks met een duidelijke licentie. Dit paneel blijft leeg; de merit order hieronder rekent met een aanname die je zelf kunt aanpassen.</p></div>
+</div>
+<p class="ss-muted" data-draw="bron4" data-source="status">—</p>
+</section>
+
+<section class="ss-card" id="grafiek5">
+<h2 class="ss-h2">5. Merit order per dag</h2>
+<p class="ss-muted">Per dag één lijn: marginale kosten tegen beschikbaar vermogen in Nederland, op het krapste uur van die dag (vraag min wind en zon het hoogst). De stip is de verwachte vraag op dat uur. Zonder interconnectie: ligt de stip voorbij het einde van de lijn, dan is er import nodig. Kosten = brandstofprijs gedeeld door rendement, plus CO2-prijs maal emissie per kWh.</p>
+<div class="ss-controls" id="aannames">
+<label>TTF €/MWh <input class="ss-date ss-num" type="number" step="1" data-m="ttf"></label>
+<label>EUA €/ton <input class="ss-date ss-num" type="number" step="1" data-m="eua"></label>
+<label>Kolen €/ton (aanname) <input class="ss-date ss-num" type="number" step="5" value="100" data-m="kolen"></label>
+<label>Rendement gas nieuw % <input class="ss-date ss-num" type="number" value="58" data-m="g1"></label>
+<label>gas midden % <input class="ss-date ss-num" type="number" value="50" data-m="g2"></label>
+<label>gas oud en piek % <input class="ss-date ss-num" type="number" value="40" data-m="g3"></label>
+<label>Rendement kolen % <input class="ss-date ss-num" type="number" value="40" data-m="k"></label>
+<label>Beschikbaar gas % <input class="ss-date ss-num" type="number" value="85" data-m="bg"></label>
+<label>kolen % <input class="ss-date ss-num" type="number" value="85" data-m="bk"></label>
+<label>kern % <input class="ss-date ss-num" type="number" value="95" data-m="bn"></label>
+</div>
+<p class="ss-muted">Aannames: gas verdeeld over drie groepen van 40, 40 en 20 procent van het opgestelde vermogen; emissie 0,202 ton CO2 per MWh gas en 0,341 per MWh kolen (brandstof); kolen 6,98 MWh per ton; kern 1 ct/kWh; afval en biomassa draaien altijd. Beschikbaarheid is een aanname, geen gemeten uitval.</p>
+<div class="ss-chart dash-skeleton" data-draw="merit" data-source="merit bouwstenen_uur"></div>
+<div class="ss-scroll"><table class="ss-table"><thead><tr><th>Dag</th><th>Krapste uur</th><th>Vraag (GW)</th><th>Wind en zon (GW)</th><th>Marginale kosten (ct/kWh)</th></tr></thead><tbody data-draw="merit-rijen" data-source="merit"></tbody></table></div>
+<h3 class="ss-h2" id="schaarstecurve">Geijkte schaarstecurve: analyse, geen modelvoorspelling</h3>
+<p class="ss-muted">De lijn is de curve uit hoofdstuk 3 van het modelrapport: prijs tegen Duitse residuele last, geijkt op <span data-draw="curve-ijk" data-source="merit">—</span>. Grijze punten: werkelijke uren van de laatste 14 dagen. Gekleurde streepjes onderaan: de residuele last van de komende week. De curve verklaart achteraf en is geen uitkomst van het model.</p>
+<div class="ss-chart dash-skeleton" data-draw="schaarste" data-source="merit model_uur"></div>
+<p class="ss-muted" data-draw="bron5" data-source="status">—</p>
 </section>
 </div>
 <script>
@@ -175,7 +215,7 @@ const nl = d3.timeFormatLocale({dateTime: '%a %e %B %Y %X', date: '%d-%m-%Y', ti
   days: ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'], shortDays: ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'],
   months: ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'],
   shortMonths: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']});
-const fDay = nl.utcFormat('%a %e %b'), fHour = nl.utcFormat('%a %e %b %H:%M'), fTick = nl.utcFormat('%e %b');
+const fHour = nl.utcFormat('%a %e %b %H:%M'), fTick = nl.utcFormat('%e %b');
 const fmt = (v) => (v == null ? 'geen data' : v.toFixed(1).replace('.', ','));
 // Amsterdamse kloktijd als "UTC"-tijdstip, zodat de as voor iedere lezer Nederlandse tijd toont.
 const amsParts = new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Amsterdam', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit'});
@@ -198,6 +238,7 @@ for (let n = 1; n <= 7; n++) COLORS['d' + n] = ramp((n - 1) / 6);
 const LABELS = {werkelijk: 'Werkelijk', stroomsignaal: 'Stroomsignaal', jeroen: 'Jeroen.nl', stroomvoorspeller: 'Stroomvoorspeller', epexpredictor: 'EpexPredictor', stroomprijsvoorspeller: 'Stroomprijsvoorspeller'};
 for (let n = 1; n <= 7; n++) LABELS['d' + n] = 'D-' + n;
 const state = {g1: {days: 14, future: false, from: '', to: '', off: new Set()}, g2: {days: 14, future: true, h: 1, variant: 'gecorrigeerd', off: new Set(['wattwanneer', 'markvis'])}};
+window.ss = {num, H, wall, fmt, fHour, fTick, when, ramp, statusDoc: () => statusDoc()};
 const statusDoc = () => { const s = dash.data('status'); const d = Array.isArray(s.data) ? s.data[0] : s.data; return s.status === 'ok' && d ? d : null; };
 
 let modelMemo = {src: null};
@@ -214,8 +255,8 @@ function model() {
 }
 function range(st, m) {
   if (st.from || st.to) {
+    // De datumvelden zijn Nederlandse dagen: vergelijk met de kloktijd van elk uur.
     const a = st.from ? Date.parse(st.from + 'T00:00:00Z') : m.lastActual - st.days * DAY, b = st.to ? Date.parse(st.to + 'T23:00:00Z') : m.last;
-    // De datumvelden zijn Nederlandse dagen: zoek de uren waarvan de kloktijd binnen de dagen valt.
     return {inWall: true, a, b};
   }
   const end = m.lastActual ?? m.last;
@@ -355,7 +396,7 @@ dash.draw('uit-partijen', (ul) => {
   for (const p of (s ? s.partijen : []).filter((x) => !x.actief)) { const li = document.createElement('li'); li.textContent = `${p.naam}: ${p.reden}`; ul.append(li); }
 });
 
-// Bediening: de script zet alleen kleur, vinkjes en uitgeschakeld; de drawings tekenen opnieuw.
+// Bediening: het script zet alleen kleur, vinkjes en uitgeschakeld; de drawings tekenen opnieuw.
 document.querySelectorAll('[data-sw]').forEach((el) => { el.style.background = COLORS[el.dataset.sw] || 'var(--cds-chart-muted)'; });
 const redraw = {g1: ['grafiek1'], g2: ['grafiek2', 'score-rijen']};
 document.querySelectorAll('[data-ss]').forEach((el) => el.addEventListener('change', () => {
@@ -373,3 +414,4 @@ dash.onData(() => {
   for (const p of s.partijen) if (!p.actief) document.querySelectorAll(`[data-line="${p.id}"]`).forEach((el) => { el.disabled = true; el.checked = false; });
 });
 </script>
+<script src="bouwstenen.js"></script>

@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import competitors
+from . import bouwstenen, competitors
 from .data import DATA_DIR
 from .notify import alert
 
@@ -258,6 +258,17 @@ def build(now: pd.Timestamp | None = None, send: tuple[str, ...] = ()) -> dict:
     alerts = staleness_alerts(model, now) + log_alerts + err_alerts
     sent = send_new(alerts, now, send) if send else []
 
+    # Grafiek 3, 4 en 5. Een bron die faalt laat een gat; de fout komt als melding op het dashboard.
+    try:
+        blocks = bouwstenen.build(now)
+        block_errors = blocks.get("fouten", {})
+    except Exception as e:  # noqa: BLE001
+        log.warning("bouwstenen mislukt: %s", e)
+        blocks, block_errors = {}, {"bouwstenen": f"{type(e).__name__}: {e}"[:200]}
+    for what, err in block_errors.items():
+        alerts.append({"id": f"bron:{what}:{now:%Y-%m-%d}", "soort": "bron", "titel": f"Bron niet ververst: {what}",
+                       "tekst": f"Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. {err}"})
+
     runs = middag_runs()
     known = model["werkelijk"].dropna()
     status = {
@@ -275,6 +286,11 @@ def build(now: pd.Timestamp | None = None, send: tuple[str, ...] = ()) -> dict:
             "concurrenten": {"bron": "Eigen snapshot om 14:00 van wat elke partij publiceert (model/data/competitors)",
                              "laatste_snapshot": max((p["laatste_snapshot"] or "" for p in _party_status(now) if not p.get("ons_model")), default="") or None},
             "residuele_last_de": {"bron": "ENTSO-E day-ahead verwachting: vraag min wind en zon, Duitsland"},
+            "bouwstenen": {"bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
+                           "ned_snapshot": blocks.get("ned_snapshot")},
+            "brandstof": {"bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
+                          "laatste_slot": blocks.get("brandstof")},
+            "merit": {"bron": "Opgesteld vermogen NL: energy-charts.info. Vraag, wind en zon: NED. Kosten: aannames op het dashboard"},
         },
     }
     (DASH / "status.json").write_text(json.dumps(status, indent=1, ensure_ascii=False, default=str))

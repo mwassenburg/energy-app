@@ -71,6 +71,7 @@ jobs:
           git config user.email "actions@github.com"
           git add model/out/dashboard
           [ -d model/data/competitors ] && git add model/data/competitors || true
+          [ -f model/data/brandstof_dag.csv ] && git add model/data/brandstof_dag.csv || true
           git diff --cached --quiet && { echo "niets gewijzigd"; exit 0; }
           git commit -m "Dashboard ${{ steps.stap.outputs.stap }} $(date -u +"%F %H:%M") UTC"
           # Zelfde reden als in daily.yml: main kan verschuiven terwijl deze run loopt.
