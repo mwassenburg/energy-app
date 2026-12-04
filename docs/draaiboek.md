@@ -77,8 +77,8 @@ uitbleef (D42). Een route die niets meer doet geeft geen fout, en een cron-job d
 
 Sommige controles in `model/out/health.json` stoppen de run niet: `prices_quarters` (kwartierarchief),
 `wattwanneer_snapshot` (dagelijkse snapshot van hun voorspelling), `ned_snapshot` en `track`. Tot 4 december
-vielen die stil uit: `ok` bleef true. De snapshot van WattWanneer mislukte zo negen dagen (zij veranderden het
-formaat van hun bestand) en het kwartierarchief liep sinds 23 november niet meer bij (bestand zonder kolomnaam).
+vielen die stil uit: `ok` bleef true. De snapshot van WattWanneer mislukte zo acht dagen (hun bestand geeft sinds
+27 november een foutbericht met een verwijzing naar een API en voorwaarden; ophalen vraagt eerst een besluit) en het kwartierarchief liep sinds 23 november niet meer bij (bestand zonder kolomnaam).
 
 Nu staan falende controles van dit type in `health.json` onder `warnings`, en gaat er bij de middagrun één
 melding per dag naar het ntfy-kanaal met de titel "Modelrun: controle faalt". `ok` blijft true, want de

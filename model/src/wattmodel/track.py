@@ -96,10 +96,11 @@ def by_slot(prices: pd.Series, history_path: Path = OUT / "forecast_history.parq
 
 
 def ww_rows(payload) -> list[dict]:
-    """De uurrijen uit week_forecast.json. Tot 26 nov 2026 was dat bestand een lijst; daarna een
-    object met de lijst onder een sleutel (de snapshot strandde op 'string indices must be
-    integers' en dat bleef negen dagen onopgemerkt). We zoeken de lijst met rijen die een
-    'datetime' hebben, ook één niveau dieper, zodat een volgende herschikking niet weer breekt."""
+    """De uurrijen uit week_forecast.json: een lijst, of een object met de lijst onder een sleutel.
+    Sinds 27 nov 2026 geeft WattWanneer op dit adres geen voorspelling meer maar een foutbericht
+    (sleutels api, error, fout, gratis, home_assistant, uitleg, voorwaarden): de toegang loopt nu
+    via een API met voorwaarden. Dat is een besluit, geen bug; tot dan meldt deze functie de
+    sleutels, zodat de bewaking laat zien wat er terugkwam."""
     def is_rows(v):
         return isinstance(v, list) and len(v) > 0 and isinstance(v[0], dict) and "datetime" in v[0]
     if is_rows(payload):
