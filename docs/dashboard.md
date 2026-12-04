@@ -70,3 +70,8 @@ cd model && python -m wattmodel.dashboard snapshot
 ```bash
 cd model && python -m wattmodel.dashboard check
 ```
+
+## De pagina
+
+De broncode van de dashboardpagina staat in `dashboard/index.html`. Het artefact krijgt die tekst als
+pagina, met drie bijgevoegde bestanden als bron: `model_uur.csv`, `concurrenten_uur.csv` en `status.json`.

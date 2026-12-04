@@ -1,0 +1,375 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.ss{display:flex;flex-direction:column;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg)}
+.ss-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.ss-lead{margin:var(--cds-gap-sm) 0 0;max-width:70ch}
+.ss-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);display:flex;flex-direction:column;gap:var(--cds-gap-md)}
+.ss-h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0}
+.ss-muted{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0}
+.ss-controls{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm) var(--cds-gap-md);align-items:center;font-size:var(--cds-font-size-caption)}
+.ss-controls label{display:inline-flex;align-items:center;gap:6px}
+.ss-date{font:inherit;color:inherit;background-color:var(--color-bg);border:1px solid var(--color-border-line);border-radius:6px;padding:2px 6px}
+.ss-sw{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--color-fg)}
+.ss-chart{position:relative;min-height:340px}
+.ss-chart svg{display:block;width:100%}
+.ss-chart .ss-axis text{fill:var(--cds-text-secondary);font-size:var(--cds-font-size-caption);font-family:var(--font-anthropic-sans)}
+.ss-chart .ss-axis path,.ss-chart .ss-axis line{stroke:var(--cds-chart-axis)}
+.ss-chart .ss-grid line{stroke:var(--cds-chart-grid)}
+.ss-tip{position:absolute;top:8px;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:8px;padding:8px 10px;font-size:var(--cds-font-size-caption);min-width:170px;z-index:2}
+.ss-tip b{display:block;margin-bottom:4px}
+.ss-tip div{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.ss-tip span{color:var(--cds-text-secondary)}
+.ss-row{display:flex;flex-wrap:wrap;gap:var(--cds-gap-lg)}
+.ss-row .ss-main{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:var(--cds-gap-md)}
+.ss-menu{flex:0 0 230px;display:flex;flex-direction:column;gap:var(--cds-gap-sm);font-size:var(--cds-font-size-caption)}
+.ss-menu label{display:flex;align-items:center;gap:6px}
+.ss-menu h3{font-size:var(--cds-font-size-caption);font-weight:var(--cds-font-weight-medium);margin:var(--cds-gap-sm) 0 0}
+.ss-scroll{overflow-x:auto}
+.ss-table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.ss-table th,.ss-table td{text-align:right;padding:6px 10px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.ss-table th:first-child,.ss-table td:first-child{text-align:left}
+.ss-table th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.ss-alerts{display:flex;flex-direction:column;gap:var(--cds-gap-sm)}
+.ss-alert{border-left:3px solid var(--color-warn);padding:6px 12px;background:var(--color-bg);border-radius:4px}
+.ss-alert.ss-bad{border-left-color:var(--color-bad)}
+.ss-alert.ss-ok{border-left-color:var(--color-ok)}
+.ss-alert b{display:block}
+.ss-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+</style>
+<div class="ss">
+<header>
+<h1 class="ss-title" id="titel">Stroomsignaal dashboard</h1>
+<p class="ss-lead">Over de laatste 30 dagen zat de voorspelling van één dag vooruit (D-1) gemiddeld <b data-draw="kop-d1" data-source="fout_per_horizon" data-field="mae" data-where="horizon=D-1">—</b> ct/kWh naast de werkelijke prijs, en die van zeven dagen vooruit (D-7) <b data-draw="kop-d7" data-source="fout_per_horizon" data-field="mae" data-where="horizon=D-7">—</b> ct/kWh. Alle prijzen zijn kale EPEX day-ahead prijzen voor Nederland in ct/kWh.</p>
+</header>
+
+<section class="ss-card" id="meldingen">
+<h2 class="ss-h2">Meldingen</h2>
+<div class="ss-alerts" data-draw="meldingen" data-source="status">—</div>
+<p class="ss-muted">Meldingen gaan ook via ntfy uit vanuit de dagelijkse run. Logging van concurrenten wordt om 14:30 beoordeeld, een grote modelfout is een uur in de laatste 48 uur waarin D-1 of D-2 meer dan 10 ct/kWh afweek.</p>
+</section>
+
+<section class="ss-card" id="grafiek1">
+<h2 class="ss-h2">1. Ons model tegen de werkelijke prijs</h2>
+<p class="ss-muted">D-n is de voorspelling die n dagen vooruit is gemaakt (dag +n in het modelrapport), steeds uit de run van 13:10. Een onderbroken lijn betekent dat er voor die uren geen data is.</p>
+<div class="ss-controls">
+<label>Periode <select class="dash-select" data-ss="g1" data-key="days" aria-label="Periode grafiek 1"><option value="3">Laatste 3 dagen</option><option value="7">Laatste 7 dagen</option><option value="14" selected>Laatste 14 dagen</option><option value="30">Laatste 30 dagen</option><option value="60">Laatste 60 dagen</option></select></label>
+<label>van <input class="ss-date" type="date" data-ss="g1" data-key="from" aria-label="Van datum"></label>
+<label>tot en met <input class="ss-date" type="date" data-ss="g1" data-key="to" aria-label="Tot en met datum"></label>
+<label><input type="checkbox" data-ss="g1" data-key="future"> Toon ook de komende dagen</label>
+</div>
+<div class="ss-controls" id="lijnen1">
+<label><input type="checkbox" checked data-ss="g1" data-key="line" data-line="werkelijk"><span class="ss-sw" data-sw="werkelijk"></span> Werkelijk</label>
+<label><input type="checkbox" checked data-ss="g1" data-key="line" data-line="d1"><span class="ss-sw" data-sw="d1"></span> D-1</label>
+<label><input type="checkbox" checked data-ss="g1" data-key="line" data-line="d2"><span class="ss-sw" data-sw="d2"></span> D-2</label>
+<label><input type="checkbox" checked data-ss="g1" data-key="line" data-line="d3"><span class="ss-sw" data-sw="d3"></span> D-3</label>
+<label><input type="checkbox" checked data-ss="g1" data-key="line" data-line="d4"><span class="ss-sw" data-sw="d4"></span> D-4</label>
+<label><input type="checkbox" checked data-ss="g1" data-key="line" data-line="d5"><span class="ss-sw" data-sw="d5"></span> D-5</label>
+<label><input type="checkbox" checked data-ss="g1" data-key="line" data-line="d6"><span class="ss-sw" data-sw="d6"></span> D-6</label>
+<label><input type="checkbox" checked data-ss="g1" data-key="line" data-line="d7"><span class="ss-sw" data-sw="d7"></span> D-7</label>
+</div>
+<div class="ss-chart dash-skeleton" data-draw="grafiek1" data-source="model_uur"></div>
+<p class="ss-muted" data-draw="bron1" data-source="status">—</p>
+<h3 class="ss-h2" id="fout-per-horizon">Fout per horizon, laatste 30 dagen</h3>
+<p class="ss-muted">Gemiddelde fout is het gemiddelde van de absolute afwijking per uur. Bias is voorspeld min werkelijk: positief betekent dat het model te hoog zat.</p>
+<div class="ss-scroll"><table class="ss-table" data-source="fout_per_horizon" data-row-key="horizon">
+<thead><tr><th data-field="horizon">Horizon</th><th data-field="uren">Uren</th><th data-field="mae">Gemiddelde fout (ct/kWh)</th><th data-field="bias">Bias (ct/kWh)</th></tr></thead>
+<tbody data-draw="fout-rijen"></tbody></table></div>
+</section>
+
+<section class="ss-card" id="grafiek2">
+<h2 class="ss-h2">2. Ons model tegen concurrenten</h2>
+<p class="ss-muted">Elke dag om 14:00 bewaren we wat iedere partij op dat moment publiceert. D-n telt voor iedereen gelijk: de dag na de snapshot is de veiling, de dag daarna is D-1. Kwartierprijzen zijn per uur gemiddeld. De meeste partijen publiceren niet verder dan vijf of zes dagen; daarboven blijft hun lijn leeg.</p>
+<div class="ss-row">
+<div class="ss-main">
+<div class="ss-chart dash-skeleton" data-draw="grafiek2" data-source="vergelijking_uur model_uur"></div>
+<p class="ss-muted" data-draw="bron2" data-source="status">—</p>
+</div>
+<div class="ss-menu" id="menu2">
+<label>Horizon <select class="dash-select" data-ss="g2" data-key="h" aria-label="Horizon"><option value="1">D-1</option><option value="2">D-2</option><option value="3">D-3</option><option value="4">D-4</option><option value="5">D-5</option><option value="6">D-6</option><option value="7">D-7</option></select></label>
+<label>Periode <select class="dash-select" data-ss="g2" data-key="days" aria-label="Periode grafiek 2"><option value="3">Laatste 3 dagen</option><option value="7">Laatste 7 dagen</option><option value="14" selected>Laatste 14 dagen</option><option value="30">Laatste 30 dagen</option><option value="45">Laatste 45 dagen</option></select></label>
+<label><input type="checkbox" checked data-ss="g2" data-key="future"> Toon ook de komende dagen</label>
+<h3>Altijd in beeld</h3>
+<label><span class="ss-sw" data-sw="werkelijk"></span> Werkelijke prijs</label>
+<label><span class="ss-sw" data-sw="stroomsignaal"></span> Stroomsignaal</label>
+<h3>Concurrenten</h3>
+<label><input type="checkbox" checked data-ss="g2" data-key="line" data-line="jeroen"><span class="ss-sw" data-sw="jeroen"></span> Jeroen.nl</label>
+<label><input type="checkbox" data-ss="g2" data-key="line" data-line="wattwanneer"><span class="ss-sw" data-sw="wattwanneer"></span> WattWanneer</label>
+<label><input type="checkbox" checked data-ss="g2" data-key="line" data-line="stroomvoorspeller"><span class="ss-sw" data-sw="stroomvoorspeller"></span> Stroomvoorspeller</label>
+<label><input type="checkbox" checked data-ss="g2" data-key="line" data-line="epexpredictor"><span class="ss-sw" data-sw="epexpredictor"></span> EpexPredictor</label>
+<label><input type="checkbox" checked data-ss="g2" data-key="line" data-line="stroomprijsvoorspeller"><span class="ss-sw" data-sw="stroomprijsvoorspeller"></span> Stroomprijsvoorspeller</label>
+<label><input type="checkbox" data-ss="g2" data-key="line" data-line="markvis"><span class="ss-sw" data-sw="markvis"></span> markvis.nl</label>
+<h3>Prijzen</h3>
+<label><input type="radio" name="ss-variant" value="gecorrigeerd" checked data-ss="g2" data-key="variant"> Gecorrigeerd (zoals gepubliceerd)</label>
+<label><input type="radio" name="ss-variant" value="ongecorrigeerd" data-ss="g2" data-key="variant"> Ongecorrigeerd (zonder biaslaag)</label>
+<p class="ss-muted">Een ongecorrigeerde reeks bestaat alleen voor Stroomsignaal en Stroomvoorspeller.</p>
+</div>
+</div>
+<h3 class="ss-h2" id="score">Score op gedeelde uren</h3>
+<p class="ss-muted">Alleen uren waarvoor zowel de partij als Stroomsignaal een voorspelling heeft en de werkelijke prijs bekend is. Verschil is de fout van de partij min die van Stroomsignaal: positief betekent dat Stroomsignaal dichter bij de werkelijke prijs zat.</p>
+<div class="ss-scroll"><table class="ss-table" data-source="score_vergelijking" data-row-key="partij,horizon,prijs">
+<thead><tr><th data-field="partij">Partij</th><th data-field="uren">Gedeelde uren</th><th data-field="mae_partij">Fout partij</th><th data-field="mae_stroomsignaal">Fout Stroomsignaal</th><th data-field="verschil">Verschil</th><th data-field="bias_partij">Bias partij</th></tr></thead>
+<tbody data-draw="score-rijen"></tbody></table></div>
+<h3 class="ss-h2" id="partijen">Niet in de vergelijking</h3>
+<ul class="ss-list ss-muted" data-draw="uit-partijen" data-source="status"></ul>
+</section>
+
+<section class="ss-card" id="volgt">
+<h2 class="ss-h2">Volgt: grafiek 3, 4 en 5</h2>
+<ul class="ss-list">
+<li>3. Bouwstenen komende week: vraag en aanbod per bron voor Nederland en Duitsland, met de Duitse residuele last en de knik bij 57 GW. Het huidige model gebruikt vraag en aanbod nog niet als invoer.</li>
+<li>4. Brandstof en CO2: TTF, EUA en kolen, laatste 30 dagen en de termijnprijs voor de komende week waar een bruikbare bron bestaat.</li>
+<li>5. Merit order per dag: marginale kosten tegen beschikbaar vermogen, met de geijkte schaarstecurve uit hoofdstuk 3 van het modelrapport als analyse.</li>
+</ul>
+</section>
+</div>
+<script>
+const num = (v) => (v == null || v === '' || isNaN(+v) ? null : +v);
+dash.calc('fout_per_horizon', {
+  title: 'Fout per horizon, laatste 30 dagen',
+  description: 'Per horizon de gemiddelde absolute fout en de bias (voorspeld min werkelijk) in ct/kWh, over de 30 dagen tot en met het laatste uur met een werkelijke prijs.',
+  inputs: ['model_uur'],
+  fn: (model_uur) => {
+    const val = (v) => (v == null || v === '' || isNaN(+v) ? null : +v);
+    const rows = model_uur.filter((r) => val(r.werkelijk) != null);
+    if (!rows.length) return [];
+    const end = Date.parse(rows[rows.length - 1].tijd), start = end - 30 * 24 * 3600e3;
+    const recent = rows.filter((r) => Date.parse(r.tijd) > start);
+    return [1, 2, 3, 4, 5, 6, 7].map((n) => {
+      const e = recent.filter((r) => val(r['d' + n]) != null).map((r) => +r['d' + n] - +r.werkelijk);
+      const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+      return {horizon: 'D-' + n, uren: e.length, mae: e.length ? +mean(e.map(Math.abs)).toFixed(1) : null, bias: e.length ? +mean(e).toFixed(1) : null};
+    });
+  },
+});
+dash.calc('score_vergelijking', {
+  title: 'Score op gedeelde uren',
+  description: 'Per partij, horizon en prijssoort: gemiddelde absolute fout van de partij en van Stroomsignaal op precies dezelfde uren (beide een voorspelling, werkelijke prijs bekend), in ct/kWh.',
+  inputs: ['vergelijking_uur', 'model_uur'],
+  fn: (vergelijking_uur, model_uur) => {
+    const val = (v) => (v == null || v === '' || isNaN(+v) ? null : +v);
+    const names = {jeroen: 'Jeroen.nl', stroomvoorspeller: 'Stroomvoorspeller', epexpredictor: 'EpexPredictor', stroomprijsvoorspeller: 'Stroomprijsvoorspeller', wattwanneer: 'WattWanneer', markvis: 'markvis.nl'};
+    const actual = new Map(model_uur.map((r) => [r.tijd, val(r.werkelijk)]));
+    const cols = vergelijking_uur.length ? Object.keys(vergelijking_uur[0]) : [];
+    const parties = cols.filter((c) => c !== 'tijd' && c !== 'horizon' && c !== 'stroomsignaal' && !c.endsWith('_ongecorrigeerd'));
+    const out = [];
+    for (const prijs of ['gecorrigeerd', 'ongecorrigeerd']) for (const p of parties) for (let h = 1; h <= 7; h++) {
+      const suffix = prijs === 'ongecorrigeerd' ? '_ongecorrigeerd' : '';
+      let n = 0, ep = 0, eo = 0, bp = 0;
+      if (cols.includes(p + suffix)) for (const r of vergelijking_uur) {
+        if (+r.horizon !== h) continue;
+        const a = actual.get(r.tijd), theirs = val(r[p + suffix]), ours = val(r['stroomsignaal' + suffix]);
+        if (a == null || theirs == null || ours == null) continue;
+        n++; ep += Math.abs(theirs - a); eo += Math.abs(ours - a); bp += theirs - a;
+      }
+      out.push({partij: names[p] || p, horizon: 'D-' + h, prijs, uren: n,
+        mae_partij: n ? +(ep / n).toFixed(1) : null, mae_stroomsignaal: n ? +(eo / n).toFixed(1) : null,
+        verschil: n ? +((ep - eo) / n).toFixed(1) : null, bias_partij: n ? +(bp / n).toFixed(1) : null});
+    }
+    return out;
+  },
+});
+
+const H = 3600e3, DAY = 24 * H;
+const nl = d3.timeFormatLocale({dateTime: '%a %e %B %Y %X', date: '%d-%m-%Y', time: '%H:%M:%S', periods: ['', ''],
+  days: ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'], shortDays: ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'],
+  months: ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'],
+  shortMonths: ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']});
+const fDay = nl.utcFormat('%a %e %b'), fHour = nl.utcFormat('%a %e %b %H:%M'), fTick = nl.utcFormat('%e %b');
+const fmt = (v) => (v == null ? 'geen data' : v.toFixed(1).replace('.', ','));
+// Amsterdamse kloktijd als "UTC"-tijdstip, zodat de as voor iedere lezer Nederlandse tijd toont.
+const amsParts = new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Amsterdam', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit'});
+const wallCache = new Map();
+const wall = (ms) => {
+  let w = wallCache.get(ms);
+  if (w == null) {
+    const p = {};
+    for (const x of amsParts.formatToParts(ms)) p[x.type] = +x.value;
+    w = Date.UTC(p.year, p.month - 1, p.day, p.hour);
+    wallCache.set(ms, w);
+  }
+  return w;
+};
+const when = (iso) => (iso ? fHour(new Date(wall(Math.floor(Date.parse(iso) / H) * H))) : 'onbekend');
+const ramp = d3.interpolateRgbBasis(['#e4572e', '#f0a202', '#76b041', '#17bebb', '#2e86de', '#7d5ba6']);
+const COLORS = {werkelijk: 'var(--color-fg)', stroomsignaal: '#e4572e'};
+for (let n = 1; n <= 7; n++) COLORS['d' + n] = ramp((n - 1) / 6);
+['jeroen', 'stroomvoorspeller', 'epexpredictor', 'stroomprijsvoorspeller', 'wattwanneer', 'markvis'].forEach((k, i) => { COLORS[k] = dash.colors[(i + 1) % dash.colors.length]; });
+const LABELS = {werkelijk: 'Werkelijk', stroomsignaal: 'Stroomsignaal', jeroen: 'Jeroen.nl', stroomvoorspeller: 'Stroomvoorspeller', epexpredictor: 'EpexPredictor', stroomprijsvoorspeller: 'Stroomprijsvoorspeller'};
+for (let n = 1; n <= 7; n++) LABELS['d' + n] = 'D-' + n;
+const state = {g1: {days: 14, future: false, from: '', to: '', off: new Set()}, g2: {days: 14, future: true, h: 1, variant: 'gecorrigeerd', off: new Set(['wattwanneer', 'markvis'])}};
+const statusDoc = () => { const s = dash.data('status'); const d = Array.isArray(s.data) ? s.data[0] : s.data; return s.status === 'ok' && d ? d : null; };
+
+let modelMemo = {src: null};
+function model() {
+  const g = dash.data('model_uur');
+  if (g.status !== 'ok') return null;
+  if (modelMemo.src !== g.data) {
+    const rows = g.data.map((r) => { const o = {t: Date.parse(r.tijd), werkelijk: num(r.werkelijk)}; for (let n = 1; n <= 7; n++) o['d' + n] = num(r['d' + n]); return o; });
+    let lastActual = null;
+    for (const r of rows) if (r.werkelijk != null) lastActual = r.t;
+    modelMemo = {src: g.data, rows, lastActual, last: rows.length ? rows[rows.length - 1].t : null, byT: new Map(rows.map((r) => [r.t, r]))};
+  }
+  return modelMemo;
+}
+function range(st, m) {
+  if (st.from || st.to) {
+    const a = st.from ? Date.parse(st.from + 'T00:00:00Z') : m.lastActual - st.days * DAY, b = st.to ? Date.parse(st.to + 'T23:00:00Z') : m.last;
+    // De datumvelden zijn Nederlandse dagen: zoek de uren waarvan de kloktijd binnen de dagen valt.
+    return {inWall: true, a, b};
+  }
+  const end = m.lastActual ?? m.last;
+  return {a: end - st.days * DAY + H, b: st.future ? m.last : end};
+}
+function hours(r, m) {
+  const out = [];
+  for (const row of m.rows) { const x = r.inWall ? wall(row.t) : row.t; if (x >= r.a && x <= r.b) out.push(row.t); }
+  return out;
+}
+function lineChart(el, grid, series, label) {
+  el.classList.remove('dash-skeleton');
+  el.replaceChildren();
+  if (!grid.length) { el.textContent = 'Geen uren in deze periode.'; return; }
+  const W = el.clientWidth || 600, Ht = 350, mg = {t: 24, r: 14, b: 26, l: 40};
+  const x = d3.scaleUtc().domain([wall(grid[0]), wall(grid[grid.length - 1])]).range([mg.l, W - mg.r]);
+  const all = series.flatMap((s) => grid.map((t) => s.get(t)).filter((v) => v != null));
+  const y = d3.scaleLinear().domain([Math.min(0, d3.min(all) ?? 0), d3.max(all) ?? 1]).nice().range([Ht - mg.b, mg.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${Ht}`).attr('height', Ht).attr('role', 'img').attr('aria-label', label);
+  svg.append('g').attr('class', 'ss-grid').selectAll('line').data(y.ticks(6)).join('line').attr('x1', mg.l).attr('x2', W - mg.r).attr('y1', y).attr('y2', y);
+  svg.append('g').attr('class', 'ss-axis').attr('transform', `translate(0,${Ht - mg.b})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 110))).tickFormat(fTick).tickSizeOuter(0));
+  svg.append('g').attr('class', 'ss-axis').attr('transform', `translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(6).tickSize(0).tickPadding(6)).call((g) => g.select('.domain').remove());
+  svg.append('text').attr('x', 4).attr('y', 10).style('fill', 'var(--cds-text-secondary)').style('font-size', 'var(--cds-font-size-caption)').text('ct/kWh');
+  const now = Math.floor(Date.now() / H) * H;
+  if (now > grid[0] && now < grid[grid.length - 1]) svg.append('line').attr('x1', x(wall(now))).attr('x2', x(wall(now))).attr('y1', mg.t).attr('y2', Ht - mg.b).style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '3 3');
+  for (const s of [...series].reverse()) {
+    const line = d3.line().defined((t) => s.get(t) != null).x((t) => x(wall(t))).y((t) => y(s.get(t)));
+    svg.append('path').attr('d', line(grid)).attr('fill', 'none').style('stroke', s.color).attr('stroke-width', s.id === 'werkelijk' ? 2.2 : 1.3).attr('stroke-linejoin', 'round');
+  }
+  const cursor = svg.append('line').attr('y1', mg.t).attr('y2', Ht - mg.b).style('stroke', 'var(--cds-chart-axis)').attr('visibility', 'hidden');
+  const tip = d3.select(el).append('div').attr('class', 'ss-tip').attr('hidden', true);
+  svg.on('pointermove', (ev) => {
+    const px = d3.pointer(ev)[0], target = x.invert(px).getTime();
+    const i = d3.bisector((t) => wall(t)).center(grid, target), t = grid[i], cx = x(wall(t));
+    cursor.attr('x1', cx).attr('x2', cx).attr('visibility', 'visible');
+    tip.attr('hidden', null).selectAll('*').remove();
+    tip.append('b').text(fHour(new Date(wall(t))));
+    for (const s of series) { const row = tip.append('div'); row.append('span').text(s.label).style('color', s.id === 'werkelijk' ? null : s.color); row.append('i').style('font-style', 'normal').text(fmt(s.get(t))); }
+    const left = cx > W / 2 ? cx - 190 : cx + 12;
+    tip.style('left', Math.max(0, Math.min(W - 180, left)) + 'px');
+  }).on('pointerleave', () => { cursor.attr('visibility', 'hidden'); tip.attr('hidden', true); });
+}
+function waiting(el, g) {
+  el.classList.toggle('dash-skeleton', g.status === 'loading');
+  el.replaceChildren();
+  el.textContent = g.status === 'error' ? 'Deze grafiek kon niet geladen worden.' : '';
+}
+
+dash.draw('grafiek1', (el) => {
+  const m = model();
+  if (!m) return waiting(el, dash.data('model_uur'));
+  const st = state.g1, grid = hours(range(st, m), m);
+  const series = ['werkelijk', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'].filter((k) => !st.off.has(k))
+    .map((k) => ({id: k, label: LABELS[k], color: COLORS[k], get: (t) => m.byT.get(t)?.[k] ?? null}));
+  lineChart(el, grid, series, 'Werkelijke prijs en voorspellingen D-1 tot en met D-7 per uur, in ct/kWh');
+});
+let cmpMemo = {src: null};
+function compare() {
+  const g = dash.data('vergelijking_uur');
+  if (g.status !== 'ok') return null;
+  if (cmpMemo.src !== g.data) {
+    const byH = new Map();
+    for (const r of g.data) { const h = +r.horizon; if (!byH.has(h)) byH.set(h, new Map()); byH.get(h).set(Date.parse(r.tijd), r); }
+    cmpMemo = {src: g.data, byH, cols: g.data.length ? Object.keys(g.data[0]) : []};
+  }
+  return cmpMemo;
+}
+dash.draw('grafiek2', (el) => {
+  const m = model(), c = compare();
+  if (!m || !c) return waiting(el, m ? dash.data('vergelijking_uur') : dash.data('model_uur'));
+  const st = state.g2, grid = hours(range(st, m), m), rows = c.byH.get(st.h) || new Map();
+  const suffix = st.variant === 'ongecorrigeerd' ? '_ongecorrigeerd' : '';
+  const col = (k) => (t) => (c.cols.includes(k + suffix) ? num(rows.get(t)?.[k + suffix]) : null);
+  const series = [{id: 'werkelijk', label: LABELS.werkelijk, color: COLORS.werkelijk, get: (t) => m.byT.get(t)?.werkelijk ?? null},
+    {id: 'stroomsignaal', label: 'Stroomsignaal D-' + st.h, color: COLORS.stroomsignaal, get: col('stroomsignaal')}];
+  for (const k of ['jeroen', 'stroomvoorspeller', 'epexpredictor', 'stroomprijsvoorspeller', 'wattwanneer', 'markvis']) {
+    if (!st.off.has(k) && c.cols.includes(k + suffix)) series.push({id: k, label: LABELS[k] || k, color: COLORS[k], get: col(k)});
+  }
+  lineChart(el, grid, series, 'Werkelijke prijs, Stroomsignaal en de gekozen concurrenten voor horizon D-' + st.h + ', per uur in ct/kWh');
+});
+
+const cell = (tr, text) => { const td = document.createElement('td'); td.textContent = text; tr.append(td); };
+const signed = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + fmt(v));
+dash.draw('fout-rijen', (tb) => {
+  const g = dash.data('fout_per_horizon');
+  tb.replaceChildren();
+  for (const r of g.status === 'ok' && g.data ? g.data : []) {
+    const tr = document.createElement('tr');
+    cell(tr, r.horizon); cell(tr, String(r.uren)); cell(tr, r.mae == null ? '—' : fmt(r.mae)); cell(tr, signed(r.bias));
+    tb.append(tr);
+  }
+});
+for (const [name, h] of [['kop-d1', 'D-1'], ['kop-d7', 'D-7']]) dash.draw(name, (el) => {
+  const g = dash.data('fout_per_horizon'), r = g.status === 'ok' && g.data ? g.data.find((x) => x.horizon === h) : null;
+  el.textContent = r && r.mae != null ? fmt(r.mae) : '—';
+});
+dash.draw('score-rijen', (tb) => {
+  const g = dash.data('score_vergelijking'), st = state.g2;
+  tb.replaceChildren();
+  for (const r of (g.status === 'ok' && g.data ? g.data : []).filter((x) => x.horizon === 'D-' + st.h && x.prijs === st.variant)) {
+    const tr = document.createElement('tr');
+    tr.dataset.key = [r.partij, r.horizon, r.prijs].map(encodeURIComponent).join(',');
+    cell(tr, r.partij); cell(tr, r.uren ? String(r.uren) : 'nog geen'); cell(tr, r.uren ? fmt(r.mae_partij) : '—'); cell(tr, r.uren ? fmt(r.mae_stroomsignaal) : '—'); cell(tr, signed(r.verschil)); cell(tr, signed(r.bias_partij));
+    tb.append(tr);
+  }
+});
+
+function note(el, cls, title, text) {
+  const d = document.createElement('div'); d.className = 'ss-alert ' + cls;
+  const b = document.createElement('b'); b.textContent = title; d.append(b);
+  if (text) d.append(document.createTextNode(text));
+  el.append(d);
+}
+dash.draw('meldingen', (el) => {
+  const g = dash.data('status'), s = statusDoc();
+  el.replaceChildren();
+  if (!s) { el.textContent = g.status === 'error' ? 'De meldingen konden niet geladen worden.' : '—'; return; }
+  const age = (Date.now() - Date.parse(s.generated_at)) / H;
+  if (age > 26) note(el, 'ss-bad', 'De data van dit dashboard is verouderd', `Laatst bijgewerkt ${when(s.generated_at)}, ${Math.round(age)} uur geleden. De dagelijkse verversing heeft niet gedraaid; grafieken en meldingen hieronder lopen dus achter.`);
+  for (const a of s.meldingen || []) note(el, a.soort === 'modelfout' ? 'ss-bad' : '', a.titel, a.tekst);
+  const parts = Object.values((s.logging || {}).partijen || {});
+  if (!parts.length) note(el, 'ss-ok', 'Logging van concurrenten', 'Nog niet beoordeeld: de eerste controle volgt om 14:30 op de eerste dag dat de snapshot van 14:00 heeft gedraaid.');
+  else if (parts.every((p) => p.ok)) note(el, 'ss-ok', 'Logging van concurrenten in orde', `Snapshot van ${s.logging.dag}: ` + parts.map((p) => `${p.name} ${p.forecast_hours} uur`).join(', ') + '.');
+  if (!(s.meldingen || []).length && age <= 26) note(el, 'ss-ok', 'Geen meldingen', `Stand van ${when(s.generated_at)}.`);
+});
+dash.draw('bron1', (el) => {
+  const s = statusDoc();
+  el.textContent = s ? `Bron werkelijke prijs: ${s.bronnen.werkelijk.bron}, laatste waarde ${when(s.bronnen.werkelijk.laatste_waarde)}. Bron voorspellingen: ${s.bronnen.model.bron}, laatste run ${when(s.bronnen.model.laatste_run)}. Dashboard bijgewerkt ${when(s.generated_at)}.` : '—';
+});
+dash.draw('bron2', (el) => {
+  const s = statusDoc();
+  el.textContent = s ? `Bron concurrenten: ${s.bronnen.concurrenten.bron}, laatste snapshot ${s.bronnen.concurrenten.laatste_snapshot || 'nog geen'}. Bron Stroomsignaal: run van 13:10, laatste run ${when(s.bronnen.model.laatste_run)}. Dashboard bijgewerkt ${when(s.generated_at)}.` : '—';
+});
+dash.draw('uit-partijen', (ul) => {
+  const s = statusDoc();
+  ul.replaceChildren();
+  for (const p of (s ? s.partijen : []).filter((x) => !x.actief)) { const li = document.createElement('li'); li.textContent = `${p.naam}: ${p.reden}`; ul.append(li); }
+});
+
+// Bediening: de script zet alleen kleur, vinkjes en uitgeschakeld; de drawings tekenen opnieuw.
+document.querySelectorAll('[data-sw]').forEach((el) => { el.style.background = COLORS[el.dataset.sw] || 'var(--cds-chart-muted)'; });
+const redraw = {g1: ['grafiek1'], g2: ['grafiek2', 'score-rijen']};
+document.querySelectorAll('[data-ss]').forEach((el) => el.addEventListener('change', () => {
+  const st = state[el.dataset.ss], key = el.dataset.key;
+  if (key === 'line') st.off[el.checked ? 'delete' : 'add'](el.dataset.line);
+  else if (key === 'future') st.future = el.checked;
+  else if (key === 'days') { st.days = +el.value; st.from = st.to = ''; document.querySelectorAll(`[data-ss="${el.dataset.ss}"][type="date"]`).forEach((d) => { d.value = ''; }); }
+  else if (key === 'h') st.h = +el.value;
+  else st[key] = el.value;
+  redraw[el.dataset.ss].forEach((n) => dash.draw(n));
+}));
+dash.onData(() => {
+  const s = statusDoc();
+  if (!s) return;
+  for (const p of s.partijen) if (!p.actief) document.querySelectorAll(`[data-line="${p.id}"]`).forEach((el) => { el.disabled = true; el.checked = false; });
+});
+</script>
