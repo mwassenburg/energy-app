@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-05T13:01:10Z",
+ "generated_at": "2026-12-05T13:31:04Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-05T13:00:00Z",
@@ -8,41 +8,43 @@
    "tekst": "27 uur met meer dan 10 ct/kWh afwijking: 03-12 15:00 tot 22:00, 04-12 07:00 tot 20:00, 05-12 07:00 tot 12:00, 05-12 13:00 tot 15:00. Grootste: 03-12 18:00, werkelijk 90.1 ct, D-1 34.6 ct, D-2 32.6 ct, Duitse residuele last 69.0 GW."
   }
  ],
- "verstuurd": [],
+ "verstuurd": [
+  "modelfout:2026-12-05T13:00:00Z"
+ ],
  "logging": {
-  "dag": "2026-12-04",
+  "dag": "2026-12-05",
   "gestart": "2026-12-04",
   "partijen": {
    "jeroen": {
     "name": "Jeroen.nl",
     "ok": true,
     "problem": null,
-    "detail": "144 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-04T11:00:43Z",
-    "forecast_hours": 144.0
+    "detail": "120 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-05T13:01:10Z",
+    "forecast_hours": 120.0
    },
    "stroomvoorspeller": {
     "name": "Stroomvoorspeller",
     "ok": true,
     "problem": null,
     "detail": "168 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-04T11:00:43Z",
+    "fetched_at": "2026-12-05T13:01:10Z",
     "forecast_hours": 168.0
    },
    "epexpredictor": {
     "name": "EpexPredictor",
     "ok": true,
     "problem": null,
-    "detail": "154 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-04T11:00:43Z",
-    "forecast_hours": 154.5
+    "detail": "133 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-05T13:01:10Z",
+    "forecast_hours": 133.2
    },
    "stroomprijsvoorspeller": {
     "name": "Stroomprijsvoorspeller",
     "ok": true,
     "problem": null,
     "detail": "144 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-04T11:00:43Z",
+    "fetched_at": "2026-12-05T13:01:10Z",
     "forecast_hours": 144.0
    }
   }
