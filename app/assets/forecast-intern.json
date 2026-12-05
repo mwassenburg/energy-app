@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-12-04T18:38:58.432384+01:00",
+  "generated_at": "2026-12-05T06:38:26.726125+01:00",
   "anchor_day": "2026-12-05",
   "holdout_mae": {
    "1": 0.0214,
@@ -40,7 +40,7 @@
    },
    "weather_forecast": {
     "ok": true,
-    "info": "tot 2026-12-14"
+    "info": "tot 2026-12-15"
    },
    "track": {
     "ok": true,
@@ -56,7 +56,7 @@
    },
    "ned_snapshot": {
     "ok": true,
-    "info": "t/m 2026-12-12"
+    "info": "t/m 2026-12-13"
    },
    "forecast_sane": {
     "ok": true,
@@ -66,11 +66,11 @@
   "ok": true,
   "price_source": "energy-charts",
   "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
-  "tomorrow_published": true,
-  "generated_at": "2026-12-04T18:38:58.432384+01:00",
+  "tomorrow_published": false,
+  "generated_at": "2026-12-05T06:38:26.726125+01:00",
   "anchor_day": "2026-12-05",
-  "duration_s": 480,
-  "forecast_hours": 216,
+  "duration_s": 449,
+  "forecast_hours": 192,
   "warnings": [
    "prices_quarters",
    "wattwanneer_snapshot"
@@ -186,7 +186,7 @@
   }
  },
  "track": {
-  "generated_at": "2026-12-04T18:39:02.812205+01:00",
+  "generated_at": "2026-12-05T06:38:31.163926+01:00",
   "prices_complete": true,
   "price_gap_hours": 0,
   "periods": {
