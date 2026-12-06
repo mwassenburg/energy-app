@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-06T15:41:46Z",
+ "generated_at": "2026-12-06T17:39:37Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-06T09:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "14 uur met meer dan 10 ct/kWh afwijking: 04-12 17:00 tot 20:00, 05-12 07:00 tot 12:00, 05-12 13:00 tot 15:00, 06-12 07:00 tot 11:00. Grootste: 04-12 17:00, werkelijk 66.5 ct, D-1 50.0 ct, D-2 38.5 ct, Duitse residuele last 68.2 GW."
+   "tekst": "12 uur met meer dan 10 ct/kWh afwijking: 04-12 19:00 tot 20:00, 05-12 07:00 tot 12:00, 05-12 13:00 tot 15:00, 06-12 07:00 tot 11:00. Grootste: 04-12 19:00, werkelijk 58.6 ct, D-1 46.2 ct, D-2 35.7 ct, Duitse residuele last 65.1 GW."
   }
  ],
  "verstuurd": [],
@@ -48,20 +48,6 @@
   }
  },
  "modelfout_uren": [
-  {
-   "tijd": "2026-12-04T16:00:00Z",
-   "werkelijk": 66.48,
-   "d1": 49.98,
-   "d2": 38.48,
-   "residuele_last_de_gw": 68.2
-  },
-  {
-   "tijd": "2026-12-04T17:00:00Z",
-   "werkelijk": 64.83,
-   "d1": 47.98,
-   "d2": 36.87,
-   "residuele_last_de_gw": 67.2
-  },
   {
    "tijd": "2026-12-04T18:00:00Z",
    "werkelijk": 58.59,
@@ -239,7 +225,7 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-06T12:17:17.598725+00:00"
+   "ned_snapshot": "2026-12-06T17:38:43.113413+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
