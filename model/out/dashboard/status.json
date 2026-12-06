@@ -1,16 +1,14 @@
 {
- "generated_at": "2026-12-06T12:22:17Z",
+ "generated_at": "2026-12-06T13:01:09Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-06T09:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "17 uur met meer dan 10 ct/kWh afwijking: 04-12 14:00 tot 20:00, 05-12 07:00 tot 12:00, 05-12 13:00 tot 15:00, 06-12 07:00 tot 11:00. Grootste: 04-12 15:00, werkelijk 68.4 ct, D-1 49.5 ct, D-2 36.4 ct, Duitse residuele last 65.6 GW."
+   "tekst": "16 uur met meer dan 10 ct/kWh afwijking: 04-12 15:00 tot 20:00, 05-12 07:00 tot 12:00, 05-12 13:00 tot 15:00, 06-12 07:00 tot 11:00. Grootste: 04-12 15:00, werkelijk 68.4 ct, D-1 49.5 ct, D-2 36.4 ct, Duitse residuele last 65.6 GW."
   }
  ],
- "verstuurd": [
-  "modelfout:2026-12-06T09:00:00Z"
- ],
+ "verstuurd": [],
  "logging": {
   "dag": "2026-12-05",
   "gestart": "2026-12-04",
@@ -50,13 +48,6 @@
   }
  },
  "modelfout_uren": [
-  {
-   "tijd": "2026-12-04T13:00:00Z",
-   "werkelijk": 61.19,
-   "d1": 47.9,
-   "d2": 33.43,
-   "residuele_last_de_gw": 62.2
-  },
   {
    "tijd": "2026-12-04T14:00:00Z",
    "werkelijk": 68.38,
@@ -184,9 +175,9 @@
    "reden": null,
    "voorwaarden": "Bewaren om te toetsen mag zolang het privé blijft en niets gepubliceerd of gedeeld wordt; commercieel gebruik alleen met schriftelijke toestemming (jeroen.nl/api-voorwaarden).",
    "bron": "https://jeroen.nl/mcp (get_electricity_price_forecast)",
-   "snapshots": 2,
+   "snapshots": 3,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-05"
+   "laatste_snapshot": "2026-12-06"
   },
   {
    "id": "wattwanneer",
@@ -206,9 +197,9 @@
    "reden": null,
    "voorwaarden": "Gratis en vrij te gebruiken met bronvermelding naar stroomvoorspeller.nl (CC BY 4.0).",
    "bron": "https://stroomvoorspeller.nl/data/forecast.json",
-   "snapshots": 2,
+   "snapshots": 3,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-05"
+   "laatste_snapshot": "2026-12-06"
   },
   {
    "id": "epexpredictor",
@@ -217,9 +208,9 @@
    "reden": null,
    "voorwaarden": "Openbare dienst zonder garantie, 'fair use is expected' (BSD-3; data CC BY 4.0).",
    "bron": "https://epexpredictor.batzill.com/prices?region=NL",
-   "snapshots": 2,
+   "snapshots": 3,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-05"
+   "laatste_snapshot": "2026-12-06"
   },
   {
    "id": "stroomprijsvoorspeller",
@@ -228,9 +219,9 @@
    "reden": null,
    "voorwaarden": "Vrij te gebruiken met vermelding van 'stroomprijsvoorspeller' en de bronnen; niet vaker ophalen dan nodig.",
    "bron": "https://stroomprijsvoorspeller.nl/api/v1/voorspelling.json",
-   "snapshots": 2,
+   "snapshots": 3,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-05"
+   "laatste_snapshot": "2026-12-06"
   },
   {
    "id": "markvis",
@@ -255,7 +246,7 @@
   },
   "concurrenten": {
    "bron": "Eigen snapshot om 14:00 van wat elke partij publiceert (model/data/competitors)",
-   "laatste_snapshot": "2026-12-05"
+   "laatste_snapshot": "2026-12-06"
   },
   "residuele_last_de": {
    "bron": "ENTSO-E day-ahead verwachting: vraag min wind en zon, Duitsland"
