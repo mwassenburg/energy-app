@@ -1,8 +1,8 @@
 {
  "_meta": {
   "first": "2026-09-14",
-  "last": "2026-11-30",
-  "snapshots": 9,
+  "last": "2026-12-07",
+  "snapshots": 10,
   "unit": "markup EUR/kWh ex btw, fixed EUR/maand",
   "source": "model/data/suppliers/*.json"
  },
@@ -151,6 +151,11 @@
     "from": "2026-10-15",
     "markup": 0.0149,
     "fixed": 12.1
+   },
+   {
+    "from": "2026-12-07",
+    "markup": 0.0149,
+    "fixed": 6.05
    }
   ],
   "samsam": [
@@ -170,6 +175,11 @@
     "from": "2026-10-15",
     "markup": 0.0149,
     "fixed": 5.99
+   },
+   {
+    "from": "2026-12-07",
+    "markup": 0.0149,
+    "fixed": 6.99
    }
   ],
   "vandebron": [
@@ -196,6 +206,11 @@
     "from": "2026-10-15",
     "markup": 0.0124,
     "fixed": 7.95
+   },
+   {
+    "from": "2026-12-07",
+    "markup": 0.0124,
+    "fixed": 5.99
    }
   ],
   "zonneplan": [
