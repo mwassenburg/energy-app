@@ -1,15 +1,15 @@
 {
- "generated_at": "2026-12-07T13:31:05Z",
+ "generated_at": "2026-12-07T17:40:14Z",
  "meldingen": [
   {
-   "id": "modelfout:2026-12-07T13:00:00Z",
+   "id": "modelfout:2026-12-07T16:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "6 uur met meer dan 10 ct/kWh afwijking: 06-12 07:00 tot 11:00, 07-12 08:00 tot 09:00, 07-12 14:00 tot 15:00. Grootste: 07-12 08:00, werkelijk 65.0 ct, D-1 47.5 ct, D-2 geen ct, Duitse residuele last 67.3 GW."
+   "tekst": "9 uur met meer dan 10 ct/kWh afwijking: 06-12 07:00 tot 11:00, 07-12 08:00 tot 09:00, 07-12 14:00 tot 18:00. Grootste: 07-12 08:00, werkelijk 65.0 ct, D-1 47.5 ct, D-2 geen ct, Duitse residuele last 67.3 GW."
   }
  ],
  "verstuurd": [
-  "modelfout:2026-12-07T13:00:00Z"
+  "modelfout:2026-12-07T16:00:00Z"
  ],
  "logging": {
   "dag": "2026-12-07",
@@ -91,6 +91,27 @@
    "d1": 45.05,
    "d2": null,
    "residuele_last_de_gw": 61.2
+  },
+  {
+   "tijd": "2026-12-07T14:00:00Z",
+   "werkelijk": 37.65,
+   "d1": 49.56,
+   "d2": null,
+   "residuele_last_de_gw": 63.6
+  },
+  {
+   "tijd": "2026-12-07T15:00:00Z",
+   "werkelijk": 38.54,
+   "d1": 52.88,
+   "d2": null,
+   "residuele_last_de_gw": 63.7
+  },
+  {
+   "tijd": "2026-12-07T16:00:00Z",
+   "werkelijk": 38.18,
+   "d1": 49.49,
+   "d2": null,
+   "residuele_last_de_gw": 59.9
   }
  ],
  "partijen": [
@@ -185,17 +206,17 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-07T12:19:00.149477+00:00"
+   "ned_snapshot": "2026-12-07T17:39:26.475396+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 76.18,
+     "waarde": 75.57,
      "dag": "2026-12-07"
     },
     "eua_eur_ton": {
-     "waarde": 80.3,
+     "waarde": 79.38,
      "dag": "2026-12-07"
     },
     "kolen_eur_ton": null
