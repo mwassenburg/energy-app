@@ -1,14 +1,16 @@
 {
- "generated_at": "2026-12-07T05:38:22Z",
+ "generated_at": "2026-12-07T12:23:51Z",
  "meldingen": [
   {
-   "id": "modelfout:2026-12-06T09:00:00Z",
+   "id": "modelfout:2026-12-07T07:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "11 uur met meer dan 10 ct/kWh afwijking: 05-12 07:00 tot 12:00, 05-12 13:00 tot 15:00, 06-12 07:00 tot 11:00. Grootste: 05-12 13:00, werkelijk 24.8 ct, D-1 36.5 ct, D-2 28.9 ct, Duitse residuele last 50.4 GW."
+   "tekst": "6 uur met meer dan 10 ct/kWh afwijking: 05-12 14:00 tot 15:00, 06-12 07:00 tot 11:00, 07-12 08:00 tot 09:00. Grootste: 07-12 08:00, werkelijk 65.0 ct, D-1 47.5 ct, D-2 geen ct, Duitse residuele last 67.3 GW."
   }
  ],
- "verstuurd": [],
+ "verstuurd": [
+  "modelfout:2026-12-07T07:00:00Z"
+ ],
  "logging": {
   "dag": "2026-12-06",
   "gestart": "2026-12-04",
@@ -49,48 +51,6 @@
  },
  "modelfout_uren": [
   {
-   "tijd": "2026-12-05T06:00:00Z",
-   "werkelijk": 24.57,
-   "d1": 35.4,
-   "d2": 28.96,
-   "residuele_last_de_gw": 50.8
-  },
-  {
-   "tijd": "2026-12-05T07:00:00Z",
-   "werkelijk": 26.77,
-   "d1": 37.63,
-   "d2": 31.5,
-   "residuele_last_de_gw": 53.1
-  },
-  {
-   "tijd": "2026-12-05T08:00:00Z",
-   "werkelijk": 27.42,
-   "d1": 38.42,
-   "d2": 32.32,
-   "residuele_last_de_gw": 53.6
-  },
-  {
-   "tijd": "2026-12-05T09:00:00Z",
-   "werkelijk": 26.67,
-   "d1": 36.7,
-   "d2": 29.41,
-   "residuele_last_de_gw": 52.8
-  },
-  {
-   "tijd": "2026-12-05T10:00:00Z",
-   "werkelijk": 25.99,
-   "d1": 36.23,
-   "d2": 27.01,
-   "residuele_last_de_gw": 51.4
-  },
-  {
-   "tijd": "2026-12-05T12:00:00Z",
-   "werkelijk": 24.78,
-   "d1": 36.48,
-   "d2": 28.91,
-   "residuele_last_de_gw": 50.4
-  },
-  {
    "tijd": "2026-12-05T13:00:00Z",
    "werkelijk": 27.01,
    "d1": 38.45,
@@ -124,6 +84,13 @@
    "d1": null,
    "d2": 33.82,
    "residuele_last_de_gw": 46.5
+  },
+  {
+   "tijd": "2026-12-07T07:00:00Z",
+   "werkelijk": 65.02,
+   "d1": 47.47,
+   "d2": null,
+   "residuele_last_de_gw": 67.3
   }
  ],
  "partijen": [
@@ -203,11 +170,11 @@
  "bronnen": {
   "werkelijk": {
    "bron": "EPEX day-ahead NL via energy-charts.info (Fraunhofer ISE), kaal, ct/kWh",
-   "laatste_waarde": "2026-12-07T22:00:00Z"
+   "laatste_waarde": "2026-12-08T22:00:00Z"
   },
   "model": {
    "bron": "Stroomsignaal-model, run van 13:10 (model/out/forecast_history.parquet)",
-   "laatste_run": "2026-12-06T12:17:13Z"
+   "laatste_run": "2026-12-07T12:18:55Z"
   },
   "concurrenten": {
    "bron": "Eigen snapshot om 14:00 van wat elke partij publiceert (model/data/competitors)",
@@ -218,18 +185,18 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-07T05:37:30.620403+00:00"
+   "ned_snapshot": "2026-12-07T12:19:00.149477+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 80.2,
-     "dag": "2026-12-04"
+     "waarde": 76.18,
+     "dag": "2026-12-07"
     },
     "eua_eur_ton": {
-     "waarde": 80.46,
-     "dag": "2026-12-04"
+     "waarde": 80.3,
+     "dag": "2026-12-07"
     },
     "kolen_eur_ton": null
    }
