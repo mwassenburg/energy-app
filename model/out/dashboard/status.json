@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T13:31:05Z",
+ "generated_at": "2026-12-08T17:42:45Z",
  "meldingen": [
   {
    "id": "logging:2026-12-08:jeroen:ongewijzigd",
@@ -16,16 +16,14 @@
    "tekst": "De voorspelling is gelijk aan die van gisteren; de bron is niet ververst."
   },
   {
-   "id": "modelfout:2026-12-08T13:00:00Z",
+   "id": "modelfout:2026-12-08T14:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "10 uur met meer dan 10 ct/kWh afwijking: 07-12 08:00 tot 09:00, 07-12 14:00 tot 18:00, 08-12 07:00 tot 10:00, 08-12 13:00 tot 15:00. Grootste: 07-12 08:00, werkelijk 65.0 ct, D-1 47.5 ct, D-2 geen ct, Duitse residuele last 67.3 GW."
+   "tekst": "11 uur met meer dan 10 ct/kWh afwijking: 07-12 08:00 tot 09:00, 07-12 14:00 tot 18:00, 08-12 07:00 tot 10:00, 08-12 13:00 tot 16:00. Grootste: 07-12 08:00, werkelijk 65.0 ct, D-1 47.5 ct, D-2 geen ct, Duitse residuele last 67.3 GW."
   }
  ],
  "verstuurd": [
-  "logging:2026-12-08:jeroen:ongewijzigd",
-  "logging:2026-12-08:stroomprijsvoorspeller:ongewijzigd",
-  "modelfout:2026-12-08T13:00:00Z"
+  "modelfout:2026-12-08T14:00:00Z"
  ],
  "logging": {
   "dag": "2026-12-08",
@@ -135,6 +133,13 @@
    "d1": 35.46,
    "d2": 41.6,
    "residuele_last_de_gw": 53.8
+  },
+  {
+   "tijd": "2026-12-08T14:00:00Z",
+   "werkelijk": 32.78,
+   "d1": 42.38,
+   "d2": 45.54,
+   "residuele_last_de_gw": 56.6
   }
  ],
  "partijen": [
@@ -229,7 +234,7 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-08T12:16:42.919620+00:00"
+   "ned_snapshot": "2026-12-08T17:41:49.291129+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
@@ -239,7 +244,7 @@
      "dag": "2026-12-07"
     },
     "eua_eur_ton": {
-     "waarde": 79.0,
+     "waarde": 77.73,
      "dag": "2026-12-08"
     },
     "kolen_eur_ton": null
