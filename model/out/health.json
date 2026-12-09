@@ -2,7 +2,7 @@
  "checks": {
   "prices_epex": {
    "ok": true,
-   "info": "laatste uur 2026-12-09T23:00:00+01:00"
+   "info": "laatste uur 2026-12-10T23:00:00+01:00"
   },
   "prices_complete": {
    "ok": true,
@@ -14,7 +14,7 @@
   },
   "price_source": {
    "ok": true,
-   "info": "energy-charts (Fraunhofer ISE); fouten: EnergyZero: giving up on https://api.energyzero.nl/v1/energyprices"
+   "info": "energy-charts (Fraunhofer ISE); aanvulling EnergyZero, 24 uur tot 10-12 23:00"
   },
   "weather_archive": {
    "ok": true,
@@ -48,11 +48,11 @@
  "ok": true,
  "price_source": "energy-charts",
  "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
- "tomorrow_published": false,
- "generated_at": "2026-12-09T06:41:34.329276+01:00",
- "anchor_day": "2026-12-09",
- "duration_s": 631,
- "forecast_hours": 192,
+ "tomorrow_published": true,
+ "generated_at": "2026-12-09T13:17:20.392501+01:00",
+ "anchor_day": "2026-12-10",
+ "duration_s": 387,
+ "forecast_hours": 216,
  "warnings": [
   "prices_quarters",
   "wattwanneer_snapshot"
