@@ -1,20 +1,6 @@
 {
- "generated_at": "2026-12-09T13:01:19Z",
+ "generated_at": "2026-12-09T13:31:10Z",
  "meldingen": [
-  {
-   "id": "logging:2026-12-08:jeroen:ongewijzigd",
-   "soort": "logging",
-   "partij": "Jeroen.nl",
-   "titel": "Logging Jeroen.nl: snapshot van 08-12 ongewijzigd",
-   "tekst": "De voorspelling is gelijk aan die van gisteren; de bron is niet ververst."
-  },
-  {
-   "id": "logging:2026-12-08:stroomprijsvoorspeller:ongewijzigd",
-   "soort": "logging",
-   "partij": "Stroomprijsvoorspeller",
-   "titel": "Logging Stroomprijsvoorspeller: snapshot van 08-12 ongewijzigd",
-   "tekst": "De voorspelling is gelijk aan die van gisteren; de bron is niet ververst."
-  },
   {
    "id": "modelfout:2026-12-09T08:00:00Z",
    "soort": "modelfout",
@@ -24,15 +10,15 @@
  ],
  "verstuurd": [],
  "logging": {
-  "dag": "2026-12-08",
+  "dag": "2026-12-09",
   "gestart": "2026-12-04",
   "partijen": {
    "jeroen": {
     "name": "Jeroen.nl",
-    "ok": false,
-    "problem": "ongewijzigd",
-    "detail": "De voorspelling is gelijk aan die van gisteren; de bron is niet ververst.",
-    "fetched_at": "2026-12-08T02:55:51Z",
+    "ok": true,
+    "problem": null,
+    "detail": "144 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-09T00:00:35Z",
     "forecast_hours": 144.0
    },
    "stroomvoorspeller": {
@@ -40,23 +26,23 @@
     "ok": true,
     "problem": null,
     "detail": "168 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-08T02:55:51Z",
+    "fetched_at": "2026-12-09T00:00:35Z",
     "forecast_hours": 168.0
    },
    "epexpredictor": {
     "name": "EpexPredictor",
     "ok": true,
     "problem": null,
-    "detail": "148 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-08T02:55:51Z",
-    "forecast_hours": 147.8
+    "detail": "142 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-09T00:00:35Z",
+    "forecast_hours": 142.2
    },
    "stroomprijsvoorspeller": {
     "name": "Stroomprijsvoorspeller",
-    "ok": false,
-    "problem": "ongewijzigd",
-    "detail": "De voorspelling is gelijk aan die van gisteren; de bron is niet ververst.",
-    "fetched_at": "2026-12-08T02:55:51Z",
+    "ok": true,
+    "problem": null,
+    "detail": "144 uur voorspelling, per uur.",
+    "fetched_at": "2026-12-09T00:00:35Z",
     "forecast_hours": 144.0
    }
   }
@@ -238,7 +224,7 @@
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 76.01,
+     "waarde": 76.03,
      "dag": "2026-12-09"
     },
     "eua_eur_ton": {
