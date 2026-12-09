@@ -14,7 +14,7 @@
   },
   "price_source": {
    "ok": true,
-   "info": "energy-charts (Fraunhofer ISE)"
+   "info": "energy-charts (Fraunhofer ISE); fouten: EnergyZero: giving up on https://api.energyzero.nl/v1/energyprices"
   },
   "weather_archive": {
    "ok": true,
@@ -22,7 +22,7 @@
   },
   "weather_forecast": {
    "ok": true,
-   "info": "tot 2026-12-18"
+   "info": "tot 2026-12-19"
   },
   "track": {
    "ok": true,
@@ -38,7 +38,7 @@
   },
   "ned_snapshot": {
    "ok": true,
-   "info": "t/m 2026-12-16"
+   "info": "t/m 2026-12-17"
   },
   "forecast_sane": {
    "ok": true,
@@ -49,9 +49,9 @@
  "price_source": "energy-charts",
  "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
  "tomorrow_published": false,
- "generated_at": "2026-12-09T00:45:09.032287+01:00",
+ "generated_at": "2026-12-09T06:41:34.329276+01:00",
  "anchor_day": "2026-12-09",
- "duration_s": 476,
+ "duration_s": 631,
  "forecast_hours": 192,
  "warnings": [
   "prices_quarters",
