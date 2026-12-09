@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-09T13:17:22.580467+01:00",
+ "generated_at": "2026-12-09T18:39:58.373846+01:00",
  "prices_complete": true,
  "price_gap_hours": 0,
  "periods": {
@@ -816,13 +816,13 @@
   }
  },
  "wattwanneer_self_reported": {
-  "generated_at": "2026-12-08T13:20:53.329586+01:00",
+  "generated_at": "2026-12-09T14:21:25.292689+01:00",
   "n_hours": 168,
-  "mae": 0.0767,
-  "within5": 0.56,
+  "mae": 0.0818,
+  "within5": 0.48200000000000004,
   "direction": 0.743,
-  "bullseye": 0.375,
-  "window_dh": 3.75
+  "bullseye": 0.5,
+  "window_dh": 3.625
  },
  "wattwanneer_scored_by_us": {
   "days": 7,
@@ -830,7 +830,7 @@
   "n_hours": 0,
   "headline": null
  },
- "verdict_vs_self_reported": "slechter",
+ "verdict_vs_self_reported": "gelijkwaardig",
  "verdict_apples_to_apples": null,
  "note": "Verdict needs >= 5 days of live history (120 hours). Horizon 1 = forecast made the day before day-ahead publication. bullseye_1h = cheapest 3h window within one hour of the real one; window_cost = EUR/kWh paid extra by charging in our window."
 }
