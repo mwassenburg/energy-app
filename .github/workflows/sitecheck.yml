@@ -27,15 +27,32 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20   # tot 10 min wachten op de deploy, daarna de metingen
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 50
 
+      # Wachten tot de deploy bij is, in plaats van een vaste sleep 180: die gaf bij een trage deploy
+      # een vals "deploy_achter" met een ntfy-alarm. Verwacht wordt de generated_at van de forecast in
+      # deze checkout (main). Hooguit 10 min, elke 20 s; staat hij al live, dan meteen door.
+      # Niet wachten als er niets te verwachten valt: is de laatste Forecast-commit ouder dan de
+      # 20 minuten die sitecheck.py een deploy gunt (DEPLOY_LAG_MINUTES), dan is achterlopen al het
+      # oordeel en levert wachten niets op. Dat is het geval bij een workflow_dispatch of de cron
+      # zonder recente forecast. Na een forecast-run (workflow_run) wacht hij altijd: daily.yml
+      # bevestigt de deploy sinds 22 nov zelf, dus meestal is hij er al.
       - name: Wachten op de Vercel-deploy
-        if: github.event_name == 'workflow_run'
-        run: sleep 180
+        run: |
+          expect=$(jq -r '.meta.generated_at // empty' app/assets/forecast.json)
+          [ -n "$expect" ] || { echo "geen generated_at in de checkout; niet wachten"; exit 0; }
+          last=$(git log -1 --format=%ct --grep '^Forecast' HEAD || true)
+          age=$(( $(date +%s) - ${last:-0} ))
+          if [ "${{ github.event_name }}" != "workflow_run" ] && [ "$age" -gt 1200 ]; then
+            echo "laatste Forecast-commit is $((age / 60)) min oud; niet wachten"
+            exit 0
+          fi
+          # Exit 2 (time-out) is geen fout van deze stap: het oordeel valt in de volgende.
+          python3 .github/scripts/live_forecast.py wait --expect "$expect" --timeout 600 --interval 20 || true
 
       - name: Live site ophalen en beoordelen
         id: probe

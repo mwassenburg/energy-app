@@ -107,7 +107,9 @@ jobs:
           tail -5 "$LOG"
 
       # Vercel is connected to the repo: this commit triggers the web deploy (see app/vercel.json).
+      # Daar vertrouwen we niet blind op: de stap "Deploy bevestigen" hieronder kijkt of hij live komt.
       - name: Commit refreshed data and forecast
+        id: commit
         if: steps.guard.outputs.run == 'true'
         run: |
           git config user.name "wattnu-bot"
@@ -116,7 +118,12 @@ jobs:
           [ -d model/data/ned ] && git add model/data/ned || true
           git add model/out/forecast.json model/out/forecast-intern.json model/out/track.json model/out/health.json model/out/records.json model/out/forecast_history.parquet app/assets/forecast.json app/assets/forecast-intern.json app/assets/records.json
           git add model/data/weather_runs_log.csv 2>/dev/null || true
-          git diff --cached --quiet || git commit -m "Forecast $(date -u +"%F %H:%M") UTC"
+          if git diff --cached --quiet; then
+            echo "Niets te committen; geen deploy te verwachten"
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "Forecast $(date -u +"%F %H:%M") UTC"
           # main kan verschoven zijn terwijl het model draaide (de run duurt 6 tot 8 minuten, en in
           # die tijd kan er een commit bij komen). Een kale git push wordt dan geweigerd en de hele
           # run is voor niets geweest: op 24 okt 13:15 ging zo de prijzenrun verloren. Daarom
@@ -135,10 +142,58 @@ jobs:
             echo "::error::kon de forecast niet pushen; main is blijven verschuiven of de rebase liep vast"
             exit 1
           fi
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "generated_at=$(jq -r '.meta.generated_at' app/assets/forecast.json)" >> "$GITHUB_OUTPUT"
+
+      # Deploy bevestigen. Op 22 nov 2026 miste de Git-koppeling van Vercel forecast-commit 78bbb16
+      # volledig: geen deploy, ook geen mislukte, dus geen mail. Het viel pas op in de Sitecheck. Nu
+      # wacht de run tot de live generated_at gelijk is aan wat hij net pushte (elke 20 s, hooguit
+      # 10 min). Komt hij niet, dan de Deploy Hook van Vercel (secret VERCEL_DEPLOY_HOOK_URL, zie
+      # docs/draaiboek.md 3.9) en nog eens 10 min. Lukt ook dat niet: ntfy en een rode run.
+      # Vergelijken op generated_at en niet op commit: een run die door de uitkomstcontrole (D28)
+      # geen nieuwe forecast schreef, pusht wel data maar verandert de live versie niet, en is dus
+      # meteen klaar. De pushstap hieronder wacht hierdoor niet meer zelf.
+      - name: Deploy bevestigen
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          EXPECT: ${{ steps.commit.outputs.generated_at }}
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+          TOPIC: ${{ secrets.ALERT_NTFY_TOPIC }}
+          WAIT_SECONDS: "600"
+          POLL_SECONDS: "20"
+        run: |
+          poll() { python3 .github/scripts/live_forecast.py wait --expect "$EXPECT" --timeout "$WAIT_SECONDS" --interval "$POLL_SECONDS"; }
+          poll && exit 0
+          if [ -n "$HOOK" ]; then
+            echo "::warning::deploy niet live na ${WAIT_SECONDS} s; Vercel Deploy Hook aanroepen"
+            # De URL zelf is het geheim: niet in de log zetten.
+            code=$(curl -sS -m 30 -o /dev/null -w '%{http_code}' -X POST "$HOOK" || echo 000)
+            echo "deploy hook: HTTP $code"
+            poll && { echo "::warning::live na de Deploy Hook; de Git-koppeling van Vercel miste de commit"; exit 0; }
+            how="ook niet na de Deploy Hook (HTTP $code)"
+          else
+            echo "::warning::VERCEL_DEPLOY_HOOK_URL ontbreekt als GitHub-secret; geen tweede kans. Zie docs/draaiboek.md 3.9."
+            how="en er is geen Deploy Hook ingesteld"
+          fi
+          msg="forecast $EXPECT staat niet live, $how. Vercel → Deployments → Redeploy, of een lege commit op main."
+          echo "::error::$msg"
+          if [ -n "$TOPIC" ]; then
+            body=$(printf '%s\n\nhttps://github.com/%s/actions/runs/%s' "$msg" "${{ github.repository }}" "${{ github.run_id }}")
+            ntfy=$(curl -sS -o /dev/null -w '%{http_code}' \
+              -H "Title: WattNu: deploy niet live" -H 'Priority: high' -H 'Tags: rotating_light' \
+              -d "$body" "https://ntfy.sh/$TOPIC" || echo 000)
+            echo "ntfy: HTTP $ntfy"
+          else
+            echo "::warning::ALERT_NTFY_TOPIC ontbreekt als GitHub-secret; alleen gelogd. Zie docs/draaiboek.md."
+          fi
+          exit 1
 
       # Pushmeldingen: één per abonnee per dag, zodra een run voor het eerst de prijzen van morgen heeft
-      # (ankerdag springt naar morgen). Wacht tot Vercel de nieuwe forecast live heeft (409 = nog niet vers),
-      # dan api/push/send met PUSH_SECRET (GitHub secret). send.ts slaat abonnees over die vandaag al iets kregen.
+      # (ankerdag springt naar morgen). "Deploy bevestigen" heeft de nieuwe forecast al live gezien (en
+      # faalt die stap, dan draait deze niet: meldingen over een oude voorspelling heeft niemand iets aan).
+      # Daarna api/push/send met PUSH_SECRET (GitHub secret). Een 409 (nog niet vers) kan dan alleen nog
+      # een functie-instantie zijn die achterloopt, dus een korte herkansing volstaat.
+      # send.ts slaat abonnees over die vandaag al iets kregen.
       - name: Pushmeldingen (prijzen van morgen binnen)
         if: steps.guard.outputs.run == 'true'
         env:
@@ -153,12 +208,11 @@ jobs:
             echo "Geen nieuwe morgenprijzen in deze run; geen meldingen"; exit 0
           fi
           if [ -z "$PUSH_SECRET" ]; then echo "PUSH_SECRET ontbreekt; meldingen overgeslagen"; exit 0; fi
-          sleep 240
-          for i in 1 2 3 4; do
+          for i in 1 2 3; do
             code=$(curl -s -o /tmp/push.json -w '%{http_code}' -X POST -H "Authorization: Bearer $PUSH_SECRET" https://wattnu.vercel.app/api/push/send)
             echo "poging $i: HTTP $code $(cat /tmp/push.json)"
             [ "$code" = "200" ] && exit 0
-            [ "$code" = "409" ] && sleep 120 && continue
+            [ "$code" = "409" ] && sleep 60 && continue
             exit 1
           done
           echo "::warning::Pushmeldingen niet verstuurd: forecast was nog niet live"
