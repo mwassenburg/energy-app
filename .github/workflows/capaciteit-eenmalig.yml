@@ -1,0 +1,34 @@
+name: Uitvaldata eenmalig ophalen (test)
+
+# Eenmalige run voor de test "beschikbare capaciteit boven de knik". Draait alleen op de werkbranch en alleen als het
+# ophaalscript wijzigt. Schrijft model/experiments/data/uitval.parquet terug naar dezelfde branch. Raakt main niet.
+on:
+  push:
+    branches: ["claude/project-thread-se0kea"]
+    paths: ["model/experiments/capaciteit_fetch.py", ".github/workflows/capaciteit-eenmalig.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install entsoe-py pyarrow
+      - name: Ophalen
+        working-directory: model
+        run: python experiments/capaciteit_fetch.py 2026-08-01 2026-12-18 experiments/data/uitval.parquet
+      - name: Terugschrijven naar de werkbranch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f model/experiments/data/uitval.parquet
+          git commit -m "Uitvaldata ENTSO-E voor de test beschikbare capaciteit"
+          git push
