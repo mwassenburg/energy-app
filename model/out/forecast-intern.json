@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-12-10T13:17:31.702692+01:00",
+  "generated_at": "2026-12-10T18:43:28.587416+01:00",
   "anchor_day": "2026-12-11",
   "holdout_mae": {
    "1": 0.0214,
@@ -32,7 +32,7 @@
    },
    "price_source": {
     "ok": true,
-    "info": "energy-charts (Fraunhofer ISE); aanvulling EnergyZero, 24 uur tot 11-12 23:00"
+    "info": "energy-charts (Fraunhofer ISE)"
    },
    "weather_archive": {
     "ok": true,
@@ -48,7 +48,7 @@
    },
    "hybride_schaduw": {
     "ok": true,
-    "info": "168 uur opgeslagen (168 totaal); dag +1 boom 22.5 ct, hybride 20.6 ct; met gasschaal"
+    "info": "168 uur opgeslagen (336 totaal); dag +1 boom 22.1 ct, hybride 19.7 ct; met gasschaal; 18 punten: 19.8 ct"
    },
    "track": {
     "ok": true,
@@ -59,8 +59,8 @@
     "error": "ValueError: geen uurrijen gevonden; sleutels: ['api', 'error', 'fout', 'gratis', 'home_assistant', 'uitleg', 'voorwaarden']; laatste bestand 2026-11-26"
    },
    "entsoe": {
-    "ok": true,
-    "info": "geladen"
+    "ok": false,
+    "info": "geen token of niet bereikbaar (optioneel)"
    },
    "ned_snapshot": {
     "ok": true,
@@ -75,9 +75,9 @@
   "price_source": "energy-charts",
   "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
   "tomorrow_published": true,
-  "generated_at": "2026-12-10T13:17:31.702692+01:00",
+  "generated_at": "2026-12-10T18:43:28.587416+01:00",
   "anchor_day": "2026-12-11",
-  "duration_s": 399,
+  "duration_s": 747,
   "forecast_hours": 216,
   "warnings": [
    "prices_quarters",
@@ -194,7 +194,7 @@
   }
  },
  "track": {
-  "generated_at": "2026-12-10T13:17:34.231538+01:00",
+  "generated_at": "2026-12-10T18:43:31.841699+01:00",
   "prices_complete": true,
   "price_gap_hours": 0,
   "periods": {
@@ -1011,11 +1011,11 @@
    }
   },
   "wattwanneer_self_reported": {
-   "generated_at": "2026-12-09T14:21:25.292689+01:00",
+   "generated_at": "2026-12-10T13:21:31.470071+01:00",
    "n_hours": 168,
-   "mae": 0.0818,
-   "within5": 0.48200000000000004,
-   "direction": 0.743,
+   "mae": 0.0747,
+   "within5": 0.47,
+   "direction": 0.7490000000000001,
    "bullseye": 0.5,
    "window_dh": 3.625
   },
