@@ -1,0 +1,119 @@
+"""Hybride voorspelling in de schaduw (hybride.py) en de schakelaar van de bias-laag.
+
+De schaduwrun wordt niet gepubliceerd, maar wel elke run bewaard en over twee weken beoordeeld.
+Daarom: geen voorkennis in de curve (alleen slotkoersen van voor vandaag), een terugval zonder
+gasschaal als de brandstofreeks ontbreekt of oud is, en een historie die per run van de dag de
+laatste voorspelling houdt.
+"""
+import numpy as np
+import pandas as pd
+import pytest
+
+from wattmodel import hybride
+from wattmodel.data import LOCATIONS
+from wattmodel.forecast import bias_enabled
+from wattmodel.merit import curve
+from wattmodel.model import local_day_index
+
+TZ = "Europe/Amsterdam"
+TODAY = pd.Timestamp("2026-11-20")
+PARAMS = (1.3, 0.02, 0.25, 57.0)   # niveau, helling, extra, knik: prijs gedeeld door de gaskostprijs
+
+
+def hours(start: str, end: str) -> pd.DatetimeIndex:
+    return pd.date_range(pd.Timestamp(start, tz=TZ), pd.Timestamp(end, tz=TZ), freq="h", inclusive="left").tz_convert("UTC")
+
+
+def fuels(last: str = "2026-11-19", ttf: float = 80.0) -> pd.DataFrame:
+    days = pd.bdate_range("2026-09-01", last)
+    return pd.DataFrame({"ttf_eur_mwh": ttf, "eua_eur_ton": 80.0}, index=days)
+
+
+def market(gc_ct: float) -> tuple[pd.Series, pd.Series]:
+    """Prijs die de curve exact volgt, met een residuele last die tussen 25 en 68 GW slingert."""
+    idx = hours("2026-09-10", "2026-11-21")
+    rl = pd.Series(46 + 22 * np.sin(np.arange(len(idx)) / 9.0), index=idx)
+    return pd.Series(curve(rl.values, *PARAMS) * gc_ct / 100, index=idx), rl
+
+
+def test_bias_laag_staat_standaard_uit(monkeypatch):
+    monkeypatch.delenv("WATT_BIAS", raising=False)
+    assert bias_enabled() is False
+    monkeypatch.setenv("WATT_BIAS", "on")
+    assert bias_enabled() is True
+
+
+def test_gaskostprijs_trekt_het_weekend_door():
+    gc = hybride.gas_cost(fuels())
+    assert gc.loc["2026-11-14"] == pytest.approx(gc.loc["2026-11-13"])          # zaterdag = vrijdag
+    assert gc.loc["2026-11-13"] == pytest.approx((80 / 0.55 + 80 * 0.37) / 10)  # ct/kWh
+
+
+def test_curve_vindt_de_knik_terug_en_schaalt_met_gas():
+    gc_ct = float(hybride.gas_cost(fuels()).iloc[-1])
+    prices, rl = market(gc_ct)
+    rl_hat = pd.Series([40.0, 57.0, 65.0], index=hours("2026-11-22 08:00", "2026-11-22 11:00"))
+    c, scaled = hybride.curve_forecast(rl_hat, prices, rl, fuels(), TODAY)
+    assert scaled
+    assert c.values * 100 == pytest.approx(curve(rl_hat.values, *PARAMS) * gc_ct, rel=0.02)
+    assert c.iloc[2] - c.iloc[1] > 5 * (c.iloc[1] - c.iloc[0]) / 17 * 8   # boven de knik veel steiler
+
+
+def test_curve_gebruikt_geen_slotkoers_van_vandaag_of_later():
+    """Een koers van vandaag (of een fout doorgetrokken toekomst) mag het niveau niet bepalen."""
+    f = fuels()
+    gc_ct = float(hybride.gas_cost(f).iloc[-1])
+    prices, rl = market(gc_ct)
+    rl_hat = pd.Series([40.0], index=hours("2026-11-22 08:00", "2026-11-22 09:00"))
+    base, _ = hybride.curve_forecast(rl_hat, prices, rl, f, TODAY)
+    f2 = f.copy()
+    f2.loc[TODAY] = {"ttf_eur_mwh": 300.0, "eua_eur_ton": 80.0}
+    later, _ = hybride.curve_forecast(rl_hat, prices, rl, f2, TODAY)
+    assert later.iloc[0] == pytest.approx(base.iloc[0], rel=0.01)
+
+
+@pytest.mark.parametrize("bron", [None, "oud"])
+def test_zonder_bruikbare_brandstofreeks_valt_de_curve_terug_op_ct(bron):
+    prices, rl = market(17.5)
+    f = None if bron is None else fuels(last="2026-10-30")   # drie weken oud
+    rl_hat = pd.Series([40.0, 65.0], index=hours("2026-11-22 08:00", "2026-11-22 10:00"))
+    c, scaled = hybride.curve_forecast(rl_hat, prices, rl, f, TODAY)
+    assert not scaled
+    assert c.values * 100 == pytest.approx(curve(rl_hat.values, *PARAMS) * 17.5, rel=0.03)
+
+
+def test_record_houdt_per_run_van_de_dag_de_laatste(tmp_path):
+    idx = local_day_index(pd.Timestamp("2026-11-22"))
+    sh = pd.DataFrame({"horizon": 1, "boom": 0.20, "curve": 0.30, "boom_rl": 0.22, "hybride_licht": 0.25,
+                       "hybride": 0.26, "rl_hat": 50.0, "gasschaal": True}, index=idx)
+    path = tmp_path / "s.parquet"
+    middag = pd.Timestamp("2026-11-20 13:15", tz=TZ)
+    hybride.record(sh, pd.Timestamp("2026-11-21"), path, now=middag)
+    hybride.record(sh.assign(hybride=0.28), pd.Timestamp("2026-11-21"), path, now=middag + pd.Timedelta(hours=1))
+    h = hybride.record(sh, pd.Timestamp("2026-11-21"), path, now=pd.Timestamp("2026-11-20 18:35", tz=TZ))
+    assert len(h) == 48 and set(h["slot"]) == {"middag", "avond"}
+    assert (h[h["slot"] == "middag"]["hybride"] == 0.28).all()
+    prices = pd.Series(0.24, index=idx)
+    s = hybride.score(prices, path)
+    assert s.loc[1, "uren"] == 24 and s.loc[1, "boom_fout"] == pytest.approx(4.0) and s.loc[1, "hybride_boven_10ct"] == 0
+
+
+def test_schaduw_zonder_tweede_boommodel():
+    """De lichte variant (gepubliceerd boommodel gemiddeld met de curve) op klein, verzonnen weer."""
+    rng = np.random.default_rng(1)
+    idx = hours("2026-08-01", "2026-11-29")
+    cols = [f"{loc}_{v}" for loc in LOCATIONS for v in ("temperature_2m", "wind_speed_100m", "shortwave_radiation", "cloud_cover")]
+    w = pd.DataFrame(rng.uniform(0, 40, (len(idx), len(cols))), index=idx, columns=cols).astype("float32")
+    wind = w[[c for c in cols if c.endswith("wind_speed_100m")]].mean(axis=1)
+    rl = (70 - 1.5 * wind).clip(lower=5)                               # GW: weinig wind is veel residuele last
+    known = idx[idx < hours("2026-11-21", "2026-11-22")[0]]
+    fund = pd.DataFrame({"load_fc_de": 70000.0, "wind_on_fc_de": (70 - rl) * 1000, "wind_off_fc_de": 0.0,
+                         "solar_fc_de": 0.0}, index=idx).loc[known]
+    gc_ct = float(hybride.gas_cost(fuels()).iloc[-1])
+    prices = pd.Series(curve(rl.loc[known].values, *PARAMS) * gc_ct / 100, index=known)
+    target = local_day_index(pd.Timestamp("2026-11-22"))
+    boom = pd.DataFrame({"forecast": 0.20, "horizon": 1}, index=target)
+    sh = hybride.shadow(prices, w.loc[known], w, pd.Timestamp("2026-11-21"), boom, fund, fuels(), today=pd.Timestamp("2026-11-20", tz=TZ), with_tree=False)
+    assert len(sh) == 24 and sh["rl_hat"].notna().all() and sh["boom_rl"].isna().all()
+    assert sh["hybride_licht"].values == pytest.approx(((sh["boom"] + sh["curve"]) / 2).values)
+    assert (sh["rl_hat"] - rl.reindex(target)).abs().mean() < 6       # de schatting volgt het weer

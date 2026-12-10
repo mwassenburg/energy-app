@@ -253,6 +253,11 @@ def public_health(health: dict) -> dict:
     return out
 
 
+def bias_enabled() -> bool:
+    """De bias-laag staat uit tenzij WATT_BIAS=on (besluit 10 dec 2026, Modelrapport aanvulling 3.7)."""
+    return os.environ.get("WATT_BIAS", "off").lower() == "on"
+
+
 # Controles die mogen falen zonder melding: optioneel zonder sleutel, of informatief.
 QUIET_CHECKS = {"entsoe", "price_source"}
 
@@ -355,10 +360,23 @@ def run(retrain: bool = True) -> dict:
         model.holdout_mae = {int(k): v["mae"] for k, v in json.loads((OUT / "metrics.json").read_text())["by_horizon"].items()}
     fc = model.forecast_week(prices, weather, anchor)
 
+    # Bias-laag: sinds 10 dec 2026 standaard uit. Over 5 okt t/m 9 dec gaf hij geen lagere fout en
+    # wel meer uren met meer dan 10 ct afwijking (live D-1: 65 zonder, 77 met), en na 3 en 4 dec telde
+    # hij een week lang tot 5 ct op (Modelrapport aanvulling 3.7). De historie blijft beide kolommen
+    # vullen; met de laag uit zijn ze gelijk. Terugzetten: WATT_BIAS=on.
     bias = BiasCorrector(OUT / "forecast_history.parquet")
     fc["raw"] = fc["forecast"]
-    fc["forecast"] = bias.apply(fc["forecast"], prices)
+    if bias_enabled():
+        fc["forecast"] = bias.apply(fc["forecast"], prices)
+    health["checks"]["bias_layer"] = {"ok": True, "info": "aan (WATT_BIAS=on)" if bias_enabled() else "uit"}
     bias.record(fc, anchor, prices_complete=health["checks"].get("prices_complete", {}).get("ok", True))
+
+    # Hybride voorspelling in de schaduw (hybride.py): uitrekenen en bewaren, niet publiceren.
+    # Mag de run nooit stoppen; een fout komt als waarschuwing in health.json.
+    if os.environ.get("WATT_SCHADUW", "1") != "0":
+        from . import hybride
+        check("hybride_schaduw", lambda: hybride.run(prices, era5, weather, anchor, fc[["raw", "horizon"]].rename(columns={"raw": "forecast"}),
+                                                     model.fundamentals), required=False)
 
     now = pd.Timestamp.now(tz="UTC").floor("h")
     known = prices[prices.index >= now.tz_convert(TZ).normalize().tz_convert("UTC")]

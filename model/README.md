@@ -21,9 +21,15 @@ Note: the Open-Meteo archive rate-limits shared cloud IPs; `data/fetch_weather.p
 are standalone downloaders you can run from a laptop.
 
 Pipeline: `data.py` (loaders/cache) -> `features.py` (calendar, sun position, weather, anchor-day lags) ->
-`model.py` (one HGB per horizon 1..7, recency-weighted) -> `bias.py` (7-day per-hour/daytype correction) ->
+`model.py` (one HGB per horizon 1..7, recency-weighted) -> `bias.py` (7-day per-hour/daytype correction; off since 10 Dec 2026, `WATT_BIAS=on` turns it back on) ->
 `forecast.py` (JSON for API/app). `metrics.py` implements the four WattWanneer track-record metrics.
 
 ENTSO-E (optional): put your Transparency Platform token in `model/.env` as `ENTSOE_TOKEN=...` (see `.env.example`).
 It is then used as fallback price source and `entsoe.load_fundamentals()` gives day-ahead load/wind/solar forecasts
 for NL and DE. As model features they measured no gain (same finding as WattWanneer), so `use_fundamentals` is off by default.
+
+Hybride in de schaduw (sinds 10 dec 2026): `hybride.py` rekent bij elke run een hybride voorspelling uit (boommodel
+gemiddeld met een schaarstecurve op de geschatte Duitse residuele last maal de gaskostprijs) en bewaart die in
+`data/hybride_schaduw.parquet`. Die wordt niet gepubliceerd. `python -m wattmodel.hybride` toont de afwijking per
+variant; `WATT_SCHADUW=0` zet de schaduwrun uit, `WATT_SCHADUW_BOOM=0` slaat het tweede boommodel over.
+De backtest erachter staat in `experiments/hybride_stap_a.py`, `_b.py` en `_c.py` (Modelrapport aanvulling 3.7).
