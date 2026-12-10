@@ -117,3 +117,86 @@ def test_schaduw_zonder_tweede_boommodel():
     assert len(sh) == 24 and sh["rl_hat"].notna().all() and sh["boom_rl"].isna().all()
     assert sh["hybride_licht"].values == pytest.approx(((sh["boom"] + sh["curve"]) / 2).values)
     assert (sh["rl_hat"] - rl.reindex(target)).abs().mean() < 6       # de schatting volgt het weer
+
+
+# --- 18 weerpunten en de curve over de foutmarge (test C2, 10 dec 2026) ---------------------------------
+
+def _weer(idx, locs, seed):
+    rng = np.random.default_rng(seed)
+    cols = [f"{loc}_{v}" for loc in locs for v in ("temperature_2m", "wind_speed_100m", "shortwave_radiation", "cloud_cover")]
+    return pd.DataFrame(rng.uniform(0, 40, (len(idx), len(cols))), index=idx, columns=cols).astype("float32")
+
+
+def test_verwachte_curve_ligt_boven_de_puntcurve_rond_de_knik():
+    """Boven de knik is de curve steil: met een foutmarge is de verwachte prijs hoger dan de prijs bij de
+    verwachte last. Ver onder de knik en zonder marge verandert er niets."""
+    idx = hours("2026-11-22", "2026-11-23")[:3]
+    rl_hat, horizon = pd.Series([30.0, 56.0, 30.0], index=idx), pd.Series([1, 1, 2], index=idx)
+    spreads = {1: np.array([-5.0, 0.0, 5.0])}
+    e = hybride.expected_curve(rl_hat, horizon, PARAMS, 18.0, spreads)
+    punt = curve(rl_hat.values, *PARAMS) * 18.0 / 100
+    assert e.iloc[0] == pytest.approx(punt[0])                         # lineair stuk: gemiddelde is de puntwaarde
+    assert e.iloc[1] == pytest.approx(punt[1] + 0.25 * 4.0 / 3 * 18.0 / 100)   # alleen +5 GW komt 4 GW boven de knik
+    assert e.iloc[2] == pytest.approx(punt[2])                         # dag +2 heeft geen marge
+
+
+def test_foutmarge_komt_uit_de_naspeelrun_tot_er_genoeg_eigen_uren_zijn(tmp_path):
+    seed = tmp_path / "seed.csv"
+    pd.DataFrame([[-1.0, 0.0, 1.0]], index=pd.Index([1], name="horizon"), columns=["a", "b", "c"]).to_csv(seed)
+    idx = hours("2026-11-01", "2026-11-21")                            # 480 uur
+    rl = pd.Series(50.0, index=idx)
+    hist = pd.DataFrame({"horizon": 1, "rl_hat18": 47.0}, index=idx)
+    hist.index.name = "time"
+    hist.iloc[:100].to_parquet(tmp_path / "kort.parquet")
+    hist.to_parquet(tmp_path / "lang.parquet")
+    assert hybride.spread(rl, tmp_path / "kort.parquet", seed)[1].tolist() == [-1.0, 0.0, 1.0]
+    live = hybride.spread(rl, tmp_path / "lang.parquet", seed)[1]
+    assert len(live) == 39 and live == pytest.approx(3.0)              # gemeten min geschat
+    assert hybride.spread(rl, tmp_path / "geen.parquet", tmp_path / "geen.csv") == {}
+
+
+def test_bestand_met_de_foutmarge_uit_de_naspeelrun_is_bruikbaar():
+    s = hybride.spread(pd.Series(dtype=float), path=hybride.SHADOW_PATH.with_name("bestaat-niet.parquet"))
+    assert sorted(s) == list(range(1, 8)) and all(len(v) == 39 and (np.diff(v) >= 0).all() for v in s.values())
+
+
+def test_schaduw_met_18_punten_naast_de_eerste_meting():
+    """De kolommen op 18 punten komen erbij; de eerste meting is exact gelijk aan een run zonder."""
+    from wattmodel.data import LOCATIONS_DE
+    idx = hours("2026-08-01", "2026-11-29")
+    w, w_de = _weer(idx, LOCATIONS, 1), _weer(idx, LOCATIONS_DE, 2)
+    wind = w_de[[c for c in w_de if c.endswith("wind_speed_100m")]].mean(axis=1)
+    rl = (70 - 1.5 * wind).clip(lower=5)                               # de residuele last volgt alleen de extra punten
+    known = idx[idx < hours("2026-11-21", "2026-11-22")[0]]
+    fund = pd.DataFrame({"load_fc_de": 70000.0, "wind_on_fc_de": (70 - rl) * 1000, "wind_off_fc_de": 0.0,
+                         "solar_fc_de": 0.0}, index=idx).loc[known]
+    gc_ct = float(hybride.gas_cost(fuels()).iloc[-1])
+    prices = pd.Series(curve(rl.loc[known].values, *PARAMS) * gc_ct / 100, index=known)
+    target = local_day_index(pd.Timestamp("2026-11-22"))
+    boom = pd.DataFrame({"forecast": 0.20, "horizon": 1}, index=target)
+    kw = dict(today=pd.Timestamp("2026-11-20", tz=TZ), with_tree=False)
+    zonder = hybride.shadow(prices, w.loc[known], w, pd.Timestamp("2026-11-21"), boom, fund, fuels(), **kw)
+    met = hybride.shadow(prices, w.loc[known], w, pd.Timestamp("2026-11-21"), boom, fund, fuels(), **kw,
+                         era5_de=w_de.loc[known], weather_de=w_de, spreads={1: np.array([-3.0, 0.0, 3.0])})
+    eerste = ["boom", "rl_hat", "curve", "hybride_licht"]
+    pd.testing.assert_frame_equal(zonder[eerste], met[eerste])
+    assert zonder[["rl_hat18", "curve18", "hybride18_licht"]].isna().all().all()
+    assert met["rl_hat18"].notna().all()
+    assert (met["rl_hat18"] - rl.reindex(target)).abs().mean() < (met["rl_hat"] - rl.reindex(target)).abs().mean()
+    assert (met["curve18"] >= met["curve18_punt"] - 1e-9).all()
+    assert met["hybride18_licht"].values == pytest.approx(((met["boom"] + met["curve18"]) / 2).values)
+
+
+def test_oude_schaduwhistorie_zonder_nieuwe_kolommen_blijft_leesbaar(tmp_path):
+    path = tmp_path / "schaduw.parquet"
+    idx = local_day_index(pd.Timestamp("2026-11-22"))
+    oud = pd.DataFrame({"horizon": 1, "anchor_day": "2026-11-21", "run_at": pd.Timestamp("2026-11-21 12:00", tz="UTC"), "slot": "middag",
+                        "boom": 0.2, "curve": 0.2, "boom_rl": 0.2, "hybride_licht": 0.2, "hybride": 0.2, "rl_hat": 40.0, "gasschaal": True}, index=idx)
+    oud.index.name = "time"
+    oud.to_parquet(path)
+    nieuw = pd.DataFrame({"horizon": 2, "boom": 0.2, "curve": 0.2, "boom_rl": 0.2, "hybride_licht": 0.2, "hybride": 0.2, "rl_hat": 40.0,
+                          "gasschaal": True, "rl_hat18": 41.0, "curve18_punt": 0.21, "curve18": 0.22, "hybride18_licht": 0.21, "hybride18": 0.21}, index=idx)
+    h = hybride.record(nieuw, pd.Timestamp("2026-11-20"), path, now=pd.Timestamp("2026-11-20 13:30", tz=TZ))
+    assert len(h) == 48 and h["rl_hat18"].notna().sum() == 24
+    s = hybride.score(pd.Series(0.24, index=idx), path)
+    assert s.loc[1, "hybride18_boven_10ct"] == 0 and np.isnan(s.loc[1, "hybride18_fout"]) and s.loc[2, "hybride18_fout"] == pytest.approx(3.0)
