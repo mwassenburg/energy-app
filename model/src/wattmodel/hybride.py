@@ -144,9 +144,12 @@ def rl_model18(era5: pd.DataFrame, era5_de: pd.DataFrame, rl: pd.Series, end: pd
                                          ).fit(X[m], y[m], sample_weight=0.5 ** (age / 365.0))
 
 
-def live_weather_de(era5_de: pd.DataFrame) -> pd.DataFrame:
-    """Gemeten weer op de extra punten, aangevuld met de verwachting (zeven dagen terug dicht het gat van ERA5)."""
-    fc = data.fetch_weather_forecast_multi(data.LOCATIONS_DE, days=10, past_days=7)[era5_de.columns]
+def live_weather_de(era5_de: pd.DataFrame, fc: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Gemeten weer op de extra punten, aangevuld met de verwachting (zeven dagen terug dicht het gat van ERA5).
+    Zonder `fc` wordt de verwachting opgehaald, met het vangnet van data.load_weather_de_forecast."""
+    if fc is None:
+        fc = data.load_weather_de_forecast()[0]
+    fc = fc[era5_de.columns]
     w = pd.concat([era5_de[era5_de.index < fc.index.min()], fc])
     return w[~w.index.duplicated(keep="last")].sort_index()
 
@@ -309,11 +312,12 @@ def run(prices: pd.Series, era5: pd.DataFrame, weather: pd.DataFrame, anchor: pd
         fundamentals = pd.read_parquet(DATA_DIR / "entsoe_fundamentals.parquet")
     with_tree = os.environ.get("WATT_SCHADUW_BOOM", "1") != "0"
     era5_de = weather_de = spreads = None
-    note18 = "18 punten uit (WATT_SCHADUW_18=0)"
+    note18, bron18 = "18 punten uit (WATT_SCHADUW_18=0)", ""
     if os.environ.get("WATT_SCHADUW_18", "1") != "0":
         try:   # het extra weer mag de eerste schaduwmeting nooit raken
             era5_de = data.load_weather_de()
-            weather_de = live_weather_de(era5_de)
+            fc_de, bron18 = data.load_weather_de_forecast()
+            weather_de = live_weather_de(era5_de, fc_de)
             spreads = spread(residual_load_de(fundamentals))
             note18 = ""
         except Exception as e:  # noqa: BLE001
@@ -325,7 +329,7 @@ def run(prices: pd.Series, era5: pd.DataFrame, weather: pd.DataFrame, anchor: pd
     hist = record(sh, anchor)
     d1 = sh[sh["horizon"] == min(HORIZONS)]
     if not note18:
-        note18 = f"18 punten: {d1['hybride18' if with_tree else 'hybride18_licht'].mean() * 100:.1f} ct"
+        note18 = f"18 punten: {d1['hybride18' if with_tree else 'hybride18_licht'].mean() * 100:.1f} ct" + (f" ({bron18})" if bron18 else "")
     return (f"{len(sh)} uur opgeslagen ({len(hist)} totaal); dag +1 boom {d1['boom'].mean() * 100:.1f} ct, "
             f"hybride {d1['hybride' if with_tree else 'hybride_licht'].mean() * 100:.1f} ct; "
             f"{'met' if bool(sh['gasschaal'].iloc[0]) else 'zonder'} gasschaal; {note18}")

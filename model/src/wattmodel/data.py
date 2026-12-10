@@ -401,6 +401,44 @@ def load_weather_de(path: Path | None = None, today: dt.date | None = None, max_
     return w
 
 
+WEATHER_DE_FC_PATH = DATA_DIR / "weather_de_verwachting.parquet"
+FC_FETCHED_COL = "_opgehaald"
+
+
+def load_weather_de_forecast(path: Path | None = None, now: pd.Timestamp | None = None, max_age_hours: float = 36.0,
+                             keep_days: int = 21) -> tuple[pd.DataFrame, str]:
+    """Verwachting op de extra Duitse punten, met een vangnet voor als Open-Meteo weigert (429 vanaf cloud-adressen).
+
+    Elke geslaagde aanvraag wordt bewaard in `path` (de laatste `keep_days` dagen plus de verwachting vooruit; de run
+    commit het bestand mee). Mislukt de aanvraag, dan gebruikt de run de bewaarde verwachting zolang die niet ouder
+    is dan `max_age_hours`: met drie runs per dag is dat de verwachting van een of twee runs terug. Ouder dan dat,
+    of geen bestand: de fout gaat door en de kolommen van de 18 punten blijven die run leeg.
+    Geeft (verwachting, toelichting); de toelichting is leeg als de aanvraag gewoon slaagde."""
+    path, now = path or WEATHER_DE_FC_PATH, now or pd.Timestamp.now(tz="UTC")
+    have = pd.read_parquet(path) if path.exists() else None
+    try:
+        fc = fetch_weather_forecast_multi(LOCATIONS_DE, days=10, past_days=7)
+    except Exception as e:  # noqa: BLE001
+        fetched = have[FC_FETCHED_COL].max() if have is not None and len(have) else None
+        age = (now - fetched).total_seconds() / 3600 if fetched is not None else None
+        if age is None or age > max_age_hours:
+            raise RuntimeError(f"verwachting niet op te halen en geen bruikbare bewaarde stand"
+                               f"{'' if age is None else f' (laatste is {age:.0f} uur oud)'}: {e}") from e
+        log.warning("verwachting extra Duitse punten niet op te halen, verder met die van %s: %s", fetched, e)
+        have = have[have.index >= fetched.floor("D") - pd.Timedelta(days=7)]   # zelfde venster als een verse aanvraag
+        return have.drop(columns=FC_FETCHED_COL), (f"verwachting van {fetched.tz_convert('Europe/Amsterdam').strftime('%d-%m %H:%M')} "
+                                                   f"gebruikt, Open-Meteo gaf geen antwoord")
+    try:   # bewaren mag de run niet raken
+        keep = fc.assign(**{FC_FETCHED_COL: now})
+        if have is not None:
+            keep = pd.concat([have[have.index < fc.index.min()], keep])
+        keep = keep[keep.index >= now - pd.Timedelta(days=keep_days)]
+        keep.to_parquet(path)
+    except Exception as e:  # noqa: BLE001
+        log.warning("verwachting extra Duitse punten niet bewaard: %s", e)
+    return fc, ""
+
+
 # --------------------------------------------------------------------------- calendar
 def holiday_flags(index: pd.DatetimeIndex) -> pd.DataFrame:
     years = range(index.min().year, index.max().year + 2)

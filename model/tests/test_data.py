@@ -196,3 +196,47 @@ def test_weer_extra_duitse_punten_haalt_alleen_het_staartje_op(tmp_path, monkeyp
 
     monkeypatch.setattr(data, "fetch_weather_archive", kapot)
     assert len(data.load_weather_de(path, today=dt.date(2026, 12, 30))) == len(w)
+
+
+def test_verwachting_extra_duitse_punten_valt_terug_op_bewaarde_stand(tmp_path, monkeypatch):
+    """Vangnet voor 429 van Open-Meteo: geslaagd = bewaren, mislukt = de bewaarde stand tot 36 uur oud, daarna een fout."""
+    import pandas as pd
+    import pytest
+
+    from wattmodel import data
+    path = tmp_path / "fc.parquet"
+    now = pd.Timestamp("2026-12-10 12:10", tz="UTC")
+
+    def fake(locations, days=10, past_days=7, retries=3):
+        i = pd.date_range(fake.now.floor("D") - pd.Timedelta(days=past_days), periods=(days + past_days) * 24, freq="h", tz="UTC")
+        return pd.DataFrame({"de_sh_wind_speed_100m": fake.value}, index=i).astype("float32")
+
+    def kapot(*a, **k):
+        raise RuntimeError("HTTP 429")
+
+    monkeypatch.setattr(data, "fetch_weather_forecast_multi", kapot)
+    with pytest.raises(RuntimeError, match="geen bruikbare bewaarde stand"):
+        data.load_weather_de_forecast(path, now=now)
+
+    fake.now, fake.value = now, 1.0
+    monkeypatch.setattr(data, "fetch_weather_forecast_multi", fake)
+    fc, note = data.load_weather_de_forecast(path, now=now)
+    assert note == "" and data.FC_FETCHED_COL not in fc and path.exists()
+
+    monkeypatch.setattr(data, "fetch_weather_forecast_multi", kapot)
+    later = now + pd.Timedelta(hours=11)
+    fc2, note2 = data.load_weather_de_forecast(path, now=later)
+    assert fc2.equals(fc) and "10-12 13:10" in note2 and data.FC_FETCHED_COL not in fc2
+    with pytest.raises(RuntimeError, match="37 uur oud"):
+        data.load_weather_de_forecast(path, now=now + pd.Timedelta(hours=37))
+
+    # een latere geslaagde aanvraag vervangt de verwachting, houdt de oudere dagen vast en ruimt op na 21 dagen
+    fake.now, fake.value = now + pd.Timedelta(days=2), 2.0
+    monkeypatch.setattr(data, "fetch_weather_forecast_multi", fake)
+    fc3, note3 = data.load_weather_de_forecast(path, now=fake.now)
+    kept = pd.read_parquet(path)
+    assert note3 == "" and (fc3["de_sh_wind_speed_100m"] == 2.0).all() and kept.index.is_unique
+    assert kept.index.min() == fc.index.min() and (kept.loc[kept.index < fc3.index.min(), "de_sh_wind_speed_100m"] == 1.0).all()
+    fake.now = now + pd.Timedelta(days=40)
+    data.load_weather_de_forecast(path, now=fake.now)
+    assert pd.read_parquet(path).index.min() >= fake.now - pd.Timedelta(days=21)
