@@ -1,7 +1,7 @@
 name: Uitvaldata eenmalig ophalen (test)
 
 # Eenmalige run voor de test "beschikbare capaciteit boven de knik". Draait alleen op de werkbranch en alleen als het
-# ophaalscript wijzigt. Schrijft model/experiments/data/uitval.parquet terug naar dezelfde branch. Raakt main niet.
+# ophaalscript wijzigt. Schrijft model/experiments/data/uitval_*.parquet terug naar dezelfde branch. Raakt main niet.
 on:
   push:
     branches: ["claude/project-thread-se0kea"]
@@ -13,7 +13,12 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        zone: [DE_LU, NL]
+        doc: [A80, A77]
+    timeout-minutes: 150
     env:
       ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
     steps:
@@ -24,11 +29,13 @@ jobs:
       - run: pip install entsoe-py pyarrow
       - name: Ophalen
         working-directory: model
-        run: python experiments/capaciteit_fetch.py 2026-08-01 2026-12-18 experiments/data/uitval.parquet
+        timeout-minutes: 120
+        run: python experiments/capaciteit_fetch.py 2026-08-01 2026-12-18 experiments/data/uitval_${{ matrix.zone }}_${{ matrix.doc }}.parquet ${{ matrix.zone }} ${{ matrix.doc }}
       - name: Terugschrijven naar de werkbranch
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f model/experiments/data/uitval.parquet
-          git commit -m "Uitvaldata ENTSO-E voor de test beschikbare capaciteit"
-          git push
+          git add -f model/experiments/data/uitval_${{ matrix.zone }}_${{ matrix.doc }}.parquet
+          git commit -m "Uitvaldata ENTSO-E ${{ matrix.zone }} ${{ matrix.doc }} voor de test beschikbare capaciteit"
+          for i in 1 2 3 4 5; do git pull --rebase -q && git push && break; sleep 10; done
