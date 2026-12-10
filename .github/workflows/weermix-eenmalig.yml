@@ -19,7 +19,7 @@ jobs:
         include:
           - {naam: "2026", start: "2026-09-20", eind: "2026-12-10"}
           - {naam: "winter", start: "2025-10-25", eind: "2026-03-01"}
-    timeout-minutes: 90
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -28,8 +28,10 @@ jobs:
       - run: pip install pandas pyarrow requests
       - name: Ophalen
         working-directory: model
+        timeout-minutes: 330
         run: mkdir -p experiments/data && python experiments/weermix_fetch.py ${{ matrix.start }} ${{ matrix.eind }} experiments/data/prev_models_${{ matrix.naam }}.parquet
       - name: Terugschrijven naar de werkbranch
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

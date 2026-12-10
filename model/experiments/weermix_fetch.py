@@ -9,19 +9,25 @@ VARS = ["temperature_2m", "wind_speed_100m", "shortwave_radiation", "cloud_cover
 MODELS = "best_match,ecmwf_ifs025,gfs_seamless,icon_seamless"
 start, end, out = sys.argv[1:4]
 def get(p):
-    for a in range(8):
+    for a in range(40):
         try:
             r = requests.get("https://previous-runs-api.open-meteo.com/v1/forecast", params=p, timeout=180); js = r.json()
             if r.status_code == 200 and not (isinstance(js, dict) and js.get("error")): return js
             print("retry", r.status_code, str(js)[:120], flush=True)
         except Exception as e: print("err", e, flush=True)
-        time.sleep(20 * (a + 1))
+        time.sleep(min(60 * (a + 1), 600))
     raise SystemExit("fail")
-fr = []
+import os
+os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+have = pd.read_parquet(out) if os.path.exists(out) else None     # hervatten: punten die er al zijn overslaan
 for n, (la, lo) in LOC.items():
+    if have is not None and any(c.startswith(n + "_") for c in have.columns):
+        print("al binnen", n, flush=True); continue
+    fr = []
     for lead in range(1, 8):
         js = get(dict(latitude=la, longitude=lo, start_date=start, end_date=end, hourly=",".join(f"{v}_previous_day{lead}" for v in VARS), models=MODELS, timezone="UTC"))
         h = js["hourly"]
-        fr.append(pd.DataFrame({f"{n}_{k}": v for k, v in h.items() if k != "time"}, index=pd.to_datetime(h["time"], utc=True)).astype("float32")); time.sleep(0.5)
+        fr.append(pd.DataFrame({f"{n}_{k}": v for k, v in h.items() if k != "time"}, index=pd.to_datetime(h["time"], utc=True)).astype("float32")); time.sleep(1)
+    have = pd.concat(([have] if have is not None else []) + fr, axis=1)
+    have.to_parquet(out)                                         # na elk punt opslaan
     print("klaar", n, flush=True)
-pd.concat(fr, axis=1).to_parquet(out)
