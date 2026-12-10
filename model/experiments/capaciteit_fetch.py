@@ -22,6 +22,7 @@ def save() -> pd.DataFrame:
         if d[c].dtype == object:
             d[c] = d[c].astype(str)
     d = d.drop_duplicates()
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     d.to_parquet(out)
     return d
 
