@@ -46,6 +46,23 @@ LOCATIONS = {
     "de_north": (53.50, 9.00),    # North German wind
     "de_south": (48.80, 11.50),   # Bavarian solar
 }
+# Extra Duitse punten voor de schatting van de Duitse residuele last in de schaduwrun (hybride.py,
+# test C2 van 10 dec 2026). Geen invoer van het gepubliceerde boommodel: dat blijft op LOCATIONS.
+LOCATIONS_DE = {
+    "de_sh": (54.5, 9.0),       # Sleeswijk-Holstein, wind
+    "de_nds": (53.2, 7.6),      # Nedersaksen, wind
+    "de_mv": (53.8, 12.2),      # Mecklenburg, wind
+    "de_bb": (52.8, 13.0),      # Brandenburg, wind en zon
+    "de_st": (52.0, 11.6),      # Saksen-Anhalt, wind
+    "de_nrw": (51.6, 8.6),      # Noordrijn-Westfalen, wind en vraag
+    "de_rp": (49.9, 7.4),       # Rijnland-Palts, wind
+    "de_bight": (54.3, 6.8),    # Duitse Bocht, wind op zee
+    "de_baltic": (54.8, 13.8),  # Oostzee, wind op zee
+    "de_bw": (48.7, 9.2),       # Baden-Wuerttemberg, zon en vraag
+    "de_fr": (49.5, 11.1),      # Franken, zon
+    "de_sn": (51.3, 12.4),      # Saksen, zon
+    "de_he": (50.1, 8.7),       # Hessen, vraag
+}
 HOURLY_VARS = ["temperature_2m", "wind_speed_100m", "shortwave_radiation", "cloud_cover"]
 
 
@@ -300,12 +317,12 @@ def _weather_frame(js: dict, prefix: str) -> pd.DataFrame:
     return df.astype("float32")
 
 
-def fetch_weather_archive(start: dt.date, end: dt.date) -> pd.DataFrame:
+def fetch_weather_archive(start: dt.date, end: dt.date, locations: dict | None = None, retries: int = 6) -> pd.DataFrame:
     frames = []
-    for name, (lat, lon) in LOCATIONS.items():
+    for name, (lat, lon) in (locations or LOCATIONS).items():
         js = _get("https://archive-api.open-meteo.com/v1/archive", {
             "latitude": lat, "longitude": lon, "start_date": start.isoformat(), "end_date": end.isoformat(),
-            "hourly": ",".join(HOURLY_VARS), "timezone": "UTC"})
+            "hourly": ",".join(HOURLY_VARS), "timezone": "UTC"}, retries=retries)
         frames.append(_weather_frame(js, name))
         time.sleep(0.5)
     return pd.concat(frames, axis=1)
@@ -319,6 +336,19 @@ def fetch_weather_forecast(days: int = 10, past_days: int = 3) -> pd.DataFrame:
             "hourly": ",".join(HOURLY_VARS), "timezone": "UTC"})
         frames.append(_weather_frame(js, name))
     return pd.concat(frames, axis=1)
+
+
+def fetch_weather_forecast_multi(locations: dict, days: int = 10, past_days: int = 7, retries: int = 3) -> pd.DataFrame:
+    """Verwachting voor meerdere punten in één aanvraag (Open-Meteo neemt lijsten met coördinaten aan).
+    Weinig herhalingen: dit voedt alleen de schaduwrun en mag de gewone run niet lang ophouden."""
+    names = list(locations)
+    js = _get("https://api.open-meteo.com/v1/forecast", {
+        "latitude": ",".join(str(locations[n][0]) for n in names), "longitude": ",".join(str(locations[n][1]) for n in names),
+        "forecast_days": days, "past_days": past_days, "hourly": ",".join(HOURLY_VARS), "timezone": "UTC"}, retries=retries)
+    js = js if isinstance(js, list) else [js]
+    if len(js) != len(names):
+        raise RuntimeError(f"{len(js)} punten terug, {len(names)} gevraagd")
+    return pd.concat([_weather_frame(j, n) for j, n in zip(js, names)], axis=1)
 
 
 def load_weather(start: dt.date = dt.date(2015, 1, 1)) -> pd.DataFrame:
@@ -341,6 +371,34 @@ def load_weather(start: dt.date = dt.date(2015, 1, 1)) -> pd.DataFrame:
         parts.append(df)
     w = pd.concat(parts).sort_index()
     return w[~w.index.duplicated(keep="last")]
+
+
+WEATHER_DE_PATH = DATA_DIR / "weather_de.parquet"
+WEATHER_DE_START = dt.date(2022, 1, 1)
+
+
+def load_weather_de(path: Path | None = None, today: dt.date | None = None, max_age_days: int = 4) -> pd.DataFrame:
+    """Gemeten weer (ERA5) op de extra Duitse punten vanaf 2022, in een eigen bestand.
+
+    Haalt alleen het ontbrekende staartje op, en pas als het bestand meer dan `max_age_days` achterloopt
+    (de verwachting van zeven dagen terug dicht het gat, zie hybride.live_weather_de). Mislukt het ophalen,
+    dan gaat de run door op wat er ligt; weinig herhalingen, want dit mag de gewone run niet ophouden."""
+    path, today = path or WEATHER_DE_PATH, today or dt.date.today()
+    have = pd.read_parquet(path) if path.exists() else None
+    last = have.dropna(how="all").index.max().date() if have is not None and len(have) else None
+    if last is not None and (today - last).days <= max_age_days:
+        return have
+    try:
+        new = fetch_weather_archive(last + dt.timedelta(days=1) if last else WEATHER_DE_START, today, LOCATIONS_DE, retries=2).dropna(how="all")
+    except Exception as e:  # noqa: BLE001
+        if have is None:
+            raise
+        log.warning("weer extra Duitse punten niet bijgewerkt, verder met stand van %s: %s", last, e)
+        return have
+    w = new if have is None else pd.concat([have, new])
+    w = w[~w.index.duplicated(keep="last")].sort_index()
+    w.to_parquet(path)
+    return w
 
 
 # --------------------------------------------------------------------------- calendar

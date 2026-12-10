@@ -166,3 +166,33 @@ def test_fetch_quarters_energy_charts_plat_entsoe_neemt_over(monkeypatch):
     t0 = pd.Timestamp("2026-11-21", tz=TZ).tz_convert("UTC")
     monkeypatch.setattr(entsoe, "fetch_quarters", lambda z, a, b: pd.Series([0.1, 0.2], index=pd.date_range(t0, periods=2, freq="15min")))
     assert len(data.fetch_quarters(dt.date(2026, 11, 21), dt.date(2026, 11, 22))) == 2
+
+
+def test_weer_extra_duitse_punten_haalt_alleen_het_staartje_op(tmp_path, monkeypatch):
+    """Bestand recent: niet ophalen. Bestand oud: alleen de ontbrekende dagen. Ophalen mislukt: verder met wat er ligt."""
+    import datetime as dt
+
+    import pandas as pd
+
+    from wattmodel import data
+    path = tmp_path / "weather_de.parquet"
+    idx = pd.date_range("2026-11-01", "2026-11-30 23:00", freq="h", tz="UTC")
+    pd.DataFrame({"de_sh_wind_speed_100m": 1.0}, index=idx).astype("float32").to_parquet(path)
+    calls = []
+
+    def fake(start, end, locations=None, retries=6):
+        calls.append((start, end, locations))
+        i = pd.date_range(start, pd.Timestamp(end) + pd.Timedelta(hours=23), freq="h", tz="UTC")
+        return pd.DataFrame({"de_sh_wind_speed_100m": 2.0}, index=i).astype("float32")
+
+    monkeypatch.setattr(data, "fetch_weather_archive", fake)
+    assert len(data.load_weather_de(path, today=dt.date(2026, 12, 3))) == len(idx) and not calls
+    w = data.load_weather_de(path, today=dt.date(2026, 12, 10))
+    assert calls == [(dt.date(2026, 12, 1), dt.date(2026, 12, 10), data.LOCATIONS_DE)]
+    assert w.index.max() == pd.Timestamp("2026-12-10 23:00", tz="UTC") and w.index.is_unique and len(pd.read_parquet(path)) == len(w)
+
+    def kapot(*a, **k):
+        raise RuntimeError("HTTP 429")
+
+    monkeypatch.setattr(data, "fetch_weather_archive", kapot)
+    assert len(data.load_weather_de(path, today=dt.date(2026, 12, 30))) == len(w)
