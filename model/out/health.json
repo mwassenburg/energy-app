@@ -2,7 +2,7 @@
  "checks": {
   "prices_epex": {
    "ok": true,
-   "info": "laatste uur 2026-12-11T23:00:00+01:00"
+   "info": "laatste uur 2026-12-12T23:00:00+01:00"
   },
   "prices_complete": {
    "ok": true,
@@ -30,15 +30,15 @@
   },
   "hybride_schaduw": {
    "ok": true,
-   "info": "168 uur opgeslagen (504 totaal); dag +1 boom 21.2 ct, hybride 19.9 ct; met gasschaal; 18 punten: 20.2 ct"
+   "info": "168 uur opgeslagen (840 totaal); dag +1 boom 14.8 ct, hybride 15.0 ct; met gasschaal; 18 punten: 15.5 ct; mix: 15.0 ct"
   },
   "track": {
    "ok": true,
    "info": "168 live uren gescoord"
   },
   "wattwanneer_snapshot": {
-   "ok": false,
-   "error": "ValueError: geen uurrijen gevonden; sleutels: ['api', 'error', 'fout', 'gratis', 'home_assistant', 'uitleg', 'voorwaarden']; laatste bestand 2026-11-26"
+   "ok": true,
+   "info": "uit: geen toestemming (competitors.py); laatste bestand 2026-11-26"
   },
   "entsoe": {
    "ok": true,
@@ -56,13 +56,12 @@
  "ok": true,
  "price_source": "energy-charts",
  "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
- "tomorrow_published": false,
- "generated_at": "2026-12-11T07:02:52.138118+01:00",
- "anchor_day": "2026-12-11",
- "duration_s": 273,
- "forecast_hours": 192,
+ "tomorrow_published": true,
+ "generated_at": "2026-12-11T18:36:28.009897+01:00",
+ "anchor_day": "2026-12-12",
+ "duration_s": 330,
+ "forecast_hours": 216,
  "warnings": [
-  "prices_quarters",
-  "wattwanneer_snapshot"
+  "prices_quarters"
  ]
 }

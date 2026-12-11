@@ -86,3 +86,38 @@ def test_load_quarters_leest_bestand_zonder_kolomnaam(tmp_path, monkeypatch):
     q = data.load_quarters()
     assert len(q) == 8 and q.name == "price"
     assert list(pd.read_parquet(tmp_path / "prices_nl_15min.parquet").columns) == ["price"]
+
+
+def _ez_antwoord(dag_utc_start, n=96):
+    t = pd.date_range(dag_utc_start, periods=n, freq="15min", tz="UTC")
+    return {"base": [{"start": a.isoformat(), "end": (a + pd.Timedelta(minutes=15)).isoformat(),
+                      "price": {"value": f"{0.1 + i / 1000:.5f}"}} for i, a in enumerate(t)]}
+
+
+def test_fetch_quarters_energyzero_filtert_op_gevraagde_dagen(monkeypatch):
+    # Eén vraag geeft drie dagen terug (dag ervoor, dag zelf, dag erna); alleen 21 nov blijft over.
+    gevraagd = []
+    def fake_get(url, params, **kw):
+        gevraagd.append(params["date"])
+        return _ez_antwoord("2026-11-19 23:00", n=288)
+    monkeypatch.setattr(data, "_get", fake_get)
+    s = data.fetch_quarters_energyzero(dt.date(2026, 11, 21), dt.date(2026, 11, 22))
+    assert gevraagd == ["22-11-2026"]
+    assert len(s) == 96 and s.name == "price"
+    assert s.index.min() == pd.Timestamp("2026-11-20 23:00", tz="UTC")
+    assert s.index.max() == pd.Timestamp("2026-11-21 22:45", tz="UTC")
+
+
+def test_load_quarters_vult_gat_uit_energyzero(tmp_path, monkeypatch):
+    # Archief 20 t/m 22 nov (Amsterdam) met 21 nov leeg, zoals in het echte archief tot 11 dec 2026.
+    i = pd.date_range("2026-11-19 23:00", "2026-11-22 22:45", freq="15min", tz="UTC")
+    i = i[(i < "2026-11-20 23:00") | (i >= "2026-11-21 23:00")]
+    pd.Series(0.2, index=i, name="price").to_frame().to_parquet(tmp_path / "prices_nl_15min.parquet")
+    monkeypatch.setattr(data, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(data, "QUARTERS_START", pd.Timestamp("2026-11-20", tz="Europe/Amsterdam"))
+    monkeypatch.setattr(data, "fetch_quarters", lambda a, b: pd.Series(dtype="float64", name="price"))
+    monkeypatch.setattr(data, "_get", lambda url, params, **kw: _ez_antwoord("2026-11-19 23:00", n=288))
+    monkeypatch.delenv("ENTSOE_TOKEN", raising=False)
+    q = data.load_quarters()
+    assert len(data.quarter_gaps(q)) == 0
+    assert (q[q.index < "2026-11-20 23:00"] == 0.2).all()  # bestaande waarden blijven staan

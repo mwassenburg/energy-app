@@ -126,11 +126,38 @@ def fetch_prices_energyzero(start: dt.date, end: dt.date) -> pd.Series:
     return s[~s.index.duplicated(keep="last")].sort_index()
 
 
+def fetch_quarters_energyzero(start: dt.date, end: dt.date) -> pd.Series:
+    """Kwartierprijzen (kale marktprijs, EUR/kWh, UTC) uit de publieke API van EnergyZero, voor de
+    dagen start..end (exclusief). De oude api.energyzero.nl kent geen kwartieren; deze wel. Eén
+    vraag geeft de gevraagde dag plus de dag ervoor en erna, dus we vragen om de drie dagen.
+    Gecontroleerd 11 dec 2026: 20 en 22 nov exact gelijk aan energy-charts, uurgemiddelde van
+    21 nov gelijk aan prices_nl.parquet. Vulde het gat van 21 nov 2026 (energy-charts null,
+    ENTSO-E 0 van 96)."""
+    rows = {}
+    d = start + dt.timedelta(days=1)
+    while d - dt.timedelta(days=1) < end:
+        js = _get("https://public.api.energyzero.nl/public/v1/prices", {
+            "date": d.strftime("%d-%m-%Y"), "interval": "INTERVAL_QUARTER",
+            "energyType": "ENERGY_TYPE_ELECTRICITY"}, retries=2, backoff=2.0)
+        for r in js.get("base") or []:
+            a, b = pd.Timestamp(r["start"]), pd.Timestamp(r["end"])
+            v = (r.get("price") or {}).get("value")
+            if v is not None and b - a == pd.Timedelta(minutes=15):
+                rows[a.tz_convert("UTC")] = float(v)
+        d += dt.timedelta(days=3)
+    if not rows:
+        return pd.Series(dtype="float64", name="price")
+    s = pd.Series(rows, dtype="float64", name="price").sort_index()
+    lo = pd.Timestamp(start, tz="Europe/Amsterdam").tz_convert("UTC")
+    hi = pd.Timestamp(end, tz="Europe/Amsterdam").tz_convert("UTC")
+    return s[(s.index >= lo) & (s.index < hi)]
+
+
 def fetch_quarters(start: dt.date, end: dt.date) -> pd.Series:
     """Raw 15-minute day-ahead prices (EUR/kWh) for the advanced quarter-hour planner and the
     quarter archive. Energy-charts first; when it fails or returns nulls (21 nov 2026: today's
-    quarters came back as null) the missing quarters come from ENTSO-E A44 PT15M, if a token is
-    set. EnergyZero is no fallback here: its quarter interval returns nothing (tested 22 nov 2026)."""
+    quarters came back as null) the missing quarters come from EnergyZero's public quarter API
+    (sinds 11 dec 2026) and then from ENTSO-E A44 PT15M, if a token is set."""
     import os
     s = pd.Series(dtype="float64")
     try:
@@ -147,6 +174,15 @@ def fetch_quarters(start: dt.date, end: dt.date) -> pd.Series:
     if hourly:
         s = pd.Series(dtype="float64")
         holes = True
+    if holes:
+        try:
+            extra = fetch_quarters_energyzero(start, end)
+            extra = extra[~extra.index.isin(s.index)]
+            if len(extra):
+                log.info("EnergyZero adds %d quarters", len(extra))
+                s = pd.concat([s, extra]).sort_index()
+        except Exception as e:  # noqa: BLE001
+            log.warning("EnergyZero quarters failed: %s", e)
     if holes and os.environ.get("ENTSOE_TOKEN"):
         try:
             from .entsoe import fetch_quarters as entsoe_quarters
@@ -175,7 +211,7 @@ def load_quarters(refresh_days: int = 10) -> pd.Series:
     """Archief van de ruwe kwartierprijzen (EUR/kWh, UTC) sinds 1 oktober 2025, naast het
     uurbestand prices_nl.parquet. Eerste keer: volledige backfill per maand; daarna alleen de
     laatste `refresh_days` dagen opnieuw ophalen (late correcties) plus morgen. Bron als
-    fetch_quarters(): energy-charts, met EnergyZero als terugval. Het uurgemiddelde van dit
+    fetch_quarters(): energy-charts, met EnergyZero (publieke kwartier-API) en ENTSO-E als terugval. Het uurgemiddelde van dit
     bestand is gelijk aan prices_nl.parquet (gecontroleerd 22 nov 2026: 0,00 EUR/MWh verschil)."""
     path = DATA_DIR / "prices_nl_15min.parquet"
     today = dt.date.today()
@@ -199,11 +235,22 @@ def load_quarters(refresh_days: int = 10) -> pd.Series:
     q = q[q.index >= QUARTERS_START.tz_convert("UTC")].astype("float64")
     gaps = quarter_gaps(q)
     if len(gaps):
-        # Zelfde vangnet als fill_price_gaps(), maar EnergyZero heeft geen kwartieren (interval 1 geeft
-        # niets terug, getest 22 nov 2026). Dus ENTSO-E A44 in PT15M, alleen met token (dagelijkse run).
+        # Zelfde vangnet als fill_price_gaps(). De oude EnergyZero-API heeft geen kwartieren (getest
+        # 22 nov 2026), de publieke API wel (11 dec 2026). Daarna ENTSO-E A44 PT15M, alleen met token.
         log.warning("kwartierreeks mist %d kwartieren (%s .. %s)", len(gaps), gaps.min(), gaps.max())
+        try:
+            a = pd.Timestamp(gaps.min()).tz_convert("Europe/Amsterdam").date()
+            b = pd.Timestamp(gaps.max()).tz_convert("Europe/Amsterdam").date() + dt.timedelta(days=1)
+            extra = fetch_quarters_energyzero(a, b).reindex(gaps).dropna()
+            log.info("EnergyZero vult %d van %d kwartieren", len(extra), len(gaps))
+            if len(extra):
+                q = pd.concat([q, extra]).sort_index()
+                q = q[~q.index.duplicated(keep="first")].rename("price")
+                gaps = quarter_gaps(q)
+        except Exception as e:  # noqa: BLE001
+            log.warning("EnergyZero kwartieraanvulling mislukt: %s", e)
         import os
-        if os.environ.get("ENTSOE_TOKEN"):
+        if len(gaps) and os.environ.get("ENTSOE_TOKEN"):
             try:
                 from .entsoe import fetch_quarters as entsoe_quarters
                 a = pd.Timestamp(gaps.min()).tz_convert("Europe/Amsterdam").date() - dt.timedelta(days=1)
