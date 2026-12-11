@@ -24,7 +24,7 @@ function toKey(b64: string): Uint8Array {
 
 /** Alleen wat de server nodig heeft voor het bericht; geen kenteken, merk, model of zonnepanelen. */
 export function pushSettings(s: Settings, ledger: LedgerEntry[] = []) {
-  const { plate, make, model, year, rangeKm, solarPanels, solarWp, solarMode, solarPlanes, solarMaxKw, solarLat, solarLon, solarPlace, ...profile } = s.profile;
+  const { plate, make, model, year, rangeKm, solarPanels, solarWp, solarMode, solarPlanes, solarMaxKw, solarLat, solarLon, solarPlace, solarCalib, ...profile } = s.profile;
   return {
     hasEV: s.hasEV, routine: s.routine, profile, alerts: s.alerts !== false, blockAlert: s.blockAlert, weekly: !!s.weekly,
     // Backlog 52: alleen de tijden van de komende plannen, zodat de server het seintje op tijd kan sturen.

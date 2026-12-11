@@ -7,6 +7,7 @@ import { connectionKwFor, solarPlaneWp, planesFromSimple, defaultChargeKw, SOLAR
 import { lookupPostcode } from '../solar';
 import { useSettings } from '../settings';
 import { C } from '../theme';
+import IJkdag from './IJkdag';
 
 // Backlog 3: de autovelden in gewone woorden. Accugezondheid, marge, laadvermogen en aansluiting
 // zijn technisch; in de weergave Eenvoudig blijven ze verborgen met verstandige standaardwaarden
@@ -138,6 +139,7 @@ export function SolarFields({ p, setProfile }: { p: Profile; setProfile: (patch:
       )}
       <Small>Totaal {(total / 1000).toFixed(1).replace('.', ',')} kWp{mode === 'panels' ? ` (${WP_PER_PANEL} Wp per paneel, dakhelling 35°)` : ''}. Zuid levert het meest, oost vooral 's ochtends, west 's middags en avonds. {mode !== 'planes' ? 'Liggen je panelen op meerdere dakvlakken, plat of juist steil? Kies dan Per dakvlak, dat scheelt veel in de verwachting. ' : ''}Vanaf 1 januari 2027 (einde salderen) wordt zelf gebruiken belangrijker.</Small>
       <SolarPlace p={p} setProfile={setProfile} />
+      {total > 0 && <IJkdag p={p} setProfile={setProfile} />}
     </View>
   );
 }

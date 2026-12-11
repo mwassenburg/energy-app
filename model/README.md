@@ -36,3 +36,6 @@ De backtest erachter staat in `experiments/hybride_stap_a.py`, `_b.py` en `_c.py
 Sinds het voorstel voor aanvulling 3.14 ook `hybride18_buren`: curve18 met een opslag voor de residuele last van
 Frankrijk, België, Nederland en Oostenrijk (Energy-Charts, `data/buren_ec.parquet`; weer op `data.LOCATIONS_BUREN`),
 alleen onder de knik. `WATT_SCHADUW_BUREN=0` zet die kolommen uit. Backtest: `experiments/buren_onder_knik.py`.
+Sinds 11 dec 2026 ook `curve18_nl` en `hybride18_nl`: curve18 met een opslag op de Nederlandse residuele last uit
+NED (vraag min wind en zon, `ned.residual_load_now`), alleen onder de knik (`hybride.fit_opslag`, `apply_opslag`).
+Uit met `WATT_SCHADUW_NL=0`; backtest in `experiments/nl_ned.py` (Modelrapport aanvulling 3.15).
