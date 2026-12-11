@@ -30,7 +30,7 @@ Modelrapport aanvulling 3.8 en experiments/c2_weerpunten.py):
   hybride18_mix_licht, hybride18_mix   zoals hybride18_licht en hybride18, met curve18_mix
 Lukt het ophalen van het extra weer niet, dan blijven deze kolommen leeg en loopt de rest door.
 
-Sinds 11 dec 2026 (Modelrapport aanvulling 3.14, experiments/nl_ned.py), in eigen kolommen:
+Sinds 11 dec 2026 (Modelrapport aanvulling 3.15, experiments/nl_ned.py), in eigen kolommen:
   rl_nl_ned       Nederlandse residuele last (GW) uit de NED-verwachting: vraag min wind op land, wind op zee
                   en zon, op de schaal van ENTSO-E gebracht (zie ned.offset)
   curve18_nl      curve18 plus een opslag op de Nederlandse residuele last, alleen op uren waar rl_hat18 onder

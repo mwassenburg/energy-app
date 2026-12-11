@@ -1,4 +1,4 @@
-"""Nederlandse residuele last uit NED als opslag onder de knik (schaduwkolom hybride18_nl, aanvulling 3.14).
+"""Nederlandse residuele last uit NED als opslag onder de knik (schaduwkolom hybride18_nl, aanvulling 3.15).
 
 Wat vast moet liggen: boven de knik verandert de curve niet, de opslag schaalt mee met gas, de NED-reeks
 wordt alleen met al bekende uren op ENTSO-E-schaal gebracht, en alles wat er al in de schaduw stond blijft

@@ -81,7 +81,7 @@ def load_snapshots() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["snapshot_day", "type", "time", "kw"])
 
 
-# --- Nederlandse residuele last (schaduwkolom hybride18_nl, Modelrapport aanvulling 3.14) -------------
+# --- Nederlandse residuele last (schaduwkolom hybride18_nl, Modelrapport aanvulling 3.15) -------------
 RL_TYPES = ("load", "wind", "wind_offshore", "solar")
 OFFSET_DAYS = 28
 
