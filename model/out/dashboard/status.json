@@ -1,11 +1,17 @@
 {
- "generated_at": "2026-12-11T13:31:05Z",
+ "generated_at": "2026-12-11T17:38:23Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-10T20:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "18 uur met meer dan 10 ct/kWh afwijking: 09-12 15:00 tot 17:00, 09-12 18:00 tot 20:00, 10-12 08:00 tot 22:00. Grootste: 10-12 15:00, werkelijk 17.5 ct, D-1 29.6 ct, D-2 39.6 ct, Duitse residuele last 35.6 GW."
+   "tekst": "15 uur met meer dan 10 ct/kWh afwijking: 09-12 19:00 tot 20:00, 10-12 08:00 tot 22:00. Grootste: 10-12 15:00, werkelijk 17.5 ct, D-1 29.6 ct, D-2 39.6 ct, Duitse residuele last 35.6 GW."
+  },
+  {
+   "id": "bron:schatting DE wind en zon (Open-Meteo):2026-12-11",
+   "soort": "bron",
+   "titel": "Bron niet ververst: schatting DE wind en zon (Open-Meteo)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=60)"
   }
  ],
  "verstuurd": [],
@@ -48,27 +54,6 @@
   }
  },
  "modelfout_uren": [
-  {
-   "tijd": "2026-12-09T14:00:00Z",
-   "werkelijk": 20.01,
-   "d1": 27.74,
-   "d2": 31.69,
-   "residuele_last_de_gw": 31.1
-  },
-  {
-   "tijd": "2026-12-09T15:00:00Z",
-   "werkelijk": 20.8,
-   "d1": 28.7,
-   "d2": 31.94,
-   "residuele_last_de_gw": 32.7
-  },
-  {
-   "tijd": "2026-12-09T17:00:00Z",
-   "werkelijk": 21.36,
-   "d1": 27.82,
-   "d2": 32.02,
-   "residuele_last_de_gw": 34.4
-  },
   {
    "tijd": "2026-12-09T18:00:00Z",
    "werkelijk": 20.36,
@@ -267,17 +252,17 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-11T12:18:17.160034+00:00"
+   "ned_snapshot": "2026-12-11T17:36:29.958358+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 76.14,
+     "waarde": 73.68,
      "dag": "2026-12-11"
     },
     "eua_eur_ton": {
-     "waarde": 77.4,
+     "waarde": 78.32,
      "dag": "2026-12-11"
     },
     "kolen_eur_ton": null
