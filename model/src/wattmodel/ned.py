@@ -81,6 +81,64 @@ def load_snapshots() -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["snapshot_day", "type", "time", "kw"])
 
 
+# --- Nederlandse residuele last (schaduwkolom hybride18_nl, Modelrapport aanvulling 3.15) -------------
+RL_TYPES = ("load", "wind", "wind_offshore", "solar")
+OFFSET_DAYS = 28
+
+
+def residual_load(series: dict) -> pd.Series:
+    """Residuele last in GW uit de reeksen van een snapshot (kW per uur per type): vraag min wind op land,
+    wind op zee en zon. Alleen uren waarop vraag en wind op land er zijn; ontbrekende zee of zon telt als 0."""
+    s = {k: pd.Series({pd.Timestamp(t): v for t, v in series.get(k, {}).items()}, dtype="float64") for k in RL_TYPES}
+    idx = s["load"].index.intersection(s["wind"].index)
+    out = s["load"].reindex(idx) - s["wind"].reindex(idx) - s["wind_offshore"].reindex(idx).fillna(0) - s["solar"].reindex(idx).fillna(0)
+    return (out / 1e6).sort_index()
+
+
+def load_snapshot(day: dt.date | str) -> dict | None:
+    path = NED_DIR / f"{pd.Timestamp(day).date().isoformat()}.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+def residual_load_now(today: dt.date | None = None) -> tuple[pd.Series, str]:
+    """Residuele last voor de komende dagen: live van NED als er een sleutel is, anders uit de laatste snapshot.
+    Geeft de reeks (GW, UTC) en de bron."""
+    today = today or dt.date.today()
+    if os.environ.get("NED_API_KEY"):
+        try:
+            ser = {name: {t.isoformat(): v for t, v in fetch_forecast(tid, act, today, today + dt.timedelta(days=9)).items()}
+                   for tid, (name, act) in TYPES.items() if name in RL_TYPES}
+            return residual_load(ser), "live"
+        except Exception as e:  # noqa: BLE001
+            log.warning("NED live mislukt, terug naar snapshot: %s", e)
+    files = sorted(NED_DIR.glob("*.json"))
+    files = [f for f in files if f.stem <= today.isoformat()]
+    if not files:
+        raise RuntimeError("geen NED-snapshot")
+    return residual_load(json.loads(files[-1].read_text())["series"]), f"snapshot {files[-1].stem}"
+
+
+def offset(rl_entsoe: pd.Series, before: pd.Timestamp, days: int = OFFSET_DAYS) -> float:
+    """Gemiddeld verschil ENTSO-E min NED (GW) in de residuele last, over de `days` dagen voor `before`.
+
+    NED telt meer vraag en meer wind en zon dan ENTSO-E; de curve en de opslag zijn op ENTSO-E geijkt. Per
+    snapshot telt alleen de dag erna (zoals bij een run bekend), en alleen uren voor `before`. Met minder
+    dan 48 bruikbare uren NaN: dan blijven de NL-kolommen leeg in plaats van een verschoven reeks te gebruiken."""
+    before = pd.Timestamp(before)
+    diffs = []
+    for f in sorted(NED_DIR.glob("*.json")):
+        day = pd.Timestamp(f.stem)
+        nxt = day + pd.Timedelta(days=1)
+        lo = nxt.tz_localize("Europe/Amsterdam").tz_convert("UTC")
+        if lo >= before or lo < before - pd.Timedelta(days=days):
+            continue
+        r = residual_load(json.loads(f.read_text())["series"])
+        r = r[(r.index >= lo) & (r.index < lo + pd.Timedelta(days=1)) & (r.index < before)]
+        diffs.append((rl_entsoe.reindex(r.index) - r).dropna())
+    d = pd.concat(diffs) if diffs else pd.Series(dtype="float64")
+    return float(d.mean()) if len(d) >= 48 else float("nan")
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     print(snapshot())
