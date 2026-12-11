@@ -28,6 +28,14 @@ Modelrapport aanvulling 3.8 en experiments/c2_weerpunten.py):
                   van de andere twee (Modelrapport aanvulling 3.12)
   curve18_mix     de curve gemiddeld over de foutmarge van rl_hat18_mix
   hybride18_mix_licht, hybride18_mix   zoals hybride18_licht en hybride18, met curve18_mix
+Sinds het voorstel voor aanvulling 3.14 (11 dec 2026, vervolg op 3.11), ook in eigen kolommen:
+  rl_buren_hat    geschatte residuele last van Frankrijk, België, Nederland en Oostenrijk samen (GW): boommodel op
+                  het weer van de vijf modelpunten en zes punten in de buurlanden (data.LOCATIONS_BUREN), getraind op
+                  de gemeten waarden van Energy-Charts vanaf 2022
+  curve18_buren   curve18 plus een opslag b * (rl_buren_hat - gemiddelde), alleen op uren waar rl_hat18 onder de
+                  knik ligt; b elke run geijkt op de 60 dagen ervoor (fit_opslag). Boven de knik gelijk aan curve18
+  hybride18_buren gemiddelde van boom_rl en curve18_buren
+  Uit te zetten met WATT_SCHADUW_BUREN=0.
 Lukt het ophalen van het extra weer niet, dan blijven deze kolommen leeg en loopt de rest door.
 
 Sinds 11 dec 2026 (Modelrapport aanvulling 3.15, experiments/nl_ned.py), in eigen kolommen:
@@ -69,9 +77,10 @@ MAX_FUEL_AGE_DAYS = 7          # oudere slotkoers: curve zonder gasschaal
 RL_COLS = ("x_rl_hat", "x_rl_hat_day_mean", "x_rl_hat_day_max")
 COLUMNS = ["horizon", "anchor_day", "run_at", "slot", "boom", "curve", "boom_rl", "hybride_licht", "hybride",
            "rl_hat", "gasschaal", "rl_hat18", "curve18_punt", "curve18", "hybride18_licht", "hybride18",
-           "rl_hat18_mix", "curve18_mix", "hybride18_mix_licht", "hybride18_mix", "rl_nl_ned", "curve18_nl", "hybride18_nl"]
+           "rl_hat18_mix", "curve18_mix", "hybride18_mix_licht", "hybride18_mix",
+           "rl_buren_hat", "curve18_buren", "hybride18_buren", "rl_nl_ned", "curve18_nl", "hybride18_nl"]
 VARIANTS = ("boom", "curve", "boom_rl", "hybride_licht", "hybride", "curve18_punt", "curve18", "hybride18_licht", "hybride18",
-            "curve18_mix", "hybride18_mix_licht", "hybride18_mix", "curve18_nl", "hybride18_nl")
+            "curve18_mix", "hybride18_mix_licht", "hybride18_mix", "curve18_buren", "hybride18_buren", "curve18_nl", "hybride18_nl")
 SPREAD_SEED = DATA_DIR / "rl18_spreiding.csv"   # foutmarge van rl_hat18 per dag vooruit uit de naspeelrun 5 okt t/m 9 dec 2026
 SPREAD_SEED_MIX = DATA_DIR / "rl18mix_spreiding.csv"   # hetzelfde voor rl_hat18_mix
 SPREAD_MIN_HOURS = 240                          # vanaf zoveel verschillende eigen uren per dag vooruit telt de live gemeten marge
@@ -224,44 +233,48 @@ def expected_curve(rl_hat: pd.Series, horizon: pd.Series, po: tuple, factor: flo
     return pd.Series(value * factor / 100, index=rl_hat.index)
 
 
-# --- schaarstecurve --------------------------------------------------------------------------------
+# --- residuele last van de buurlanden (Modelrapport aanvulling 3.11 en het voorstel 3.14) -------------------
 
-def fit_curve(prices: pd.Series, rl: pd.Series, gc: pd.Series | None, end: pd.Timestamp,
-              window_days: int = CURVE_WINDOW_DAYS) -> tuple[tuple[float, float, float, float], bool]:
-    """Fit de geknikte lijn op de `window_days` dagen voor `end` (UTC, exclusief).
-
-    Met een kostprijsreeks is het doel prijs / kostprijs (de curve schaalt dan mee met gas en CO2),
-    anders de prijs in ct/kWh. Geeft (parameters, gasschaal gebruikt)."""
-    from scipy.optimize import curve_fit
-
-    d = pd.DataFrame({"p": prices * 100, "rl": rl}).loc[end - pd.Timedelta(days=window_days):end - pd.Timedelta(hours=1)].dropna()
-    scaled = False
-    if gc is not None and len(gc):
-        day = pd.DatetimeIndex(d.index.tz_convert(TZ).date) - pd.Timedelta(days=1)   # slot van de dag voor levering
-        ratio = d["p"].values / gc.reindex(day).values
-        if np.isfinite(ratio).mean() > 0.8:
-            d["y"], scaled = ratio, True
-    if not scaled:
-        d["y"] = d["p"]
-    s = d[(d["rl"] > 20) & np.isfinite(d["y"])]
-    p0, lo, hi = ([1.3, 0.03, 0.25, 58], [0, 0, 0, 50], [5, 0.3, 2, 68]) if scaled else ([22, 0.6, 5, 58], [0, 0, 0, 50], [60, 3, 20, 68])
-    po, _ = curve_fit(curve, s["rl"].values, s["y"].values, p0=p0, bounds=(lo, hi))
-    return tuple(float(x) for x in po), scaled
+BUREN = ("fr", "be", "nl", "at")
 
 
-def curve_params(prices: pd.Series, rl: pd.Series, fuels: pd.DataFrame | None,
-                 today: pd.Timestamp) -> tuple[tuple[float, float, float, float], float, bool]:
-    """De geijkte curve voor de run van `today` (lokale dag): parameters, schaalfactor naar ct/kWh en
-    of de gasschaal is gebruikt."""
-    end = (today + pd.Timedelta(days=1)).tz_localize(TZ).tz_convert("UTC")
-    gc, gc_now = None, None
-    if fuels is not None and len(fuels):
-        series = gas_cost(fuels)
-        known = series[series.index < today]          # laatste slot dat bij de run zeker bekend is
-        if len(known) and (today - known.index.max()).days <= MAX_FUEL_AGE_DAYS:
-            gc, gc_now = series, float(known.iloc[-1])
-    po, scaled = fit_curve(prices, rl, gc, end)
-    return po, (gc_now if scaled else 1.0), scaled
+def residual_load_buren(ec: pd.DataFrame, landen: tuple = BUREN) -> pd.Series:
+    """Gemeten residuele last van de buren samen in GW: per land vraag min wind en zon (Energy-Charts), opgeteld.
+    Een uur waarop één land ontbreekt, blijft leeg."""
+    parts = []
+    for c in landen:
+        wind = sum(ec[f"{c}_{k}"].fillna(0) for k in ("wind_on", "wind_off") if f"{c}_{k}" in ec)
+        parts.append(ec[f"{c}_load"] - wind - ec[f"{c}_solar"].fillna(0))
+    return pd.concat(parts, axis=1).sum(axis=1, min_count=len(landen)).dropna()
+
+
+def rl_features_buren(w: pd.DataFrame, w_buren: pd.DataFrame) -> pd.DataFrame:
+    """Kenmerken van rl_features plus de weerpunten in de buurlanden: ruwe reeksen, een windvermogen per punt
+    en gemiddelden voor wind, straling en temperatuur (met graaddagen: Frankrijk verwarmt elektrisch)."""
+    e = w_buren.reindex(w.index)
+    wind = [c for c in e if c.endswith("wind_speed_100m")]
+    power = np.clip(e[wind] / 45.0, 0, 1) ** 3
+    power.columns = [c.replace("wind_speed_100m", "pw") for c in wind]
+    out = pd.concat([e, power], axis=1)
+    out["bu_pw_mean"] = power.mean(axis=1)
+    out["bu_rad"] = e[[c for c in e if c.endswith("shortwave_radiation")]].mean(axis=1)
+    out["bu_temp"] = e[[c for c in e if c.endswith("temperature_2m")]].mean(axis=1)
+    out["bu_hdd"] = np.clip(15 - out["bu_temp"], 0, None)
+    day = out.index.tz_convert(TZ).floor("D")
+    for c in ("bu_pw_mean", "bu_rad", "bu_temp"):
+        out[f"{c}_day"] = out.groupby(day)[c].transform("mean").values
+    return pd.concat([rl_features(w), out.astype("float32")], axis=1)
+
+
+def rl_model_buren(era5: pd.DataFrame, era5_buren: pd.DataFrame, rl_buren: pd.Series, end: pd.Timestamp) -> HistGradientBoostingRegressor:
+    """Residuele last van de buren uit weer en kalender, getraind op gemeten weer vanaf 2022 t/m `end`."""
+    X = rl_features_buren(era5[(era5.index >= TRAIN_START) & (era5.index <= end)], era5_buren)
+    y = rl_buren.reindex(X.index)
+    m = y.notna() & (X.notna().mean(axis=1) > 0.8)
+    age = (end - X.index[m]).days.values
+    return HistGradientBoostingRegressor(loss="squared_error", learning_rate=0.06, max_iter=400, max_leaf_nodes=31,
+                                         min_samples_leaf=40, l2_regularization=1.0, random_state=42
+                                         ).fit(X[m], y[m], sample_weight=0.5 ** (age / 365.0))
 
 
 # --- opslag onder de knik (gedeeld door hybride18_buren en hybride18_nl) -----------------------------------
@@ -306,6 +319,46 @@ def gas_series(fuels: pd.DataFrame | None, today: pd.Timestamp) -> pd.Series | N
     return series if len(known) and (today - known.index.max()).days <= MAX_FUEL_AGE_DAYS else None
 
 
+# --- schaarstecurve --------------------------------------------------------------------------------
+
+def fit_curve(prices: pd.Series, rl: pd.Series, gc: pd.Series | None, end: pd.Timestamp,
+              window_days: int = CURVE_WINDOW_DAYS) -> tuple[tuple[float, float, float, float], bool]:
+    """Fit de geknikte lijn op de `window_days` dagen voor `end` (UTC, exclusief).
+
+    Met een kostprijsreeks is het doel prijs / kostprijs (de curve schaalt dan mee met gas en CO2),
+    anders de prijs in ct/kWh. Geeft (parameters, gasschaal gebruikt)."""
+    from scipy.optimize import curve_fit
+
+    d = pd.DataFrame({"p": prices * 100, "rl": rl}).loc[end - pd.Timedelta(days=window_days):end - pd.Timedelta(hours=1)].dropna()
+    scaled = False
+    if gc is not None and len(gc):
+        day = pd.DatetimeIndex(d.index.tz_convert(TZ).date) - pd.Timedelta(days=1)   # slot van de dag voor levering
+        ratio = d["p"].values / gc.reindex(day).values
+        if np.isfinite(ratio).mean() > 0.8:
+            d["y"], scaled = ratio, True
+    if not scaled:
+        d["y"] = d["p"]
+    s = d[(d["rl"] > 20) & np.isfinite(d["y"])]
+    p0, lo, hi = ([1.3, 0.03, 0.25, 58], [0, 0, 0, 50], [5, 0.3, 2, 68]) if scaled else ([22, 0.6, 5, 58], [0, 0, 0, 50], [60, 3, 20, 68])
+    po, _ = curve_fit(curve, s["rl"].values, s["y"].values, p0=p0, bounds=(lo, hi))
+    return tuple(float(x) for x in po), scaled
+
+
+def curve_params(prices: pd.Series, rl: pd.Series, fuels: pd.DataFrame | None,
+                 today: pd.Timestamp) -> tuple[tuple[float, float, float, float], float, bool]:
+    """De geijkte curve voor de run van `today` (lokale dag): parameters, schaalfactor naar ct/kWh en
+    of de gasschaal is gebruikt."""
+    end = (today + pd.Timedelta(days=1)).tz_localize(TZ).tz_convert("UTC")
+    gc, gc_now = None, None
+    if fuels is not None and len(fuels):
+        series = gas_cost(fuels)
+        known = series[series.index < today]          # laatste slot dat bij de run zeker bekend is
+        if len(known) and (today - known.index.max()).days <= MAX_FUEL_AGE_DAYS:
+            gc, gc_now = series, float(known.iloc[-1])
+    po, scaled = fit_curve(prices, rl, gc, end)
+    return po, (gc_now if scaled else 1.0), scaled
+
+
 def curve_forecast(rl_hat: pd.Series, prices: pd.Series, rl: pd.Series, fuels: pd.DataFrame | None,
                    today: pd.Timestamp) -> tuple[pd.Series, bool]:
     """Curveprijs in EUR/kWh voor de uren van `rl_hat`. `today` is de lokale dag van de run."""
@@ -320,7 +373,9 @@ def shadow(prices: pd.Series, era5: pd.DataFrame, weather: pd.DataFrame, anchor:
            with_tree: bool = True, era5_de: pd.DataFrame | None = None, weather_de: pd.DataFrame | None = None,
            spreads: dict[int, np.ndarray] | None = None,
            weather_models: dict[str, tuple[pd.DataFrame, pd.DataFrame]] | None = None,
-           spreads_mix: dict[int, np.ndarray] | None = None, rl_nl: pd.Series | None = None) -> pd.DataFrame:
+           spreads_mix: dict[int, np.ndarray] | None = None,
+           era5_buren: pd.DataFrame | None = None, weather_buren: pd.DataFrame | None = None,
+           rl_buren: pd.Series | None = None, rl_nl: pd.Series | None = None) -> pd.DataFrame:
     """Reken de hybride varianten uit voor de zeven dagen na de ankerdag.
 
     `boom` is de uitvoer van ForecastModel.forecast_week (kolommen forecast en horizon), zonder bias-laag.
@@ -328,6 +383,9 @@ def shadow(prices: pd.Series, era5: pd.DataFrame, weather: pd.DataFrame, anchor:
     kolommen op 18 punten bij; `spreads` is de foutmarge per dag vooruit uit spread().
     Met `weather_models` (per weermodel het weer op de gewone en de extra punten, zie live_weather_models) komen
     de kolommen van de mix erbij: dezelfde schatter, per model toegepast en daarna gemiddeld.
+    Met `era5_buren`, `weather_buren` (weer op de punten in de buurlanden) en `rl_buren` (hun gemeten residuele
+    last) komen rl_buren_hat, curve18_buren en hybride18_buren erbij: curve18 met een opslag voor de buren,
+    alleen op uren waar rl_hat18 onder de knik ligt.
     Met `rl_nl` (de Nederlandse residuele last uit NED, GW, op de schaal van ENTSO-E) komen curve18_nl en
     hybride18_nl erbij: curve18 met een opslag onder de knik."""
     today = (today or pd.Timestamp.now(tz=TZ)).tz_localize(None).normalize()
@@ -369,8 +427,22 @@ def shadow(prices: pd.Series, era5: pd.DataFrame, weather: pd.DataFrame, anchor:
             okx = out["rl_hat18_mix"].notna()
             f = out[okx]
             out.loc[okx, "curve18_mix"] = expected_curve(f["rl_hat18_mix"], f["horizon"], po, factor, spreads_mix or {}).values
+    for c in ("rl_buren_hat", "curve18_buren"):
+        out[c] = np.nan
+    if era5_buren is not None and weather_buren is not None and rl_buren is not None and len(rl_buren) and out["curve18"].notna().any():
+        rlb = rl_buren[rl_buren.index < (today + pd.Timedelta(days=1)).tz_localize(TZ).tz_convert("UTC")]
+        mb = rl_model_buren(era5, era5_buren, rlb, rlb.index.max())
+        Xb = rl_features_buren(weather, weather_buren).reindex(out.index)
+        okb = (Xb.notna().mean(axis=1) > 0.8) & out["curve18"].notna()
+        if okb.any():
+            out.loc[okb, "rl_buren_hat"] = mb.predict(Xb[okb])
+            end = (today + pd.Timedelta(days=1)).tz_localize(TZ).tz_convert("UTC")
+            b, xm = fit_opslag(prices, rl, rlb, po, gas_series(fuels, today) if scaled else None, end)
+            f = out[okb]
+            out.loc[okb, "curve18_buren"] = apply_opslag(f["curve18"], f["rl_hat18"], f["rl_buren_hat"], po, factor, b, xm).values
     out["hybride18_licht"] = (out["boom"] + out["curve18"]) / 2
     out["hybride18"] = (out["boom_rl"] + out["curve18"]) / 2
+    out["hybride18_buren"] = (out["boom_rl"] + out["curve18_buren"]) / 2
     out["hybride18_mix_licht"] = (out["boom"] + out["curve18_mix"]) / 2
     out["hybride18_mix"] = (out["boom_rl"] + out["curve18_mix"]) / 2
     out["rl_nl_ned"], out["curve18_nl"] = np.nan, np.nan
@@ -451,6 +523,19 @@ def run(prices: pd.Series, era5: pd.DataFrame, weather: pd.DataFrame, anchor: pd
             weather_models = None
             note_mix = f"mix mislukt: {e}"
             log.warning("schaduw met mix van weermodellen overgeslagen: %s", e)
+    era5_bu = weather_bu = rl_bu = None
+    note_buren = "buren uit"
+    if era5_de is not None and os.environ.get("WATT_SCHADUW_BUREN", "1") != "0":
+        try:   # de buren mogen de andere kolommen nooit raken: eigen aanvragen, eigen terugval
+            era5_bu = data.load_weather_buren()
+            fc_bu, bron_bu = data.load_weather_buren_forecast()
+            weather_bu = live_weather_de(era5_bu, fc_bu)
+            rl_bu = residual_load_buren(data.load_buren_ec())
+            note_buren = bron_bu
+        except Exception as e:  # noqa: BLE001
+            era5_bu = weather_bu = rl_bu = None
+            note_buren = f"buren mislukt: {e}"
+            log.warning("schaduw met de buurlanden overgeslagen: %s", e)
     rl_nl, note_nl = None, "NL uit"
     if era5_de is not None and os.environ.get("WATT_SCHADUW_NL", "1") != "0":
         try:   # NED mag de andere kolommen nooit raken
@@ -463,16 +548,18 @@ def run(prices: pd.Series, era5: pd.DataFrame, weather: pd.DataFrame, anchor: pd
             log.warning("schaduw met NL residuele last overgeslagen: %s", e)
     sh = shadow(prices, era5, weather, anchor, boom, fundamentals, load_fuels(), with_tree=with_tree,
                 era5_de=era5_de, weather_de=weather_de, spreads=spreads, weather_models=weather_models, spreads_mix=spreads_mix,
-                rl_nl=rl_nl)
+                era5_buren=era5_bu, weather_buren=weather_bu, rl_buren=rl_bu, rl_nl=rl_nl)
     hist = record(sh, anchor)
     d1 = sh[sh["horizon"] == min(HORIZONS)]
     if weather_models is not None:
         note_mix = f"mix: {d1['hybride18_mix' if with_tree else 'hybride18_mix_licht'].mean() * 100:.1f} ct" + (f" ({note_mix})" if note_mix else "")
+    if rl_bu is not None:
+        note_buren = f"buren: {d1['hybride18_buren' if with_tree else 'curve18_buren'].mean() * 100:.1f} ct" + (f" ({note_buren})" if note_buren else "")
     if not note18:
         note18 = f"18 punten: {d1['hybride18' if with_tree else 'hybride18_licht'].mean() * 100:.1f} ct" + (f" ({bron18})" if bron18 else "")
     return (f"{len(sh)} uur opgeslagen ({len(hist)} totaal); dag +1 boom {d1['boom'].mean() * 100:.1f} ct, "
             f"hybride {d1['hybride' if with_tree else 'hybride_licht'].mean() * 100:.1f} ct; "
-            f"{'met' if bool(sh['gasschaal'].iloc[0]) else 'zonder'} gasschaal; {note18}; {note_mix}; {note_nl}")
+            f"{'met' if bool(sh['gasschaal'].iloc[0]) else 'zonder'} gasschaal; {note18}; {note_mix}; {note_buren}; {note_nl}")
 
 
 if __name__ == "__main__":

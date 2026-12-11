@@ -63,6 +63,16 @@ LOCATIONS_DE = {
     "de_sn": (51.3, 12.4),      # Saksen, zon
     "de_he": (50.1, 8.7),       # Hessen, vraag
 }
+# Weerpunten in de buurlanden voor de schatting van hun residuele last (schaduwrun, hybride18_buren, voorstel
+# aanvulling 3.14). Nederland zit al in LOCATIONS. Geen invoer van het gepubliceerde boommodel.
+LOCATIONS_BUREN = {
+    "fr_paris": (48.85, 2.35),  # Parijs, vraag en temperatuur
+    "fr_nord": (50.2, 2.8),     # Hauts-de-France, wind
+    "fr_ouest": (47.9, -2.5),   # Bretagne, wind
+    "fr_sud": (43.7, 4.0),      # Occitanie en Provence, zon en wind
+    "be_center": (50.85, 4.35), # Brussel, vraag, zon en wind
+    "at_ost": (48.2, 16.4),     # Wenen en Burgenland, vraag en wind
+}
 HOURLY_VARS = ["temperature_2m", "wind_speed_100m", "shortwave_radiation", "cloud_cover"]
 
 
@@ -424,7 +434,8 @@ WEATHER_DE_PATH = DATA_DIR / "weather_de.parquet"
 WEATHER_DE_START = dt.date(2022, 1, 1)
 
 
-def load_weather_de(path: Path | None = None, today: dt.date | None = None, max_age_days: int = 4) -> pd.DataFrame:
+def load_weather_de(path: Path | None = None, today: dt.date | None = None, max_age_days: int = 4,
+                    locations: dict | None = None) -> pd.DataFrame:
     """Gemeten weer (ERA5) op de extra Duitse punten vanaf 2022, in een eigen bestand.
 
     Haalt alleen het ontbrekende staartje op, en pas als het bestand meer dan `max_age_days` achterloopt
@@ -436,7 +447,7 @@ def load_weather_de(path: Path | None = None, today: dt.date | None = None, max_
     if last is not None and (today - last).days <= max_age_days:
         return have
     try:
-        new = fetch_weather_archive(last + dt.timedelta(days=1) if last else WEATHER_DE_START, today, LOCATIONS_DE, retries=2).dropna(how="all")
+        new = fetch_weather_archive(last + dt.timedelta(days=1) if last else WEATHER_DE_START, today, locations or LOCATIONS_DE, retries=2).dropna(how="all")
     except Exception as e:  # noqa: BLE001
         if have is None:
             raise
@@ -453,7 +464,7 @@ FC_FETCHED_COL = "_opgehaald"
 
 
 def load_weather_de_forecast(path: Path | None = None, now: pd.Timestamp | None = None, max_age_hours: float = 36.0,
-                             keep_days: int = 21) -> tuple[pd.DataFrame, str]:
+                             keep_days: int = 21, locations: dict | None = None) -> tuple[pd.DataFrame, str]:
     """Verwachting op de extra Duitse punten, met een vangnet voor als Open-Meteo weigert (429 vanaf cloud-adressen).
 
     Elke geslaagde aanvraag wordt bewaard in `path` (de laatste `keep_days` dagen plus de verwachting vooruit; de run
@@ -464,7 +475,7 @@ def load_weather_de_forecast(path: Path | None = None, now: pd.Timestamp | None 
     path, now = path or WEATHER_DE_FC_PATH, now or pd.Timestamp.now(tz="UTC")
     have = pd.read_parquet(path) if path.exists() else None
     try:
-        fc = fetch_weather_forecast_multi(LOCATIONS_DE, days=10, past_days=7)
+        fc = fetch_weather_forecast_multi(locations or LOCATIONS_DE, days=10, past_days=7)
     except Exception as e:  # noqa: BLE001
         fetched = have[FC_FETCHED_COL].max() if have is not None and len(have) else None
         age = (now - fetched).total_seconds() / 3600 if fetched is not None else None
@@ -484,6 +495,64 @@ def load_weather_de_forecast(path: Path | None = None, now: pd.Timestamp | None 
     except Exception as e:  # noqa: BLE001
         log.warning("verwachting extra Duitse punten niet bewaard: %s", e)
     return fc, ""
+
+
+WEATHER_BUREN_PATH = DATA_DIR / "weather_buren.parquet"
+WEATHER_BUREN_FC_PATH = DATA_DIR / "weather_buren_verwachting.parquet"
+BUREN_EC_PATH = DATA_DIR / "buren_ec.parquet"
+BUREN_EC_START = dt.date(2022, 1, 1)
+BUREN_EC = {"Load": "load", "Wind onshore": "wind_on", "Wind offshore": "wind_off", "Solar": "solar"}
+
+
+def load_weather_buren(path: Path | None = None, today: dt.date | None = None) -> pd.DataFrame:
+    """Gemeten weer (ERA5) op de punten in de buurlanden vanaf 2022; zoals load_weather_de."""
+    return load_weather_de(path or WEATHER_BUREN_PATH, today, locations=LOCATIONS_BUREN)
+
+
+def load_weather_buren_forecast(path: Path | None = None, now: pd.Timestamp | None = None) -> tuple[pd.DataFrame, str]:
+    """Verwachting op de punten in de buurlanden, met hetzelfde vangnet als load_weather_de_forecast."""
+    return load_weather_de_forecast(path or WEATHER_BUREN_FC_PATH, now, locations=LOCATIONS_BUREN)
+
+
+def fetch_buren_ec(country: str, start: dt.date, end: dt.date) -> pd.DataFrame:
+    """Gemeten vraag, wind en zon per uur in GW van Energy-Charts (public_power), kolommen <land>_<reeks>."""
+    r = requests.get("https://api.energy-charts.info/public_power", params={"country": country, "start": start.isoformat(),
+                     "end": end.isoformat()}, timeout=120, headers={"User-Agent": "stroomsignaal-model/1.0"})
+    r.raise_for_status()
+    js = r.json()
+    idx = pd.to_datetime(js["unix_seconds"], unit="s", utc=True)
+    cols = {BUREN_EC[p["name"]]: pd.Series(p["data"], index=idx, dtype="float64") / 1000
+            for p in js["production_types"] if p["name"] in BUREN_EC}
+    return pd.DataFrame(cols).resample("h").mean().add_prefix(f"{country}_")
+
+
+def load_buren_ec(path: Path | str | None = None, today: dt.date | None = None, landen: tuple = ("fr", "be", "nl", "at"),
+                  overlap_days: int = 3) -> pd.DataFrame:
+    """Gemeten vraag, wind en zon van de buurlanden vanaf 2022, in een eigen bestand. Haalt alleen het staartje
+    op (met een paar dagen overlap: Energy-Charts vult de laatste uren nog aan), per maand, en bewaart het.
+    Mislukt het ophalen, dan gaat de run door op wat er ligt."""
+    path, today = Path(path or BUREN_EC_PATH), today or dt.date.today()
+    have = pd.read_parquet(path) if path.exists() else None
+    start = (have.dropna(how="all").index.max().date() - dt.timedelta(days=overlap_days)) if have is not None and len(have) else BUREN_EC_START
+    try:
+        frames = []
+        for c in landen:
+            parts = []
+            for m in pd.date_range(pd.Timestamp(start).replace(day=1), pd.Timestamp(today), freq="MS"):
+                s, e = max(m.date(), start), min((m + pd.offsets.MonthEnd(0)).date(), today)
+                parts.append(fetch_buren_ec(c, s, e))
+            frames.append(pd.concat(parts))
+        new = pd.concat(frames, axis=1)
+    except Exception as e:  # noqa: BLE001
+        if have is None:
+            raise
+        log.warning("buurlanddata niet bijgewerkt, verder met stand van %s: %s", start, e)
+        return have
+    new = new[~new.index.duplicated(keep="last")]
+    df = new if have is None else pd.concat([have[have.index < new.index.min()], new])
+    df = df.sort_index()
+    df.to_parquet(path)
+    return df
 
 
 WEATHER_MODELS = ("ecmwf_ifs025", "gfs_seamless", "icon_seamless")   # mix in de schaduwrun (Modelrapport aanvulling 3.12)
