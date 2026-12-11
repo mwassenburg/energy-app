@@ -200,3 +200,44 @@ def test_oude_schaduwhistorie_zonder_nieuwe_kolommen_blijft_leesbaar(tmp_path):
     assert len(h) == 48 and h["rl_hat18"].notna().sum() == 24
     s = hybride.score(pd.Series(0.24, index=idx), path)
     assert s.loc[1, "hybride18_boven_10ct"] == 0 and np.isnan(s.loc[1, "hybride18_fout"]) and s.loc[2, "hybride18_fout"] == pytest.approx(3.0)
+
+
+# --- mix van weermodellen (Modelrapport aanvulling 3.12, 11 dec 2026) -----------------------------------
+
+def test_mix_van_weermodellen_naast_de_18_punten():
+    """De kolommen van de mix komen erbij; alles wat er al stond is exact gelijk aan een run zonder mix."""
+    from wattmodel.data import LOCATIONS_DE
+    idx = hours("2026-08-01", "2026-11-29")
+    w, w_de = _weer(idx, LOCATIONS, 1), _weer(idx, LOCATIONS_DE, 2)
+    wind = w_de[[c for c in w_de if c.endswith("wind_speed_100m")]].mean(axis=1)
+    rl = (70 - 1.5 * wind).clip(lower=5)
+    known = idx[idx < hours("2026-11-21", "2026-11-22")[0]]
+    fund = pd.DataFrame({"load_fc_de": 70000.0, "wind_on_fc_de": (70 - rl) * 1000, "wind_off_fc_de": 0.0,
+                         "solar_fc_de": 0.0}, index=idx).loc[known]
+    gc_ct = float(hybride.gas_cost(fuels()).iloc[-1])
+    prices = pd.Series(curve(rl.loc[known].values, *PARAMS) * gc_ct / 100, index=known)
+    target = local_day_index(pd.Timestamp("2026-11-22"))
+    boom = pd.DataFrame({"forecast": 0.20, "horizon": 1}, index=target)
+    kw = dict(today=pd.Timestamp("2026-11-20", tz=TZ), with_tree=False, era5_de=w_de.loc[known], weather_de=w_de,
+              spreads={1: np.array([-3.0, 0.0, 3.0])})
+    zonder = hybride.shadow(prices, w.loc[known], w, pd.Timestamp("2026-11-21"), boom, fund, fuels(), **kw)
+    leeg = w_de.copy()
+    leeg.loc[target] = np.nan                                           # een model dat niet ver genoeg reikt
+    modellen = {"a": (w, w_de), "b": (w, w_de), "c": (w, leeg)}
+    met = hybride.shadow(prices, w.loc[known], w, pd.Timestamp("2026-11-21"), boom, fund, fuels(), **kw,
+                         weather_models=modellen, spreads_mix={1: np.array([-3.0, 0.0, 3.0])})
+    bestaand = [c for c in zonder if "mix" not in c]
+    pd.testing.assert_frame_equal(zonder[bestaand], met[bestaand])
+    assert zonder[["rl_hat18_mix", "curve18_mix", "hybride18_mix_licht"]].isna().all().all()
+    assert met["rl_hat18_mix"].values == pytest.approx(met["rl_hat18"].values)   # twee modellen met hetzelfde weer, het derde telt niet mee
+    assert met["curve18_mix"].values == pytest.approx(met["curve18"].values)
+    assert met["hybride18_mix_licht"].values == pytest.approx(((met["boom"] + met["curve18_mix"]) / 2).values)
+    half = {"a": (w, w_de), "b": (w, w_de * 0.5)}
+    mix = hybride.shadow(prices, w.loc[known], w, pd.Timestamp("2026-11-21"), boom, fund, fuels(), **kw, weather_models=half)
+    assert (mix["rl_hat18_mix"] - met["rl_hat18"]).abs().mean() > 1      # ander weer geeft een andere schatting
+
+
+def test_foutmarge_van_de_mix_uit_de_naspeelrun_is_bruikbaar():
+    s = hybride.spread(pd.Series(dtype=float), path=hybride.SHADOW_PATH.with_name("bestaat-niet.parquet"),
+                       seed=hybride.SPREAD_SEED_MIX, col="rl_hat18_mix")
+    assert sorted(s) == list(range(1, 8)) and all(len(v) == 39 and (np.diff(v) >= 0).all() for v in s.values())
