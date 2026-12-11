@@ -4,6 +4,7 @@ import type { Hour } from './types';
 import { SUPPLIERS } from './lib';
 import { apiFetch } from './device';
 import type { Need } from './need';
+import type { SolarCalib } from './ijkdag';
 
 export type Profile = {
   supplier: string;
@@ -25,6 +26,7 @@ export type Profile = {
   // nettarieven te kunnen opzoeken (21); naar de server gaat niet meer dan de afgeronde locatie.
   // Dit herziet het besluit bij 39 om de postcode helemaal niet te bewaren.
   postcode?: string;
+  solarCalib?: SolarCalib; // IJkdag: ijking op de opbrengst per uur van één dag, alleen op dit toestel
   sohPct?: number; // accugezondheid: bruikbaar = batteryKwh × soh
   marginPct?: number; // extra kWh bovenop de behoefte (laadverlies ±10% + onzekerheid)
   plate?: string; // kenteken (RDW)
@@ -81,13 +83,19 @@ export type Plan = {
 export { usableKwh, fullRangeKm, rawNeedKwh, needKwh, defaultChargeKw, isPhev, PHEV_KWH } from './need';
 export type { Mode, Need } from './need';
 
+/** De ijkdag (ingevulde opbrengsten) blijft op het toestel; de planner heeft hem niet nodig. */
+function withoutCalib(p: Profile): Profile {
+  const { solarCalib: _c, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars
+  return rest;
+}
+
 /** Vraagt het laadplan aan de server (D20: de planner staat alleen daar). Met het apparaattoken (D21). */
 export async function requestPlan(hours: Hour[], nowIso: string, deadlineIso: string, need: Need, p: Profile, quarters?: { time: string; price: number }[]): Promise<Plan> {
   const from = nowIso.slice(0, 13);
   const body = {
     hours: hours.filter((h) => h.time.slice(0, 13) >= from && h.time < deadlineIso),
     quarters: p.quarterPlanning ? (quarters ?? []).filter((q) => q.time.slice(0, 13) >= from && q.time < deadlineIso) : [],
-    now: nowIso, deadline: deadlineIso, need, profile: p,
+    now: nowIso, deadline: deadlineIso, need, profile: withoutCalib(p),
   };
   let r: Response;
   try {

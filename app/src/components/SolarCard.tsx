@@ -6,10 +6,12 @@ import { labelDay, todayKey, nowIso } from '../lib';
 import { useSettings } from '../settings';
 import { totalWp, type SolarHours } from '../solar';
 import type { Profile } from '../planner';
+import { calibActive } from '../ijkdag';
 
 /** Waar de verwachting op gebaseerd is, in gewone woorden. */
 function basis(p: Profile): string {
   const where = p.solarPlace ? `rond ${p.solarPlace}` : 'voor het midden van Nederland';
+  if (calibActive(p.solarCalib, totalWp(p))) return `Verwachting op basis van het weer ${where}, geijkt op je opbrengst van ${p.solarCalib!.date.split('-').reverse().join('-')}.`;
   const how = p.solarMode === 'planes' ? 'met jouw dakvlakken (richting en helling)' : 'met een dakhelling van 35 graden';
   return `Verwachting op basis van het weer ${where}, ${how}.`;
 }
