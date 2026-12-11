@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-11T06:47:19Z",
+ "generated_at": "2026-12-11T09:11:00Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-10T20:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "20 uur met meer dan 10 ct/kWh afwijking: 09-12 08:00 tot 10:00, 09-12 15:00 tot 17:00, 09-12 18:00 tot 20:00, 10-12 08:00 tot 22:00. Grootste: 10-12 15:00, werkelijk 17.5 ct, D-1 29.6 ct, D-2 39.6 ct, Duitse residuele last 35.6 GW."
+   "tekst": "18 uur met meer dan 10 ct/kWh afwijking: 09-12 15:00 tot 17:00, 09-12 18:00 tot 20:00, 10-12 08:00 tot 22:00. Grootste: 10-12 15:00, werkelijk 17.5 ct, D-1 29.6 ct, D-2 39.6 ct, Duitse residuele last 35.6 GW."
   }
  ],
  "verstuurd": [],
@@ -48,20 +48,6 @@
   }
  },
  "modelfout_uren": [
-  {
-   "tijd": "2026-12-09T07:00:00Z",
-   "werkelijk": 17.47,
-   "d1": 27.96,
-   "d2": 28.4,
-   "residuele_last_de_gw": 38.0
-  },
-  {
-   "tijd": "2026-12-09T08:00:00Z",
-   "werkelijk": 18.99,
-   "d1": 29.79,
-   "d2": 28.23,
-   "residuele_last_de_gw": 37.2
-  },
   {
    "tijd": "2026-12-09T14:00:00Z",
    "werkelijk": 20.01,
@@ -287,12 +273,12 @@
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 78.14,
-     "dag": "2026-12-10"
+     "waarde": 76.14,
+     "dag": "2026-12-11"
     },
     "eua_eur_ton": {
-     "waarde": 78.25,
-     "dag": "2026-12-10"
+     "waarde": 77.4,
+     "dag": "2026-12-11"
     },
     "kolen_eur_ton": null
    }
