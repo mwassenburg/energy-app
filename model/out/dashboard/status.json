@@ -1,16 +1,14 @@
 {
- "generated_at": "2026-12-10T17:45:31Z",
+ "generated_at": "2026-12-11T06:04:56Z",
  "meldingen": [
   {
-   "id": "modelfout:2026-12-10T17:00:00Z",
+   "id": "modelfout:2026-12-10T20:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "17 uur met meer dan 10 ct/kWh afwijking: 09-12 08:00 tot 10:00, 09-12 15:00 tot 17:00, 09-12 18:00 tot 20:00, 10-12 08:00 tot 19:00. Grootste: 10-12 15:00, werkelijk 17.5 ct, D-1 29.6 ct, D-2 39.6 ct, Duitse residuele last 35.6 GW."
+   "tekst": "20 uur met meer dan 10 ct/kWh afwijking: 09-12 08:00 tot 10:00, 09-12 15:00 tot 17:00, 09-12 18:00 tot 20:00, 10-12 08:00 tot 22:00. Grootste: 10-12 15:00, werkelijk 17.5 ct, D-1 29.6 ct, D-2 39.6 ct, Duitse residuele last 35.6 GW."
   }
  ],
- "verstuurd": [
-  "modelfout:2026-12-10T17:00:00Z"
- ],
+ "verstuurd": [],
  "logging": {
   "dag": "2026-12-10",
   "gestart": "2026-12-04",
@@ -168,6 +166,27 @@
    "d1": 28.31,
    "d2": 39.61,
    "residuele_last_de_gw": 35.1
+  },
+  {
+   "tijd": "2026-12-10T18:00:00Z",
+   "werkelijk": 18.72,
+   "d1": 27.53,
+   "d2": 37.85,
+   "residuele_last_de_gw": 33.0
+  },
+  {
+   "tijd": "2026-12-10T19:00:00Z",
+   "werkelijk": 17.38,
+   "d1": 21.6,
+   "d2": 30.55,
+   "residuele_last_de_gw": 29.2
+  },
+  {
+   "tijd": "2026-12-10T20:00:00Z",
+   "werkelijk": 16.88,
+   "d1": 18.13,
+   "d2": 28.04,
+   "residuele_last_de_gw": 25.4
   }
  ],
  "partijen": [
@@ -262,14 +281,14 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-10T17:43:32.379902+00:00"
+   "ned_snapshot": "2026-12-11T06:02:54.245304+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 75.95,
-     "dag": "2026-12-09"
+     "waarde": 78.14,
+     "dag": "2026-12-10"
     },
     "eua_eur_ton": {
      "waarde": 78.25,
