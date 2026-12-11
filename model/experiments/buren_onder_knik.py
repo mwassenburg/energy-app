@@ -12,7 +12,7 @@ weer na de ankerdag uit het archief van eerdere runs.
 
 ophalen   gemeten vraag, wind en zon per land van Energy-Charts vanaf 2022 (ec_buren.parquet), gemeten weer
           (era5_buren.parquet) en de verwachtingen van toen (prev_buren.parquet) voor data.LOCATIONS_BUREN
-naspelen  leest varianten5.parquet uit <uitmap> (stap C2) en schrijft varianten_buren.parquet met
+naspelen  leest varianten5.parquet (stap C2) of varianten_nl.parquet uit <uitmap> en schrijft varianten_buren.parquet met
           rl_buren_hat, curve18_buren en hybride18_buren. Drukt de afwijking voor en na af.
 
 Zonder voorkennis: de gemeten residuele last van de buren telt mee t/m D 12:00, de Duitse t/m D (ENTSO-E
@@ -20,6 +20,7 @@ day-ahead), prijzen t/m de ankerdag en de slotkoers van gisteren.
 """
 from __future__ import annotations
 
+import os
 import sys
 import time
 
@@ -66,9 +67,9 @@ def naspelen(prev_path: str, burendir: str, outdir: str) -> None:
     rl_all = hybride.residual_load_de(pd.read_parquet(data.DATA_DIR / "entsoe_fundamentals.parquet"))
     rlb_all = hybride.residual_load_buren(pd.read_parquet(f"{burendir}/ec_buren.parquet"))
     fuels = hybride.load_fuels()
-    v5 = pd.read_parquet(f"{outdir}/varianten5.parquet")
     rows = []
-    for D in pd.date_range(START, END, freq="D"):
+    cache = f"{burendir}/buren_per_origin.parquet"
+    for D in ([] if os.path.exists(cache) else pd.date_range(START, END, freq="D")):
         anchor = D + pd.Timedelta(days=1)
         a_utc = anchor.tz_localize(TZ).tz_convert("UTC")
         known, rl = prices[prices.index < a_utc + pd.Timedelta(days=1)], rl_all[rl_all.index < a_utc]
@@ -86,7 +87,14 @@ def naspelen(prev_path: str, burendir: str, outdir: str) -> None:
         r["knik"], r["factor"], r["b"], r["x_mean"] = po[3], factor, b, xm
         rows.append(r)
         print(D.date(), f"b={b:.4f} x_mean={xm:.1f} knik={po[3]:.1f}", flush=True)
-    rb = pd.concat(rows).reset_index()
+    if rows:
+        pd.concat(rows).reset_index().to_parquet(cache)
+    rb = pd.read_parquet(cache)
+    bron = f"{outdir}/varianten5.parquet"
+    if not os.path.exists(bron):
+        bron = f"{outdir}/varianten_nl.parquet"   # dezelfde naspeelrun, geschreven door experiments/nl_ned.py
+    v5 = pd.read_parquet(bron)
+    v5 = (v5 if "time" in v5 else v5.reset_index())[["origin", "horizon", "time", "b_rl", "curve18", "hybride18", "rl_hat18", "actual", "rl"]]
     df = v5.merge(rb, on=["origin", "horizon", "time"])
     df["rl_buren"] = rlb_all.reindex(pd.DatetimeIndex(df["time"])).values
     onder = (df["rl_hat18"] < df["knik"]).values

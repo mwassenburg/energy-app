@@ -33,3 +33,6 @@ gemiddeld met een schaarstecurve op de geschatte Duitse residuele last maal de g
 `data/hybride_schaduw.parquet`. Die wordt niet gepubliceerd. `python -m wattmodel.hybride` toont de afwijking per
 variant; `WATT_SCHADUW=0` zet de schaduwrun uit, `WATT_SCHADUW_BOOM=0` slaat het tweede boommodel over.
 De backtest erachter staat in `experiments/hybride_stap_a.py`, `_b.py` en `_c.py` (Modelrapport aanvulling 3.7).
+Sinds het voorstel voor aanvulling 3.14 ook `hybride18_buren`: curve18 met een opslag voor de residuele last van
+Frankrijk, België, Nederland en Oostenrijk (Energy-Charts, `data/buren_ec.parquet`; weer op `data.LOCATIONS_BUREN`),
+alleen onder de knik. `WATT_SCHADUW_BUREN=0` zet die kolommen uit. Backtest: `experiments/buren_onder_knik.py`.
