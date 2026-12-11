@@ -72,6 +72,7 @@ uitbleef (D42). Een route die niets meer doet geeft geen fout, en een cron-job d
 | ntfy: "blokmeldingen staan stil" | `api/push/block` is meer dan twee uur niet afgerond, terwijl hij elk kwartier hoort te draaien. Bijna altijd de job in cron-job.org die zichzelf heeft uitgezet (D42). Zie 3.5 punt 7 |
 | GitHub-mail "Daily forecast failed" bij de stap **Deploy bevestigen**, en ntfy: "deploy niet live" | de forecast is gepusht, maar Vercel zette hem ook na de Deploy Hook niet live. Zie 3.9 |
 | ntfy: "fout in api/_lib/pricecache" | de prijscache in Redis kan niet gelezen of geschreven worden (D41, D42) |
+| ntfy: "takken zonder pull request" (maandag) | er staat werk op een tak dat nergens voorligt. Niet per se een storing, wel de manier waarop de prijscache tien dagen stuk bleef terwijl de reparatie al geschreven was (D41). Beoordeel per tak: PR openen, of de tak weggooien |
 | /intern → Bronbewaking en Gezondheid | welke controle van de laatste run faalde |
 
 ---
@@ -169,7 +170,9 @@ ntfy: "voorspelling niet gepubliceerd", met de reden erbij.
    `api/push/block`, en die wordt elke 15 minuten aangeroepen door cron-job.org. Kijk daar eerst of de
    job **WattNu push blok** nog op actief staat: cron-job.org zet een job na herhaalde fouten zelf uit,
    en dan blijft de route gezond terwijl er niemand meer aanklopt. Dat gebeurde op 1 november, toen de
-   Blob-limiet de route 500 liet geven. Weer aanzetten en in HISTORY kijken of de eerste aanroep 200 geeft.
+   Blob-limiet de route 500 liet geven; op 9 november is de job weer aangezet en draait hij normaal.
+   Weer aanzetten en in HISTORY kijken of de eerste aanroep 200 geeft. Sinds D42 hoef je hier niet
+   zelf op te komen: blijft `api/push/block` meer dan twee uur stil, dan meldt het vangnet dat.
 
 ### 3.6 Een vorige voorspelling terugzetten
 

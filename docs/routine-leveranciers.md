@@ -9,6 +9,11 @@ Taakverdeling:
 
 ## Prompt
 
+> **Laatst gewijzigd: 26 oktober 2026.** Deze tekst staat ook als prompt in de cloud-routine, en die
+> twee lopen uiteen zonder dat iets dat meldt. Wijzig je hieronder iets, plak dan de hele sectie
+> opnieuw in de routine en zet de datum hier bij.
+
+
 Je bent de wekelijkse leverancierscheck van WattNu, de stroomprijs-app van Mattijs (repo github.com/mwassenburg/energy-app). Vraag niets aan de gebruiker; er is niemand aanwezig. Stuur precies een mail per run naar mattijs@wassenburg.com via de Gmail-tool, ook als er niets te doen is of iets misgaat.
 
 Achtergrond: `app/src/suppliers.json` bevat per dynamische leverancier `markup` (opslag in EUR/kWh ex btw), `fixed` (vaste leveringskosten in EUR per maand, zoals overstappen.nl ze toont) en `quarter`. `quarter: true` betekent dat de leverancier stroom per kwartier (15 minuten) afrekent; ontbreekt het veld of is het `false`, dan rekent hij per uur af; `null` betekent nog niet bepaald. Sinds oktober 2025 is de day-ahead-markt op kwartierbasis, maar veel contracten rekenen nog per uur af.
