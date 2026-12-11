@@ -87,6 +87,11 @@ Nu staan falende controles van dit type in `health.json` onder `warnings`, en ga
 melding per dag naar het ntfy-kanaal met de titel "Modelrun: controle faalt". `ok` blijft true, want de
 voorspelling is wel gepubliceerd. `entsoe` en `price_source` geven geen melding (optioneel of informatief).
 
+Sinds 11 december 2026 vraagt de run niets meer op bij WattWanneer (`track.py`): hun voorwaarden verbieden ophalen,
+opslaan en automatisch vergelijken zonder schriftelijke toestemming. De controle `wattwanneer_snapshot` meldt dan
+"uit: geen toestemming" en geeft geen waarschuwing. De schakelaar is `SOURCES["wattwanneer"]["enabled"]` in
+`competitors.py`; die gaat pas aan als er schriftelijke toestemming is.
+
 ## 3. Per storing
 
 ### 3.1 De prijzen komen niet binnen

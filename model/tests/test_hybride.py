@@ -155,6 +155,25 @@ def test_foutmarge_komt_uit_de_naspeelrun_tot_er_genoeg_eigen_uren_zijn(tmp_path
     assert hybride.spread(rl, tmp_path / "geen.parquet", tmp_path / "geen.csv") == {}
 
 
+def test_foutmarge_telt_verschillende_uren_en_niet_de_drie_runs_per_dag(tmp_path):
+    """Drie runs per uur zijn één uur: 100 uren maal drie is 300 rijen en haalt de drempel van 240 niet."""
+    seed = tmp_path / "seed.csv"
+    pd.DataFrame([[-1.0, 0.0, 1.0]], index=pd.Index([1], name="horizon"), columns=["a", "b", "c"]).to_csv(seed)
+    idx = hours("2026-11-01", "2026-11-21")                            # 480 uur
+    rl = pd.Series(50.0, index=idx)
+
+    def historie(n):
+        runs = [pd.DataFrame({"horizon": 1, "slot": s, "rl_hat18": v}, index=idx[:n]) for s, v in (("ochtend", 40.0), ("middag", 47.0), ("avond", 49.0))]
+        h = pd.concat(runs).sort_index()
+        h.index.name = "time"
+        return h
+    historie(100).to_parquet(tmp_path / "kort.parquet")                # 300 rijen, 100 uren
+    historie(240).to_parquet(tmp_path / "lang.parquet")                # 720 rijen, 240 uren
+    assert hybride.spread(rl, tmp_path / "kort.parquet", seed)[1].tolist() == [-1.0, 0.0, 1.0]
+    live = hybride.spread(rl, tmp_path / "lang.parquet", seed)[1]
+    assert len(live) == 39 and live == pytest.approx(3.0)              # alleen de middagrun telt
+
+
 def test_bestand_met_de_foutmarge_uit_de_naspeelrun_is_bruikbaar():
     s = hybride.spread(pd.Series(dtype=float), path=hybride.SHADOW_PATH.with_name("bestaat-niet.parquet"))
     assert sorted(s) == list(range(1, 8)) and all(len(v) == 39 and (np.diff(v) >= 0).all() for v in s.values())

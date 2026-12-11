@@ -9,6 +9,11 @@ Two comparisons:
      forecasts for D+2..D+7, so their "D+1+k" equals our horizon k with the same
      information set. Both are scored with metrics.score against actual prices.
 Writes out/track.json.
+
+Sinds 11 december 2026 vraagt deze module niets meer op bij WattWanneer: hun voorwaarden verbieden
+ophalen, opslaan en automatisch vergelijken zonder schriftelijke toestemming (zie competitors.py).
+De schakelaar is competitors.SOURCES["wattwanneer"]["enabled"]; zolang die uit staat gaat er geen
+aanvraag naar wattwanneer.nl. De snapshots tot en met 26 november blijven staan.
 """
 from __future__ import annotations
 
@@ -20,7 +25,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from . import metrics
+from . import competitors, metrics
 from .bias import latest_runs
 from .data import DATA_DIR
 
@@ -130,9 +135,16 @@ def slim_rows(rows: list[dict]) -> list[dict]:
     return out
 
 
+def ww_allowed() -> bool:
+    """Mag er iets bij WattWanneer worden opgevraagd? Eén schakelaar, dezelfde als voor de concurrentensnapshot."""
+    return bool(competitors.SOURCES["wattwanneer"].get("enabled"))
+
+
 def snapshot_wattwanneer(today: dt.date | None = None) -> Path:
     """Store today's WattWanneer forecast so we can score it later (one file per day).
     Raises on failure: build() vangt dat af en zet het in de bewaking."""
+    if not ww_allowed():
+        raise PermissionError("WattWanneer staat uit: geen toestemming (competitors.py)")
     today = today or dt.date.today()
     WW_DIR.mkdir(exist_ok=True)
     path = WW_DIR / f"{today.isoformat()}.json"
@@ -145,10 +157,13 @@ def snapshot_wattwanneer(today: dt.date | None = None) -> Path:
 
 
 def snapshot_status(error: str | None = None, today: dt.date | None = None) -> dict:
-    """Voor health.json: lukte de snapshot van vandaag, en van wanneer is het laatste bestand?"""
+    """Voor health.json: lukte de snapshot van vandaag, en van wanneer is het laatste bestand?
+    Staat WattWanneer uit, dan is er niets te melden: `disabled` en geen fout."""
     today = today or dt.date.today()
     files = sorted(f.stem for f in WW_DIR.glob("*.json")) if WW_DIR.exists() else []
     last = files[-1] if files else None
+    if error is None and not ww_allowed():
+        return {"ok": True, "disabled": True, "last": last, "files": len(files)}
     ok = error is None and last == today.isoformat()
     out = {"ok": ok, "last": last, "files": len(files)}
     if not ok:
@@ -157,6 +172,8 @@ def snapshot_status(error: str | None = None, today: dt.date | None = None) -> d
 
 
 def wattwanneer_self_reported() -> dict | None:
+    if not ww_allowed():
+        return None
     try:
         a = requests.get("https://wattwanneer.nl/public/accuracy.json", timeout=30, headers=UA).json()
         u, w = a.get("user_accuracy", {}), a.get("window_metrics", {})
@@ -234,11 +251,12 @@ def append_log(day: str, o: dict, t_self: dict | None, t_scored: dict) -> None:
 
 def build(prices: pd.Series) -> dict:
     ww_error = None
-    try:
-        snapshot_wattwanneer()
-    except Exception as e:  # noqa: BLE001
-        ww_error = f"{type(e).__name__}: {e}"
-        log.warning("wattwanneer snapshot failed: %s", ww_error)
+    if ww_allowed():
+        try:
+            snapshot_wattwanneer()
+        except Exception as e:  # noqa: BLE001
+            ww_error = f"{type(e).__name__}: {e}"
+            log.warning("wattwanneer snapshot failed: %s", ww_error)
     o = ours(prices)
     t_self = wattwanneer_self_reported()
     t_scored = wattwanneer_scored(prices)
