@@ -1,22 +1,16 @@
 {
- "generated_at": "2026-12-11T13:01:17Z",
+ "generated_at": "2026-12-11T13:31:05Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-10T20:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
    "tekst": "18 uur met meer dan 10 ct/kWh afwijking: 09-12 15:00 tot 17:00, 09-12 18:00 tot 20:00, 10-12 08:00 tot 22:00. Grootste: 10-12 15:00, werkelijk 17.5 ct, D-1 29.6 ct, D-2 39.6 ct, Duitse residuele last 35.6 GW."
-  },
-  {
-   "id": "bron:schatting DE wind en zon (Open-Meteo):2026-12-11",
-   "soort": "bron",
-   "titel": "Bron niet ververst: schatting DE wind en zon (Open-Meteo)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=60)"
   }
  ],
  "verstuurd": [],
  "logging": {
-  "dag": "2026-12-10",
+  "dag": "2026-12-11",
   "gestart": "2026-12-04",
   "partijen": {
    "jeroen": {
@@ -24,7 +18,7 @@
     "ok": true,
     "problem": null,
     "detail": "144 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-10T04:03:17Z",
+    "fetched_at": "2026-12-11T06:32:43Z",
     "forecast_hours": 144.0
    },
    "stroomvoorspeller": {
@@ -32,23 +26,23 @@
     "ok": true,
     "problem": null,
     "detail": "168 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-10T04:03:17Z",
+    "fetched_at": "2026-12-11T06:32:43Z",
     "forecast_hours": 168.0
    },
    "epexpredictor": {
     "name": "EpexPredictor",
     "ok": true,
     "problem": null,
-    "detail": "149 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-10T04:03:17Z",
-    "forecast_hours": 149.0
+    "detail": "150 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-11T06:32:43Z",
+    "forecast_hours": 149.8
    },
    "stroomprijsvoorspeller": {
     "name": "Stroomprijsvoorspeller",
     "ok": true,
     "problem": null,
     "detail": "144 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-10T04:03:17Z",
+    "fetched_at": "2026-12-11T06:32:43Z",
     "forecast_hours": 144.0
    }
   }
