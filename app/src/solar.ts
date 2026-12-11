@@ -6,24 +6,22 @@
 import { useEffect, useState } from 'react';
 import { solarPlaneWp, type Profile } from './planner';
 import { load, save } from './store';
+import { applyCalib } from './ijkdag';
 
 const LAT = 52.1, LON = 5.18; // De Bilt, als er geen postcode is
-const PR = 0.85; // performance ratio: omvormer, kabels, temperatuur, vervuiling
 const CACHE_MS = 3 * 3600 * 1000;
 
 /** kWh per uur, sleutel "YYYY-MM-DDTHH" (NL-tijd, het uur dat begint op HH:00). */
 export type SolarHours = Record<string, number>;
 
 type Plane = { wp: number; azimuth: number; tilt: number };
-export type SolarSetup = { planes: Plane[]; lat: number; lon: number; maxKw: number };
+// pr: verliesfactor (omvormer, kabels, temperatuur, vervuiling). Standaard 0,85; na een ijkdag de gevonden waarde.
+export type SolarSetup = { planes: Plane[]; lat: number; lon: number; maxKw: number; pr: number };
 
-export function solarSetup(p: Profile): SolarSetup {
-  return {
-    planes: solarPlaneWp(p),
-    lat: p.solarLat ?? LAT,
-    lon: p.solarLon ?? LON,
-    maxKw: p.solarMaxKw && p.solarMaxKw > 0 ? p.solarMaxKw : 0,
-  };
+export function solarSetup(p: Profile, useCalib = true): SolarSetup {
+  const maxKw = p.solarMaxKw && p.solarMaxKw > 0 ? p.solarMaxKw : 0;
+  const c = applyCalib(solarPlaneWp(p), maxKw, useCalib ? p.solarCalib : undefined);
+  return { planes: c.planes, lat: p.solarLat ?? LAT, lon: p.solarLon ?? LON, maxKw: c.maxKw, pr: c.pr };
 }
 
 export function totalWp(p: Profile): number {
@@ -60,7 +58,7 @@ export async function fetchSolar(setup: SolarSetup): Promise<SolarHours> {
       // Open-Meteo geeft het gemiddelde over het voorgaande uur: de waarde van 13:00 hoort bij het uur 12:00 tot 13:00.
       const prev = new Date(`${t}:00Z`); prev.setUTCHours(prev.getUTCHours() - 1);
       const key = prev.toISOString().slice(0, 13);
-      const kwh = ((r.gti[i] ?? 0) / 1000) * (g.wp / 1000) * PR;
+      const kwh = ((r.gti[i] ?? 0) / 1000) * (g.wp / 1000) * setup.pr;
       out[key] = (out[key] ?? 0) + kwh;
     });
   }
