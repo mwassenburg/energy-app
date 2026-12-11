@@ -446,7 +446,8 @@ def run(retrain: bool = True) -> dict:
         health["checks"]["track"] = {"ok": True, "info": f"{track_doc['ours']['n_hours']} live uren gescoord"}
         ww = track_doc.get("ww_snapshot") or {}
         health["checks"]["wattwanneer_snapshot"] = (
-            {"ok": True, "info": f"{ww.get('files')} bestanden, laatste {ww.get('last')}"} if ww.get("ok")
+            {"ok": True, "info": f"uit: geen toestemming (competitors.py); laatste bestand {ww.get('last')}"} if ww.get("disabled")
+            else {"ok": True, "info": f"{ww.get('files')} bestanden, laatste {ww.get('last')}"} if ww.get("ok")
             else {"ok": False, "error": f"{ww.get('error')}; laatste bestand {ww.get('last')}"})
     except Exception as e:  # noqa: BLE001
         health["checks"]["track"] = {"ok": False, "error": str(e)[:300]}

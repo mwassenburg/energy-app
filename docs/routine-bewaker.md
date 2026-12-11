@@ -27,7 +27,7 @@ Stap 3, controles (NL-tijd, Europe/Amsterdam). Zeg bij elk cijfer waar het vanda
 3. Morgen aanwezig: live tomorrow_published is true en anchor_day is de datum van morgen.
 4. Gezond: health.ok is true en alle checks zijn ok. `health.checks` is een object, geen lijst. De check `entsoe` hoort op true te staan: het GitHub-secret ENTSOE_TOKEN bestaat sinds 22 september en de bron wordt geladen. Staat hij op false, behandel dat dan als een gewone gefaalde controle, niet als iets bekends. (Tot november 2026 stond hier dat deze check permanent faalde; dat klopte niet meer.)
 5. Volledig: hours bevat minstens 150 items.
-6. Track record: track.ours.headline (mae, within5, direction, bullseye) naast track.wattwanneer_self_reported; noteer het verdict (verdict_apples_to_apples of verdict_vs_self_reported). Is track.ours.n_hours kleiner dan 120, meld dan "meting vult zich (n/120 uur)". De cijfers van WattWanneer komen uit ons eigen track-blok, niet van wattwanneer.nl; schrijf ze dus niet toe aan de concurrent zelf.
+6. Track record: track.ours.headline (mae, within5, direction, bullseye) naast track.wattwanneer_self_reported; noteer het verdict (verdict_apples_to_apples of verdict_vs_self_reported). Is track.ours.n_hours kleiner dan 120, meld dan "meting vult zich (n/120 uur)". De cijfers van WattWanneer komen uit ons eigen track-blok, niet van wattwanneer.nl; schrijf ze dus niet toe aan de concurrent zelf. Sinds 11 december 2026 wordt er niets meer bij WattWanneer opgevraagd (geen toestemming): track.wattwanneer_self_reported is dan leeg en het verdict ontbreekt; meld dat als "geen vergelijking met WattWanneer (uit)" en niet als storing.
 
 Stap 4, oordeel:
 - Is het sitecheck-verdict `ok` en slagen de controles: OK.

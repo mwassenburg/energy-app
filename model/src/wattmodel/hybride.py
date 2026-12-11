@@ -65,7 +65,8 @@ VARIANTS = ("boom", "curve", "boom_rl", "hybride_licht", "hybride", "curve18_pun
             "curve18_mix", "hybride18_mix_licht", "hybride18_mix")
 SPREAD_SEED = DATA_DIR / "rl18_spreiding.csv"   # foutmarge van rl_hat18 per dag vooruit uit de naspeelrun 5 okt t/m 9 dec 2026
 SPREAD_SEED_MIX = DATA_DIR / "rl18mix_spreiding.csv"   # hetzelfde voor rl_hat18_mix
-SPREAD_MIN_HOURS = 240                          # vanaf zoveel eigen uren per dag vooruit telt de live gemeten marge
+SPREAD_MIN_HOURS = 240                          # vanaf zoveel verschillende eigen uren per dag vooruit telt de live gemeten marge
+SPREAD_SLOT = "middag"                          # de run waaruit de live marge komt: één schatting per uur
 SPREAD_QUANTILES = np.linspace(0.025, 0.975, 39)
 
 
@@ -176,7 +177,10 @@ def spread(rl: pd.Series, path: Path = SHADOW_PATH, seed: Path = SPREAD_SEED, co
     """Foutmarge van rl_hat18 (of een andere kolom `col`) per dag vooruit, als 39 kwantielen van (gemeten min geschat) in GW.
 
     Uit de eigen schaduwhistorie zodra daar per dag vooruit genoeg uren met een gemeten residuele last in
-    staan, anders uit de naspeelrun. Ontbreekt beide, dan geen marge en is curve18 gelijk aan curve18_punt."""
+    staan, anders uit de naspeelrun. Ontbreekt beide, dan geen marge en is curve18 gelijk aan curve18_punt.
+
+    De drempel telt verschillende uren, niet rijen: de historie bewaart per uur drie runs (ochtend, middag,
+    avond) en die hangen sterk samen. We nemen per uur alleen de middagrun, net als score() en de naspeelrun."""
     out: dict[int, np.ndarray] = {}
     if seed.exists():
         t = pd.read_csv(seed, index_col=0)
@@ -184,8 +188,11 @@ def spread(rl: pd.Series, path: Path = SHADOW_PATH, seed: Path = SPREAD_SEED, co
     if path.exists():
         h = pd.read_parquet(path)
         if col in h:
+            if "slot" in h:
+                h = h[h["slot"] == SPREAD_SLOT]
             h = h.assign(res=rl.reindex(h.index).values - h[col]).dropna(subset=["res"])
             for k, g in h.groupby("horizon"):
+                g = g[~g.index.duplicated(keep="last")]
                 if len(g) >= SPREAD_MIN_HOURS:
                     out[int(k)] = np.quantile(g["res"].values, SPREAD_QUANTILES)
     return out

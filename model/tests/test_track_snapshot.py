@@ -4,7 +4,7 @@ import json
 import pandas as pd
 import pytest
 
-from wattmodel import data, forecast, track
+from wattmodel import competitors, data, forecast, track
 
 ROW = {"datetime": "2026-12-05 00:00", "predicted_price_eur_kwh": 0.21, "corrected_price_eur_kwh": 0.22,
        "source": "model", "generated_at": "20261204_1321"}
@@ -26,7 +26,42 @@ def test_slim_rows_bewaart_beide_prijzen():
     assert r["p"] == 0.22 and r["p_raw"] == 0.21 and r["src"] == "model"
 
 
-def test_snapshot_status(tmp_path, monkeypatch):
+@pytest.fixture
+def ww_aan(monkeypatch):
+    """Alsof er toestemming is: de schakelaar in competitors.py staat aan."""
+    monkeypatch.setitem(competitors.SOURCES, "wattwanneer", {**competitors.SOURCES["wattwanneer"], "enabled": True})
+
+
+def test_wattwanneer_staat_uit_en_wordt_niet_opgevraagd(tmp_path, monkeypatch):
+    """Zonder toestemming gaat er geen enkele aanvraag naar wattwanneer.nl en staat er geen waarschuwing."""
+    assert competitors.SOURCES["wattwanneer"]["enabled"] is False and track.ww_allowed() is False
+    monkeypatch.setattr(track, "WW_DIR", tmp_path)
+    (tmp_path / "2026-11-26.json").write_text("[]")
+
+    def verboden(*a, **k):
+        raise AssertionError(f"aanvraag naar buiten: {a}")
+    monkeypatch.setattr(track.requests, "get", verboden)
+    assert track.wattwanneer_self_reported() is None
+    with pytest.raises(PermissionError):
+        track.snapshot_wattwanneer()
+    s = track.snapshot_status(None, dt.date(2026, 12, 11))
+    assert s == {"ok": True, "disabled": True, "last": "2026-11-26", "files": 1}
+
+
+def test_build_vraagt_niets_op_bij_wattwanneer(tmp_path, monkeypatch):
+    monkeypatch.setattr(track, "WW_DIR", tmp_path)
+    monkeypatch.setattr(track, "LOG", tmp_path / "track_log.csv")
+    monkeypatch.setattr(track.requests, "get", lambda *a, **k: (_ for _ in ()).throw(AssertionError("aanvraag naar buiten")))
+    leeg = {"days": 7, "by_horizon": {}, "n_hours": 0, "headline": None}
+    monkeypatch.setattr(track, "ours", lambda prices, **k: dict(leeg))
+    monkeypatch.setattr(track, "by_slot", lambda prices: {})
+    i = pd.date_range("2026-12-01", periods=48, freq="h", tz="UTC")
+    doc = track.build(pd.Series(0.2, index=i))
+    assert doc["wattwanneer_self_reported"] is None and doc["ww_snapshot"]["disabled"] is True
+    assert not list(tmp_path.glob("2026-12-*.json"))
+
+
+def test_snapshot_status(tmp_path, monkeypatch, ww_aan):
     monkeypatch.setattr(track, "WW_DIR", tmp_path)
     (tmp_path / "2026-11-26.json").write_text("[]")
     today = dt.date(2026, 12, 4)
