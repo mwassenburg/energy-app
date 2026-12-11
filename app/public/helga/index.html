@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="De stroomprijs in Nederland per kwartier: gisteren, vandaag en morgen.">
+<title>Stroomprijzen in NL</title>
+<style>
+/* Losse pagina /helga: de kale beursprijs (EPEX day-ahead NL) per kwartier als trapgrafiek.
+   Zelfde bron als de app (/api/forecast met apparaattoken); geen framework, geen externe bestanden (CSP). */
+:root{--bg:#f3f5fb;--ink:#17181c;--soft:#6b6f78;--rule:#e2e5ee;--card:#ffffff;--low:#12a37f;--high:#f08a3c;--dot:#1fc8a4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 "Lexend","Sora","Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1040px;margin:0 auto;padding:clamp(20px,4vw,40px) clamp(12px,3vw,28px) 40px}
+h1{font-size:clamp(30px,5.4vw,46px);font-weight:800;letter-spacing:-.01em;line-height:1.1;text-align:center;margin:0}
+.sub{text-align:center;color:#3c3f46;font-size:clamp(15px,2vw,17px);margin:10px 0 22px}
+.days{display:flex;justify-content:center;gap:8px;margin-bottom:14px}
+.days button{font:inherit;font-weight:500;font-size:15px;min-height:40px;padding:8px 18px;border-radius:999px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(20,24,40,.05)}
+.days button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.days button:focus-visible{outline:3px solid var(--dot);outline-offset:2px}
+.chart{position:relative}
+.unit{color:var(--soft);font-size:13px;margin:0 0 2px 6px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+svg text{font:12.5px ui-monospace,"SF Mono",Menlo,Consolas,monospace;fill:var(--soft)}
+.msg{text-align:center;color:var(--soft);padding:90px 16px;font-size:16px}
+.note{text-align:center;color:var(--soft);font-size:13.5px;margin:6px 0 0;min-height:1.4em}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-radius:18px;margin-top:22px;overflow:hidden;box-shadow:0 1px 3px rgba(20,24,40,.05)}
+.stat{padding:16px 18px 18px;border-left:1px solid var(--bg)}
+.stat:first-child{border-left:0}
+.stat .l{display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:13.5px}
+.stat .l svg{width:20px;height:20px;flex:none}
+.stat .v{font-weight:700;font-size:clamp(16px,2.1vw,19px);margin-top:10px;white-space:nowrap}
+.stat .t{color:var(--soft);font:13px ui-monospace,"SF Mono",Menlo,Consolas,monospace;margin-top:6px}
+.foot{color:var(--soft);font-size:12.5px;text-align:center;margin-top:22px;line-height:1.5}
+.foot a{color:inherit}
+@media (max-width:640px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stat:nth-child(3){border-left:0}
+  .stat:nth-child(n+3){border-top:1px solid var(--bg)}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Stroomprijzen in NL</h1>
+  <p class="sub">Nederland</p>
+  <div class="days" role="group" aria-label="Dag">
+    <button type="button" data-d="-1" aria-pressed="false">Gisteren</button>
+    <button type="button" data-d="0" aria-pressed="true">Vandaag</button>
+    <button type="button" data-d="1" aria-pressed="false">Morgen</button>
+  </div>
+  <div class="chart">
+    <p class="unit">cent/kWh</p>
+    <div id="plot"><p class="msg">Prijzen laden…</p></div>
+  </div>
+  <p class="note" id="note"></p>
+  <div class="stats" id="stats" hidden>
+    <div class="stat"><div class="l"><span id="s0l">Nu</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7z"/></svg></div>
+      <div class="v" id="s0v"></div><div class="t" id="s0t"></div></div>
+    <div class="stat"><div class="l"><span>Gemiddelde</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 9c3-3 5-3 8 0M14 9h6M4 15h6M12 15c3 3 5 3 8 0"/></svg></div>
+      <div class="v" id="s1v"></div><div class="t" id="s1t"></div></div>
+    <div class="stat"><div class="l"><span>Hoogste</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></div>
+      <div class="v" id="s2v"></div><div class="t" id="s2t"></div></div>
+    <div class="stat"><div class="l"><span>Laagste</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/></svg></div>
+      <div class="v" id="s3v"></div><div class="t" id="s3t"></div></div>
+  </div>
+  <p class="foot">Kale beursprijs (EPEX day-ahead), zonder belasting, opslag en btw.<br>
+    Bron: Bundesnetzagentur | SMARD.de (CC BY 4.0), via Energy-Charts. <a href="/">Naar WattNu</a></p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var TZ = 'Europe/Amsterdam';
+  var DAYS_KEY = 'helga.days', TOKEN_KEY = 'helga.device';
+  var $ = function (id) { return document.getElementById(id); };
+  var plot = $('plot'), note = $('note'), stats = $('stats');
+  var days = {};      // 'YYYY-MM-DD' -> { slots: [{ t: 'HH:MM', p: cent }], step: minuten, forecast: bool }
+  var offset = 0, hover = null, loaded = false, failed = false;
+
+  // Datum en tijd in Nederland, ook als het toestel in een andere tijdzone staat.
+  function nlParts(d) {
+    var o = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(d).forEach(function (p) { o[p.type] = p.value; });
+    return { key: o.year + '-' + o.month + '-' + o.day, min: (+o.hour) * 60 + (+o.minute) };
+  }
+  function dayKey(off) {
+    var k = nlParts(new Date()).key.split('-');
+    var d = new Date(Date.UTC(+k[0], +k[1] - 1, +k[2] + off, 12));
+    return d.toISOString().slice(0, 10);
+  }
+  function fmt(c) { return c.toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + ' cent/kWh'; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function span(day, i) {
+    var a = day.slots[i].t.split(':'), m = +a[0] * 60 + +a[1] + day.step;
+    return day.slots[i].t + '-' + pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+  }
+
+  function readStore() { try { return JSON.parse(localStorage.getItem(DAYS_KEY)) || {}; } catch (e) { return {}; } }
+  function writeStore() {
+    // Alleen echte beursprijzen bewaren, zodat "Gisteren" te tonen is: de API begint bij vandaag 00:00.
+    var keep = {}, min = dayKey(-2);
+    Object.keys(days).forEach(function (k) { if (k >= min && !days[k].forecast) keep[k] = days[k]; });
+    try { localStorage.setItem(DAYS_KEY, JSON.stringify(keep)); } catch (e) {}
+  }
+
+  function token(force) {
+    var t = null;
+    try { t = localStorage.getItem(TOKEN_KEY); } catch (e) {}
+    if (t && !force) return Promise.resolve(t);
+    return fetch('/api/token', { method: 'POST' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
+      var tok = typeof j.token === 'string' ? j.token : null;
+      try { if (tok) localStorage.setItem(TOKEN_KEY, tok); } catch (e) {}
+      return tok;
+    }).catch(function () { return null; });
+  }
+  function getForecast() {
+    var send = function (tok) { return fetch('/api/forecast', { headers: tok ? { Authorization: 'Bearer ' + tok } : {} }); };
+    return token(false).then(send).then(function (r) {
+      if (r.status !== 401) return r;
+      return token(true).then(send);
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  function ingest(fc) {
+    var byDay = {};
+    var add = function (list, step) {
+      (list || []).forEach(function (x) {
+        if (typeof x.time !== 'string' || !isFinite(x.price)) return;
+        var k = x.time.slice(0, 10);
+        var d = byDay[k] || (byDay[k] = { step: step, slots: [], forecast: false });
+        if (d.step !== step) return;
+        d.slots.push({ t: x.time.slice(11, 16), p: Math.round(x.price * 10000) / 100 });
+        if (x.source === 'forecast') d.forecast = true;
+      });
+    };
+    add(fc.quarters, 15);   // kwartierprijzen waar ze er zijn (vandaag)
+    add(fc.hours, 60);      // anders per uur
+    Object.keys(byDay).forEach(function (k) {
+      var d = byDay[k];
+      if (d.slots.length < (d.step === 15 ? 90 : 23)) return;
+      // Bewaarde kwartierprijzen niet overschrijven met uurprijzen van dezelfde dag.
+      if (days[k] && days[k].step < d.step && !days[k].forecast) return;
+      days[k] = d;
+    });
+  }
+
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(name, attrs, parent) {
+    var n = document.createElementNS(NS, name);
+    for (var a in attrs) n.setAttribute(a, attrs[a]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function niceStep(range) {
+    var raw = range / 3, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+    return (f <= 1.5 ? 1 : f <= 3 ? 2 : f <= 7 ? 5 : 10) * mag;
+  }
+
+  function render() {
+    var key = dayKey(offset), day = days[key];
+    document.querySelectorAll('.days button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.d === offset)); });
+    if (!day) {
+      stats.hidden = true; note.textContent = '';
+      plot.innerHTML = '<p class="msg"></p>';
+      plot.firstChild.textContent = !loaded && !failed ? 'Prijzen laden…'
+        : failed && offset >= 0 ? 'De prijzen laden even niet. Controleer je verbinding en probeer het opnieuw.'
+        : offset < 0 ? 'De prijzen van gisteren zijn hier nog niet bewaard. Vanaf morgen staan ze er.'
+        : 'De prijzen voor morgen zijn er nog niet.';
+      return;
+    }
+    var n = day.slots.length, prices = day.slots.map(function (s) { return s.p; });
+    var lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
+    var iLo = prices.indexOf(lo), iHi = prices.indexOf(hi);
+    var mean = prices.reduce(function (a, b) { return a + b; }, 0) / n;
+    var nowI = Math.min(n - 1, Math.floor(nlParts(new Date()).min / day.step));
+    var sel = hover === null ? nowI : hover;
+
+    // Schaal: altijd vanaf 0 (of lager bij negatieve prijzen), met ruimte boven de piek.
+    var step = niceStep(Math.max(hi, 1) - Math.min(lo, 0));
+    var y0 = Math.min(0, Math.floor(lo / step) * step), y1 = hi * 1.12;
+    // Tekenen op de echte breedte, zodat tekst en lijnen op een telefoon niet meekrimpen.
+    var W = Math.max(300, Math.round(plot.clientWidth || 1000)), H = Math.round(Math.max(230, Math.min(340, W * 0.32)));
+    var L = 34, R = 4, T = 14, B = 26;
+    var pw = W - L - R, ph = H - T - B;
+    var X = function (i) { return L + (i / n) * pw; };
+    var Y = function (v) { return T + (1 - (v - y0) / (y1 - y0)) * ph; };
+
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Stroomprijs per ' + (day.step === 15 ? 'kwartier' : 'uur') + ', ' + key });
+    var defs = el('defs', {}, svg);
+    // Kleur volgt de hoogte binnen de dag: groen bij de laagste prijs, oranje bij de hoogste.
+    var g1 = el('linearGradient', { id: 'ln', gradientUnits: 'userSpaceOnUse', x1: 0, y1: Y(hi), x2: 0, y2: Y(lo) - 0.01 }, defs);
+    [[0, '#f08a3c'], [0.5, '#f08a3c'], [0.72, '#12a37f'], [1, '#12a37f']].forEach(function (s) { el('stop', { offset: s[0], 'stop-color': s[1] }, g1); });
+    var g2 = el('linearGradient', { id: 'ar', gradientUnits: 'userSpaceOnUse', x1: 0, y1: Y(y1), x2: 0, y2: Y(y0) }, defs);
+    [[0, '#f08a3c', .34], [0.42, '#f3b48a', .3], [0.62, '#9fd6c4', .26], [1, '#9fd6c4', .04]].forEach(function (s) { el('stop', { offset: s[0], 'stop-color': s[1], 'stop-opacity': s[2] }, g2); });
+
+    for (var v = Math.ceil(y0 / step) * step; v <= y1; v += step) {
+      el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: v === 0 ? '#d3d7e2' : '#e4e7ef', 'stroke-width': 1 }, svg);
+      el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg).textContent = String(Math.round(v * 100) / 100);
+    }
+    var perHour = 60 / day.step;
+    for (var i = 0; i < n; i += (W < 480 ? 6 : 4) * perHour) {
+      el('line', { x1: X(i), x2: X(i), y1: Y(y0), y2: Y(y0) + 4, stroke: '#c9cdd8' }, svg);
+      el('text', { x: X(i), y: H - 6, 'text-anchor': 'middle' }, svg).textContent = day.slots[i].t.slice(0, 2);
+    }
+
+    var d = 'M' + X(0) + ' ' + Y(prices[0]);
+    for (var j = 0; j < n; j++) d += 'V' + Y(prices[j]).toFixed(1) + 'H' + X(j + 1).toFixed(1);
+    el('path', { d: d + 'V' + Y(y0) + 'H' + X(0) + 'Z', fill: 'url(#ar)' }, svg);
+    el('path', { d: d, fill: 'none', stroke: 'url(#ln)', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, svg);
+
+    var cx = (X(sel) + X(sel + 1)) / 2, cy = Y(prices[sel]);
+    el('rect', { x: X(sel), y: cy, width: Math.max(X(sel + 1) - X(sel), 6), height: Y(y0) - cy, fill: '#a8afbf', opacity: .28 }, svg);
+    el('circle', { cx: cx, cy: cy, r: 13, fill: '#1fc8a4', opacity: .16 }, svg);
+    el('circle', { cx: cx, cy: cy, r: 7.5, fill: '#1fc8a4', stroke: '#d9f7ef', 'stroke-width': 2 }, svg);
+
+    var pick = function (e) {
+      var r = svg.getBoundingClientRect();
+      var i = Math.floor(((e.clientX - r.left) / r.width * W - L) / pw * n);
+      i = Math.max(0, Math.min(n - 1, i));
+      if (i !== hover) { hover = i; render(); }
+    };
+    svg.addEventListener('pointermove', pick);
+    svg.addEventListener('pointerdown', pick);
+    svg.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && hover !== null) { hover = null; render(); } });
+
+    plot.textContent = '';
+    plot.appendChild(svg);
+
+    stats.hidden = false;
+    $('s0l').textContent = hover === null || hover === nowI ? 'Nu' : 'Gekozen';
+    $('s0v').textContent = fmt(prices[sel]); $('s0t').textContent = span(day, sel);
+    $('s1v').textContent = fmt(mean); $('s1t').textContent = ['Gisteren', 'Vandaag', 'Morgen'][offset + 1];
+    $('s2v').textContent = fmt(hi); $('s2t').textContent = span(day, iHi);
+    $('s3v').textContent = fmt(lo); $('s3t').textContent = span(day, iLo);
+    note.textContent = day.forecast ? 'Voorspelling van WattNu. De beursprijzen voor morgen komen rond 13:00 binnen.'
+      : day.step === 60 ? 'Per uur; kwartierprijzen volgen zodra de dag begint.' : '';
+  }
+
+  document.querySelectorAll('.days button').forEach(function (b) {
+    b.addEventListener('click', function () { offset = +b.dataset.d; hover = null; render(); });
+  });
+
+  days = readStore();
+  render();
+  var refresh = function () {
+    return getForecast().then(function (fc) { ingest(fc); loaded = true; failed = false; writeStore(); })
+      .catch(function () { failed = true; })
+      .then(render);
+  };
+  refresh();
+  // De "Nu"-stip schuift mee; rond middernacht en na publicatie van morgen opnieuw ophalen.
+  var lastW = 0;
+  window.addEventListener('resize', function () { if (plot.clientWidth !== lastW) { lastW = plot.clientWidth; render(); } });
+  setInterval(render, 60 * 1000);
+  setInterval(refresh, 30 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
