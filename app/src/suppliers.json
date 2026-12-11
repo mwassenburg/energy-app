@@ -14,7 +14,7 @@
    "name": "ANWB Energie",
    "markup": 0.0149,
    "fixed": 8.5,
-   "quarter": true
+   "quarter": false
   },
   "budget": {
    "name": "Budget Thuis",
@@ -29,7 +29,8 @@
   "coolblue": {
    "name": "Coolblue Energie",
    "markup": 0.0165,
-   "fixed": 7.5
+   "fixed": 7.5,
+   "quarter": true
   },
   "delta": {
    "name": "DELTA Energie",
@@ -39,7 +40,8 @@
   "easyenergy": {
    "name": "EasyEnergy",
    "markup": 0.018,
-   "fixed": 7.0
+   "fixed": 7.0,
+   "quarter": true
   },
   "eneco": {
    "name": "Eneco",
@@ -75,7 +77,8 @@
   "hegg": {
    "name": "HeggEnergy",
    "markup": 0.028,
-   "fixed": 7.5
+   "fixed": 7.5,
+   "quarter": true
   },
   "innova": {
    "name": "Innova Energie",
@@ -85,7 +88,8 @@
   "liveenergy": {
    "name": "LiveEnergy",
    "markup": 0.028,
-   "fixed": 4.95
+   "fixed": 4.95,
+   "quarter": true
   },
   "mega": {
    "name": "Mega",
@@ -133,7 +137,8 @@
   "zonneplan": {
    "name": "Zonneplan",
    "markup": 0.0165,
-   "fixed": 6.25
+   "fixed": 6.25,
+   "quarter": true
   },
   "zonopnaam": {
    "name": "Zonopnaam Energie",
