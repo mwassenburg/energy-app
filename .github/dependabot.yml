@@ -11,6 +11,17 @@ updates:
       time: "06:00"
       timezone: Europe/Amsterdam
     open-pull-requests-limit: 3
+    # D38: TypeScript 7 overslaan tot app/api een eigen tsconfig heeft. Met "module": "preserve",
+    # dat app/tsconfig.json van expo/tsconfig.base erft, laat TypeScript 7 de import-statements in de
+    # API-functies staan; Vercel laadt ze daarna als CommonJS en elke route geeft 500. Dat gebeurde op
+    # 26 oktober echt (#36), van 11:09 tot 13:28, en de checks stonden groen: de tests roepen de
+    # handlers als gewone functies aan en tsc --noEmit kijkt naar typen, niet naar wat de transpiler
+    # uitspuugt. Op 9 november bood Dependabot dezelfde update opnieuw aan (#41).
+    # Dit is een rem, geen afscheid: zodra D38 af is en op een preview is getoetst door een API-route
+    # echt aan te roepen, gaat dit blok eruit en komt TypeScript 7 gewoon weer langs.
+    ignore:
+      - dependency-name: "typescript"
+        versions: [">=7.0.0"]
     groups:
       # Expo en React Native horen bij elkaar: los bijwerken geeft onwerkbare combinaties.
       # @react-native-community/slider hoort er ook bij. Hij stond eerst in "overig", en toen gaf
