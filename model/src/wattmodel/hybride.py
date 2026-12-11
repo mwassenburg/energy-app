@@ -23,6 +23,11 @@ Modelrapport aanvulling 3.8 en experiments/c2_weerpunten.py):
                   curve steil, dus een onzekere residuele last hoort een hogere verwachte prijs te geven
   hybride18_licht gemiddelde van het gepubliceerde boommodel en curve18
   hybride18       gemiddelde van boom_rl en curve18
+  rl_hat18_mix    rl_hat18 gemiddeld over drie weermodellen (data.WEATHER_MODELS: ECMWF, GFS, ICON) in plaats van
+                  de standaardverwachting van Open-Meteo; waar ICON niet ver genoeg reikt telt het gemiddelde
+                  van de andere twee (Modelrapport aanvulling 3.12)
+  curve18_mix     de curve gemiddeld over de foutmarge van rl_hat18_mix
+  hybride18_mix_licht, hybride18_mix   zoals hybride18_licht en hybride18, met curve18_mix
 Lukt het ophalen van het extra weer niet, dan blijven deze kolommen leeg en loopt de rest door.
 
 Alles wat hier gebruikt wordt, is op het moment van de run bekend: prijzen t/m de ankerdag, de
@@ -54,9 +59,12 @@ CURVE_WINDOW_DAYS = 60
 MAX_FUEL_AGE_DAYS = 7          # oudere slotkoers: curve zonder gasschaal
 RL_COLS = ("x_rl_hat", "x_rl_hat_day_mean", "x_rl_hat_day_max")
 COLUMNS = ["horizon", "anchor_day", "run_at", "slot", "boom", "curve", "boom_rl", "hybride_licht", "hybride",
-           "rl_hat", "gasschaal", "rl_hat18", "curve18_punt", "curve18", "hybride18_licht", "hybride18"]
-VARIANTS = ("boom", "curve", "boom_rl", "hybride_licht", "hybride", "curve18_punt", "curve18", "hybride18_licht", "hybride18")
+           "rl_hat", "gasschaal", "rl_hat18", "curve18_punt", "curve18", "hybride18_licht", "hybride18",
+           "rl_hat18_mix", "curve18_mix", "hybride18_mix_licht", "hybride18_mix"]
+VARIANTS = ("boom", "curve", "boom_rl", "hybride_licht", "hybride", "curve18_punt", "curve18", "hybride18_licht", "hybride18",
+            "curve18_mix", "hybride18_mix_licht", "hybride18_mix")
 SPREAD_SEED = DATA_DIR / "rl18_spreiding.csv"   # foutmarge van rl_hat18 per dag vooruit uit de naspeelrun 5 okt t/m 9 dec 2026
+SPREAD_SEED_MIX = DATA_DIR / "rl18mix_spreiding.csv"   # hetzelfde voor rl_hat18_mix
 SPREAD_MIN_HOURS = 240                          # vanaf zoveel eigen uren per dag vooruit telt de live gemeten marge
 SPREAD_QUANTILES = np.linspace(0.025, 0.975, 39)
 
@@ -154,8 +162,18 @@ def live_weather_de(era5_de: pd.DataFrame, fc: pd.DataFrame | None = None) -> pd
     return w[~w.index.duplicated(keep="last")].sort_index()
 
 
-def spread(rl: pd.Series, path: Path = SHADOW_PATH, seed: Path = SPREAD_SEED) -> dict[int, np.ndarray]:
-    """Foutmarge van rl_hat18 per dag vooruit, als 39 kwantielen van (gemeten min geschat) in GW.
+def live_weather_models(era5: pd.DataFrame, era5_de: pd.DataFrame, fc: dict[str, pd.DataFrame]) -> dict[str, tuple[pd.DataFrame, pd.DataFrame]]:
+    """Per weermodel het weer op de vijf gewone en de dertien extra punten: gemeten, aangevuld met de verwachting
+    van dat model."""
+    out = {}
+    for m, f in fc.items():
+        w = pd.concat([era5[era5.index < f.index.min()], f[era5.columns]])
+        out[m] = (w[~w.index.duplicated(keep="last")].sort_index(), live_weather_de(era5_de, f))
+    return out
+
+
+def spread(rl: pd.Series, path: Path = SHADOW_PATH, seed: Path = SPREAD_SEED, col: str = "rl_hat18") -> dict[int, np.ndarray]:
+    """Foutmarge van rl_hat18 (of een andere kolom `col`) per dag vooruit, als 39 kwantielen van (gemeten min geschat) in GW.
 
     Uit de eigen schaduwhistorie zodra daar per dag vooruit genoeg uren met een gemeten residuele last in
     staan, anders uit de naspeelrun. Ontbreekt beide, dan geen marge en is curve18 gelijk aan curve18_punt."""
@@ -165,8 +183,8 @@ def spread(rl: pd.Series, path: Path = SHADOW_PATH, seed: Path = SPREAD_SEED) ->
         out = {int(k): t.loc[k].values.astype(float) for k in t.index}
     if path.exists():
         h = pd.read_parquet(path)
-        if "rl_hat18" in h:
-            h = h.assign(res=rl.reindex(h.index).values - h["rl_hat18"]).dropna(subset=["res"])
+        if col in h:
+            h = h.assign(res=rl.reindex(h.index).values - h[col]).dropna(subset=["res"])
             for k, g in h.groupby("horizon"):
                 if len(g) >= SPREAD_MIN_HOURS:
                     out[int(k)] = np.quantile(g["res"].values, SPREAD_QUANTILES)
@@ -236,12 +254,16 @@ def curve_forecast(rl_hat: pd.Series, prices: pd.Series, rl: pd.Series, fuels: p
 def shadow(prices: pd.Series, era5: pd.DataFrame, weather: pd.DataFrame, anchor: pd.Timestamp, boom: pd.DataFrame,
            fundamentals: pd.DataFrame, fuels: pd.DataFrame | None, today: pd.Timestamp | None = None,
            with_tree: bool = True, era5_de: pd.DataFrame | None = None, weather_de: pd.DataFrame | None = None,
-           spreads: dict[int, np.ndarray] | None = None) -> pd.DataFrame:
+           spreads: dict[int, np.ndarray] | None = None,
+           weather_models: dict[str, tuple[pd.DataFrame, pd.DataFrame]] | None = None,
+           spreads_mix: dict[int, np.ndarray] | None = None) -> pd.DataFrame:
     """Reken de hybride varianten uit voor de zeven dagen na de ankerdag.
 
     `boom` is de uitvoer van ForecastModel.forecast_week (kolommen forecast en horizon), zonder bias-laag.
     Met `era5_de` en `weather_de` (gemeten en verwacht weer op de extra Duitse punten) komen daar de
-    kolommen op 18 punten bij; `spreads` is de foutmarge per dag vooruit uit spread()."""
+    kolommen op 18 punten bij; `spreads` is de foutmarge per dag vooruit uit spread().
+    Met `weather_models` (per weermodel het weer op de gewone en de extra punten, zie live_weather_models) komen
+    de kolommen van de mix erbij: dezelfde schatter, per model toegepast en daarna gemiddeld."""
     today = (today or pd.Timestamp.now(tz=TZ)).tz_localize(None).normalize()
     rl = residual_load_de(fundamentals)
     rl = rl[rl.index < (today + pd.Timedelta(days=1)).tz_localize(TZ).tz_convert("UTC")]   # gemeten t/m vandaag
@@ -259,7 +281,7 @@ def shadow(prices: pd.Series, era5: pd.DataFrame, weather: pd.DataFrame, anchor:
         fc = m.forecast_week(prices, w, anchor)
         out["boom_rl"] = fc["forecast"].reindex(out.index).values
     out["hybride"] = (out["boom_rl"] + out["curve"]) / 2
-    for c in ("rl_hat18", "curve18_punt", "curve18"):
+    for c in ("rl_hat18", "curve18_punt", "curve18", "rl_hat18_mix", "curve18_mix"):
         out[c] = np.nan
     if era5_de is not None and weather_de is not None:
         rlm18 = rl_model18(era5, era5_de, rl, rl.index.max())
@@ -269,8 +291,22 @@ def shadow(prices: pd.Series, era5: pd.DataFrame, weather: pd.DataFrame, anchor:
         f = out[ok]
         out.loc[ok, "curve18_punt"] = curve(f["rl_hat18"].values, *po) * factor / 100
         out.loc[ok, "curve18"] = expected_curve(f["rl_hat18"], f["horizon"], po, factor, spreads or {}).values
+        est = {}
+        for name, (w_m, w_de_m) in (weather_models or {}).items():
+            Xm = rl_features18(w_m, w_de_m).reindex(out.index)
+            okm = Xm.notna().mean(axis=1) > 0.95   # een model dat op dit uur maar half reikt telt niet mee
+            est[name] = pd.Series(np.nan, index=out.index)
+            if okm.any():
+                est[name][okm] = rlm18.predict(Xm[okm])
+        if est:
+            out["rl_hat18_mix"] = pd.DataFrame(est).mean(axis=1)   # ontbreekt een model op een uur, dan de rest
+            okx = out["rl_hat18_mix"].notna()
+            f = out[okx]
+            out.loc[okx, "curve18_mix"] = expected_curve(f["rl_hat18_mix"], f["horizon"], po, factor, spreads_mix or {}).values
     out["hybride18_licht"] = (out["boom"] + out["curve18"]) / 2
     out["hybride18"] = (out["boom_rl"] + out["curve18"]) / 2
+    out["hybride18_mix_licht"] = (out["boom"] + out["curve18_mix"]) / 2
+    out["hybride18_mix"] = (out["boom_rl"] + out["curve18_mix"]) / 2
     return out
 
 
@@ -324,15 +360,29 @@ def run(prices: pd.Series, era5: pd.DataFrame, weather: pd.DataFrame, anchor: pd
             era5_de = weather_de = None
             note18 = f"18 punten mislukt: {e}"
             log.warning("schaduw op 18 punten overgeslagen: %s", e)
+    weather_models = spreads_mix = None
+    note_mix = "mix uit"
+    if era5_de is not None and os.environ.get("WATT_SCHADUW_MIX", "1") != "0":
+        try:   # de mix mag de kolommen op 18 punten nooit raken: eigen aanvraag, eigen terugval
+            fc_m, bron_mix = data.load_weather_models_forecast()
+            weather_models = live_weather_models(era5, era5_de, fc_m)
+            spreads_mix = spread(residual_load_de(fundamentals), seed=SPREAD_SEED_MIX, col="rl_hat18_mix")
+            note_mix = bron_mix
+        except Exception as e:  # noqa: BLE001
+            weather_models = None
+            note_mix = f"mix mislukt: {e}"
+            log.warning("schaduw met mix van weermodellen overgeslagen: %s", e)
     sh = shadow(prices, era5, weather, anchor, boom, fundamentals, load_fuels(), with_tree=with_tree,
-                era5_de=era5_de, weather_de=weather_de, spreads=spreads)
+                era5_de=era5_de, weather_de=weather_de, spreads=spreads, weather_models=weather_models, spreads_mix=spreads_mix)
     hist = record(sh, anchor)
     d1 = sh[sh["horizon"] == min(HORIZONS)]
+    if weather_models is not None:
+        note_mix = f"mix: {d1['hybride18_mix' if with_tree else 'hybride18_mix_licht'].mean() * 100:.1f} ct" + (f" ({note_mix})" if note_mix else "")
     if not note18:
         note18 = f"18 punten: {d1['hybride18' if with_tree else 'hybride18_licht'].mean() * 100:.1f} ct" + (f" ({bron18})" if bron18 else "")
     return (f"{len(sh)} uur opgeslagen ({len(hist)} totaal); dag +1 boom {d1['boom'].mean() * 100:.1f} ct, "
             f"hybride {d1['hybride' if with_tree else 'hybride_licht'].mean() * 100:.1f} ct; "
-            f"{'met' if bool(sh['gasschaal'].iloc[0]) else 'zonder'} gasschaal; {note18}")
+            f"{'met' if bool(sh['gasschaal'].iloc[0]) else 'zonder'} gasschaal; {note18}; {note_mix}")
 
 
 if __name__ == "__main__":

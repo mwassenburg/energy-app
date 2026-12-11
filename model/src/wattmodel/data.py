@@ -439,6 +439,68 @@ def load_weather_de_forecast(path: Path | None = None, now: pd.Timestamp | None 
     return fc, ""
 
 
+WEATHER_MODELS = ("ecmwf_ifs025", "gfs_seamless", "icon_seamless")   # mix in de schaduwrun (Modelrapport aanvulling 3.12)
+WEATHER_MODELS_FC_PATH = DATA_DIR / "weather_modellen_verwachting.parquet"
+
+
+def fetch_weather_forecast_models(locations: dict, models: tuple = WEATHER_MODELS, days: int = 10, past_days: int = 7,
+                                  retries: int = 2) -> pd.DataFrame:
+    """Verwachting per weermodel voor meerdere punten in één aanvraag. Kolommen: <punt>_<grootheid>_<model>.
+    Weinig herhalingen: dit voedt alleen de schaduwrun en mag de gewone run niet lang ophouden."""
+    names = list(locations)
+    js = _get("https://api.open-meteo.com/v1/forecast", {
+        "latitude": ",".join(str(locations[n][0]) for n in names), "longitude": ",".join(str(locations[n][1]) for n in names),
+        "forecast_days": days, "past_days": past_days, "hourly": ",".join(HOURLY_VARS), "models": ",".join(models),
+        "timezone": "UTC"}, retries=retries)
+    js = js if isinstance(js, list) else [js]
+    if len(js) != len(names):
+        raise RuntimeError(f"{len(js)} punten terug, {len(names)} gevraagd")
+    fc = pd.concat([_weather_frame(j, n) for j, n in zip(js, names)], axis=1)
+    missing = [f"{n}_{v}_{m}" for n in names for v in HOURLY_VARS for m in models if f"{n}_{v}_{m}" not in fc]
+    if missing:
+        raise RuntimeError(f"{len(missing)} reeksen ontbreken, eerste: {missing[0]}")
+    return fc
+
+
+def split_weather_models(fc: pd.DataFrame, models: tuple = WEATHER_MODELS) -> dict[str, pd.DataFrame]:
+    """Per weermodel een tabel met de gewone kolomnamen (<punt>_<grootheid>)."""
+    out = {}
+    for m in models:
+        cols = [c for c in fc if c.endswith(f"_{m}")]
+        out[m] = fc[cols].rename(columns={c: c[: -len(m) - 1] for c in cols})
+    return out
+
+
+def load_weather_models_forecast(path: Path | None = None, now: pd.Timestamp | None = None, max_age_hours: float = 36.0,
+                                 keep_days: int = 21) -> tuple[dict[str, pd.DataFrame], str]:
+    """Verwachting per weermodel op alle 18 punten, met hetzelfde vangnet als load_weather_de_forecast: een eigen
+    aanvraag en een eigen bewaard bestand, zodat een weigering hier de kolommen op 18 punten niet raakt.
+    Geeft (verwachting per model, toelichting); de toelichting is leeg als de aanvraag gewoon slaagde."""
+    path, now = path or WEATHER_MODELS_FC_PATH, now or pd.Timestamp.now(tz="UTC")
+    have = pd.read_parquet(path) if path.exists() else None
+    try:
+        fc = fetch_weather_forecast_models({**LOCATIONS, **LOCATIONS_DE})
+    except Exception as e:  # noqa: BLE001
+        fetched = have[FC_FETCHED_COL].max() if have is not None and len(have) else None
+        age = (now - fetched).total_seconds() / 3600 if fetched is not None else None
+        if age is None or age > max_age_hours:
+            raise RuntimeError(f"verwachting per weermodel niet op te halen en geen bruikbare bewaarde stand"
+                               f"{'' if age is None else f' (laatste is {age:.0f} uur oud)'}: {e}") from e
+        log.warning("verwachting per weermodel niet op te halen, verder met die van %s: %s", fetched, e)
+        have = have[have.index >= fetched.floor("D") - pd.Timedelta(days=7)]
+        return split_weather_models(have.drop(columns=FC_FETCHED_COL)), (
+            f"verwachting van {fetched.tz_convert('Europe/Amsterdam').strftime('%d-%m %H:%M')} gebruikt, Open-Meteo gaf geen antwoord")
+    try:   # bewaren mag de run niet raken
+        keep = fc.assign(**{FC_FETCHED_COL: now})
+        if have is not None:
+            keep = pd.concat([have[have.index < fc.index.min()], keep])
+        keep = keep[keep.index >= now - pd.Timedelta(days=keep_days)]
+        keep.to_parquet(path)
+    except Exception as e:  # noqa: BLE001
+        log.warning("verwachting per weermodel niet bewaard: %s", e)
+    return split_weather_models(fc), ""
+
+
 # --------------------------------------------------------------------------- calendar
 def holiday_flags(index: pd.DatetimeIndex) -> pd.DataFrame:
     years = range(index.min().year, index.max().year + 2)

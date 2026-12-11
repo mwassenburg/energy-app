@@ -240,3 +240,41 @@ def test_verwachting_extra_duitse_punten_valt_terug_op_bewaarde_stand(tmp_path, 
     fake.now = now + pd.Timedelta(days=40)
     data.load_weather_de_forecast(path, now=fake.now)
     assert pd.read_parquet(path).index.min() >= fake.now - pd.Timedelta(days=21)
+
+
+def test_verwachting_per_weermodel_splitst_en_valt_terug(tmp_path, monkeypatch):
+    """Mix van weermodellen (aanvulling 3.12): één aanvraag, per model een tabel met gewone kolomnamen, eigen vangnet."""
+    import pandas as pd
+    import pytest
+
+    from wattmodel import data
+    path = tmp_path / "modellen.parquet"
+    now = pd.Timestamp("2026-12-11 12:10", tz="UTC")
+    seen = {}
+
+    def antwoord(url, params, retries=6, backoff=3.0):
+        seen.update(params)
+        t = pd.date_range("2026-12-04", periods=48, freq="h").strftime("%Y-%m-%dT%H:%M").tolist()
+        uur = {"time": t, **{f"{v}_{m}": [float(i)] * 48 for v in data.HOURLY_VARS for i, m in enumerate(data.WEATHER_MODELS)}}
+        return [{"hourly": uur} for _ in params["latitude"].split(",")]
+
+    def kapot(*a, **k):
+        raise RuntimeError("HTTP 429")
+
+    monkeypatch.setattr(data, "_get", kapot)
+    with pytest.raises(RuntimeError, match="geen bruikbare bewaarde stand"):
+        data.load_weather_models_forecast(path, now=now)
+
+    monkeypatch.setattr(data, "_get", antwoord)
+    fc, note = data.load_weather_models_forecast(path, now=now)
+    assert note == "" and tuple(fc) == data.WEATHER_MODELS and seen["models"] == ",".join(data.WEATHER_MODELS)
+    assert len(seen["latitude"].split(",")) == 18
+    for i, m in enumerate(data.WEATHER_MODELS):
+        assert len(fc[m].columns) == 18 * 4 and "de_sh_wind_speed_100m" in fc[m] and "nl_center_temperature_2m" in fc[m]
+        assert (fc[m] == float(i)).all().all()
+
+    monkeypatch.setattr(data, "_get", kapot)
+    fc2, note2 = data.load_weather_models_forecast(path, now=now + pd.Timedelta(hours=11))
+    assert "11-12 13:10" in note2 and all(fc2[m].equals(fc[m]) for m in data.WEATHER_MODELS)
+    with pytest.raises(RuntimeError, match="37 uur oud"):
+        data.load_weather_models_forecast(path, now=now + pd.Timedelta(hours=37))
