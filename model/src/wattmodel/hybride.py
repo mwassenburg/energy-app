@@ -359,48 +359,6 @@ def curve_params(prices: pd.Series, rl: pd.Series, fuels: pd.DataFrame | None,
     return po, (gc_now if scaled else 1.0), scaled
 
 
-# --- opslag onder de knik (gedeeld door hybride18_buren en hybride18_nl) -----------------------------------
-
-def fit_opslag(prices: pd.Series, rl: pd.Series, x: pd.Series, po: tuple, gc: pd.Series | None, end: pd.Timestamp,
-               window_days: int = CURVE_WINDOW_DAYS) -> tuple[float, float]:
-    """Sterkte van de opslag op de curve voor een extra verklarende reeks `x`, alleen onder de knik.
-
-    Op de `window_days` dagen voor `end` (UTC, exclusief), op uren waar de gemeten Duitse residuele last onder
-    de knik po[3] ligt: wat de curve niet verklaart (in dezelfde eenheid als fit_curve: prijs gedeeld door de
-    kostprijs als `gc` gegeven is, anders ct) tegen x min zijn gemiddelde. Geeft (b, gemiddelde van x).
-    Te weinig uren: (0, 0), dus geen opslag."""
-    d = pd.DataFrame({"p": prices * 100, "rl": rl, "x": x}).loc[end - pd.Timedelta(days=window_days):end - pd.Timedelta(hours=1)].dropna()
-    if gc is not None:
-        day = pd.DatetimeIndex(d.index.tz_convert(TZ).date) - pd.Timedelta(days=1)
-        d["y"] = d["p"].values / gc.reindex(day).values
-    else:
-        d["y"] = d["p"]
-    d = d[(d["rl"] > 20) & (d["rl"] < po[3]) & np.isfinite(d["y"])]
-    if len(d) < 24 * 14:
-        return 0.0, 0.0
-    res = d["y"].values - curve(d["rl"].values, *po)
-    xc = d["x"].values - d["x"].mean()
-    return float((xc * (res - res.mean())).sum() / (xc ** 2).sum()), float(d["x"].mean())
-
-
-def apply_opslag(value: pd.Series, rl_hat: pd.Series, x_hat: pd.Series, po: tuple, factor: float, b: float,
-                 x_mean: float) -> pd.Series:
-    """Curveprijs (EUR/kWh) plus de opslag b * (x - gemiddelde), alleen waar de geschatte Duitse residuele last
-    onder de knik ligt. Boven de knik, of zonder x, blijft de curve ongewijzigd."""
-    onder = (rl_hat.values < po[3]) & np.isfinite(x_hat.values)
-    add = np.where(onder, b * (x_hat.values - x_mean), 0.0) * factor / 100
-    return pd.Series(value.values + add, index=value.index)
-
-
-def gas_series(fuels: pd.DataFrame | None, today: pd.Timestamp) -> pd.Series | None:
-    """De kostprijsreeks zoals curve_params hem gebruikt, of None als hij te oud is of ontbreekt."""
-    if fuels is None or not len(fuels):
-        return None
-    series = gas_cost(fuels)
-    known = series[series.index < today]
-    return series if len(known) and (today - known.index.max()).days <= MAX_FUEL_AGE_DAYS else None
-
-
 def curve_forecast(rl_hat: pd.Series, prices: pd.Series, rl: pd.Series, fuels: pd.DataFrame | None,
                    today: pd.Timestamp) -> tuple[pd.Series, bool]:
     """Curveprijs in EUR/kWh voor de uren van `rl_hat`. `today` is de lokale dag van de run."""
