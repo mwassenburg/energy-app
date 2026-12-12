@@ -22,6 +22,12 @@ updates:
     ignore:
       - dependency-name: "typescript"
         versions: [">=7.0.0"]
+      # web-push 4 is alleen nog ESM, zonder default export. Vercel laadt app/api als CommonJS, dus
+      # api/push/block en api/push/send gaven na #74 (11 dec) bij elke aanroep 500 en cron-job.org zette
+      # de blokmelding uit. tests/api-cjs.test.ts vangt dit nu af. Eruit zodra app/api als ESM draait
+      # (samen met D38) of de imports op web-push 4 zijn omgezet en op een preview zijn getoetst.
+      - dependency-name: "web-push"
+        versions: [">=4.0.0"]
     groups:
       # Expo en React Native horen bij elkaar: los bijwerken geeft onwerkbare combinaties.
       # @react-native-community/slider hoort er ook bij. Hij stond eerst in "overig", en toen gaf
