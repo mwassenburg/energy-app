@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-12T09:28:47Z",
+ "generated_at": "2026-12-12T12:22:28Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-10T20:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "11 uur met meer dan 10 ct/kWh afwijking: 10-12 11:00 tot 22:00. Grootste: 10-12 15:00, werkelijk 17.5 ct, D-1 29.6 ct, D-2 39.6 ct, Duitse residuele last 35.6 GW."
+   "tekst": "8 uur met meer dan 10 ct/kWh afwijking: 10-12 14:00 tot 22:00. Grootste: 10-12 15:00, werkelijk 17.5 ct, D-1 29.6 ct, D-2 39.6 ct, Duitse residuele last 35.6 GW."
   }
  ],
  "verstuurd": [],
@@ -48,27 +48,6 @@
   }
  },
  "modelfout_uren": [
-  {
-   "tijd": "2026-12-10T10:00:00Z",
-   "werkelijk": 19.54,
-   "d1": 23.56,
-   "d2": 32.45,
-   "residuele_last_de_gw": 41.5
-  },
-  {
-   "tijd": "2026-12-10T11:00:00Z",
-   "werkelijk": 17.99,
-   "d1": 23.26,
-   "d2": 29.05,
-   "residuele_last_de_gw": 39.8
-  },
-  {
-   "tijd": "2026-12-10T12:00:00Z",
-   "werkelijk": 17.19,
-   "d1": 26.66,
-   "d2": 29.96,
-   "residuele_last_de_gw": 38.0
-  },
   {
    "tijd": "2026-12-10T13:00:00Z",
    "werkelijk": 17.19,
@@ -203,11 +182,11 @@
  "bronnen": {
   "werkelijk": {
    "bron": "EPEX day-ahead NL via energy-charts.info (Fraunhofer ISE), kaal, ct/kWh",
-   "laatste_waarde": "2026-12-12T22:00:00Z"
+   "laatste_waarde": "2026-12-13T22:00:00Z"
   },
   "model": {
    "bron": "Stroomsignaal-model, run van 13:10 (model/out/forecast_history.parquet)",
-   "laatste_run": "2026-12-11T12:15:33Z"
+   "laatste_run": "2026-12-12T12:16:13Z"
   },
   "concurrenten": {
    "bron": "Eigen snapshot om 14:00 van wat elke partij publiceert (model/data/competitors)",
@@ -218,7 +197,7 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-12T06:02:41.627943+00:00"
+   "ned_snapshot": "2026-12-12T12:20:10.441633+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
