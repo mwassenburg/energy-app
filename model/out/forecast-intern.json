@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-12-11T18:36:28.009897+01:00",
+  "generated_at": "2026-12-12T06:38:14.245920+01:00",
   "anchor_day": "2026-12-12",
   "holdout_mae": {
    "1": 0.0214,
@@ -27,8 +27,8 @@
     "info": "geen gaten in de laatste 30 dagen"
    },
    "prices_quarters": {
-    "ok": false,
-    "error": "96 kwartieren ontbreken (21-11 00:00 .. 21-11 23:45)"
+    "ok": true,
+    "info": "42052 kwartieren, tot 12-12 23:45"
    },
    "price_source": {
     "ok": true,
@@ -40,7 +40,7 @@
    },
    "weather_forecast": {
     "ok": true,
-    "info": "tot 2026-12-21"
+    "info": "tot 2026-12-22"
    },
    "bias_layer": {
     "ok": true,
@@ -48,7 +48,7 @@
    },
    "hybride_schaduw": {
     "ok": true,
-    "info": "168 uur opgeslagen (840 totaal); dag +1 boom 14.8 ct, hybride 15.0 ct; met gasschaal; 18 punten: 15.5 ct; mix: 15.0 ct"
+    "info": "168 uur opgeslagen (1008 totaal); dag +1 boom 14.5 ct, hybride 13.5 ct; met gasschaal; 18 punten: 14.6 ct; mix: 14.2 ct; buren: 14.4 ct; NED live, verschil met ENTSO-E +1.1 GW"
    },
    "track": {
     "ok": true,
@@ -64,7 +64,7 @@
    },
    "ned_snapshot": {
     "ok": true,
-    "info": "t/m 2026-12-19"
+    "info": "t/m 2026-12-20"
    },
    "forecast_sane": {
     "ok": true,
@@ -74,14 +74,12 @@
   "ok": true,
   "price_source": "energy-charts",
   "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
-  "tomorrow_published": true,
-  "generated_at": "2026-12-11T18:36:28.009897+01:00",
+  "tomorrow_published": false,
+  "generated_at": "2026-12-12T06:38:14.245920+01:00",
   "anchor_day": "2026-12-12",
-  "duration_s": 330,
-  "forecast_hours": 216,
-  "warnings": [
-   "prices_quarters"
-  ]
+  "duration_s": 434,
+  "forecast_hours": 192,
+  "warnings": []
  },
  "accuracy": {
   "window": "2026-06-01..2026-10-13",
@@ -193,7 +191,7 @@
   }
  },
  "track": {
-  "generated_at": "2026-12-11T18:36:29.669599+01:00",
+  "generated_at": "2026-12-12T06:38:16.345522+01:00",
   "prices_complete": true,
   "price_gap_hours": 0,
   "periods": {
