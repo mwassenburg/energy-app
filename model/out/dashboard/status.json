@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-12T12:22:28Z",
+ "generated_at": "2026-12-12T13:01:13Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-10T20:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "8 uur met meer dan 10 ct/kWh afwijking: 10-12 14:00 tot 22:00. Grootste: 10-12 15:00, werkelijk 17.5 ct, D-1 29.6 ct, D-2 39.6 ct, Duitse residuele last 35.6 GW."
+   "tekst": "7 uur met meer dan 10 ct/kWh afwijking: 10-12 15:00 tot 22:00. Grootste: 10-12 15:00, werkelijk 17.5 ct, D-1 29.6 ct, D-2 39.6 ct, Duitse residuele last 35.6 GW."
   }
  ],
  "verstuurd": [],
@@ -48,13 +48,6 @@
   }
  },
  "modelfout_uren": [
-  {
-   "tijd": "2026-12-10T13:00:00Z",
-   "werkelijk": 17.19,
-   "d1": 27.12,
-   "d2": 33.84,
-   "residuele_last_de_gw": 36.4
-  },
   {
    "tijd": "2026-12-10T14:00:00Z",
    "werkelijk": 17.5,
