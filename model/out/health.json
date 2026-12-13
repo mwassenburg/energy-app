@@ -2,7 +2,7 @@
  "checks": {
   "prices_epex": {
    "ok": true,
-   "info": "laatste uur 2026-12-13T23:00:00+01:00"
+   "info": "laatste uur 2026-12-14T23:00:00+01:00"
   },
   "prices_complete": {
    "ok": true,
@@ -14,7 +14,7 @@
   },
   "price_source": {
    "ok": true,
-   "info": "energy-charts (Fraunhofer ISE)"
+   "info": "energy-charts (Fraunhofer ISE); aanvulling EnergyZero, 24 uur tot 14-12 23:00"
   },
   "weather_archive": {
    "ok": true,
@@ -30,7 +30,7 @@
   },
   "hybride_schaduw": {
    "ok": true,
-   "info": "168 uur opgeslagen (1512 totaal); dag +1 boom 22.4 ct, hybride 21.1 ct; met gasschaal; 18 punten: 21.8 ct; mix: 21.6 ct; buren: 22.1 ct; NED live, verschil met ENTSO-E +1.1 GW"
+   "info": "168 uur opgeslagen (1680 totaal); dag +1 boom 17.4 ct, hybride 17.6 ct; met gasschaal; 18 punten: 17.9 ct; mix: 18.3 ct; buren: 18.0 ct; NED live, verschil met ENTSO-E +1.2 GW"
   },
   "track": {
    "ok": true,
@@ -56,10 +56,10 @@
  "ok": true,
  "price_source": "energy-charts",
  "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
- "tomorrow_published": false,
- "generated_at": "2026-12-13T06:39:35.221928+01:00",
- "anchor_day": "2026-12-13",
- "duration_s": 516,
- "forecast_hours": 192,
+ "tomorrow_published": true,
+ "generated_at": "2026-12-13T13:18:27.055808+01:00",
+ "anchor_day": "2026-12-14",
+ "duration_s": 458,
+ "forecast_hours": 216,
  "warnings": []
 }
