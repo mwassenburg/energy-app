@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-15T10:18:51Z",
+ "generated_at": "2026-12-15T10:45:43Z",
  "meldingen": [],
  "verstuurd": [],
  "logging": {
@@ -55,9 +55,9 @@
    "reden": null,
    "voorwaarden": "Bewaren om te toetsen mag zolang het privé blijft en niets gepubliceerd of gedeeld wordt; commercieel gebruik alleen met schriftelijke toestemming (jeroen.nl/api-voorwaarden).",
    "bron": "https://jeroen.nl/mcp (get_electricity_price_forecast)",
-   "snapshots": 11,
+   "snapshots": 12,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-14"
+   "laatste_snapshot": "2026-12-15"
   },
   {
    "id": "wattwanneer",
@@ -77,9 +77,9 @@
    "reden": null,
    "voorwaarden": "Gratis en vrij te gebruiken met bronvermelding naar stroomvoorspeller.nl (CC BY 4.0).",
    "bron": "https://stroomvoorspeller.nl/data/forecast.json",
-   "snapshots": 11,
+   "snapshots": 12,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-14"
+   "laatste_snapshot": "2026-12-15"
   },
   {
    "id": "epexpredictor",
@@ -88,9 +88,9 @@
    "reden": null,
    "voorwaarden": "Openbare dienst zonder garantie, 'fair use is expected' (BSD-3; data CC BY 4.0).",
    "bron": "https://epexpredictor.batzill.com/prices?region=NL",
-   "snapshots": 11,
+   "snapshots": 12,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-14"
+   "laatste_snapshot": "2026-12-15"
   },
   {
    "id": "stroomprijsvoorspeller",
@@ -99,9 +99,9 @@
    "reden": null,
    "voorwaarden": "Vrij te gebruiken met vermelding van 'stroomprijsvoorspeller' en de bronnen; niet vaker ophalen dan nodig.",
    "bron": "https://stroomprijsvoorspeller.nl/api/v1/voorspelling.json",
-   "snapshots": 11,
+   "snapshots": 12,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-14"
+   "laatste_snapshot": "2026-12-15"
   },
   {
    "id": "markvis",
@@ -126,7 +126,7 @@
   },
   "concurrenten": {
    "bron": "Eigen snapshot om 14:00 van wat elke partij publiceert (model/data/competitors)",
-   "laatste_snapshot": "2026-12-14"
+   "laatste_snapshot": "2026-12-15"
   },
   "residuele_last_de": {
    "bron": "ENTSO-E day-ahead verwachting: vraag min wind en zon, Duitsland"
@@ -139,11 +139,11 @@
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 70.78,
+     "waarde": 70.13,
      "dag": "2026-12-15"
     },
     "eua_eur_ton": {
-     "waarde": 77.02,
+     "waarde": 77.04,
      "dag": "2026-12-15"
     },
     "kolen_eur_ton": null
