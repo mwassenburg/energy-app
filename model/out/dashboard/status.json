@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-15T13:01:02Z",
+ "generated_at": "2026-12-15T13:30:57Z",
  "meldingen": [],
  "verstuurd": [],
  "logging": {
-  "dag": "2026-12-14",
+  "dag": "2026-12-15",
   "gestart": "2026-12-04",
   "partijen": {
    "jeroen": {
@@ -11,7 +11,7 @@
     "ok": true,
     "problem": null,
     "detail": "144 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-14T04:21:24Z",
+    "fetched_at": "2026-12-15T10:45:43Z",
     "forecast_hours": 144.0
    },
    "stroomvoorspeller": {
@@ -19,23 +19,23 @@
     "ok": true,
     "problem": null,
     "detail": "168 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-14T04:21:24Z",
+    "fetched_at": "2026-12-15T10:45:43Z",
     "forecast_hours": 168.0
    },
    "epexpredictor": {
     "name": "EpexPredictor",
     "ok": true,
     "problem": null,
-    "detail": "149 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-14T04:21:24Z",
-    "forecast_hours": 148.8
+    "detail": "156 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-15T10:45:43Z",
+    "forecast_hours": 155.5
    },
    "stroomprijsvoorspeller": {
     "name": "Stroomprijsvoorspeller",
     "ok": true,
     "problem": null,
     "detail": "144 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-14T04:21:24Z",
+    "fetched_at": "2026-12-15T10:45:43Z",
     "forecast_hours": 144.0
    }
   }
@@ -139,7 +139,7 @@
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 71.34,
+     "waarde": 71.1,
      "dag": "2026-12-15"
     },
     "eua_eur_ton": {
