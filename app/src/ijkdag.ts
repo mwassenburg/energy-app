@@ -13,6 +13,8 @@
 //
 // Alles hieronder draait op het toestel; de ingevulde opbrengsten gaan nergens heen.
 
+import { amsOffsetMin } from './time';
+
 /** Uitkomst van een ijking. factor vervangt de vaste 0,85 (kWh per kWp per kWh/m² op het vlak). */
 export type SolarCalib = {
   date: string; // YYYY-MM-DD
@@ -94,20 +96,26 @@ export async function fetchDay(lat: number, lon: number, date: string, today = n
   return parseHourly(j);
 }
 
-/** Open-Meteo geeft per tijdstip het gemiddelde over het voorgaande uur: 13:00 hoort bij 12:00-13:00. Uitkomst: 24 uren (NL-tijd) die beginnen op 0..23. */
+/**
+ * Open-Meteo geeft per tijdstip het gemiddelde over het voorgaande uur: 13:00 hoort bij 12:00-13:00. Uitkomst: 24 uren (NL-tijd) die beginnen op 0..23.
+ *
+ * Let op: Open-Meteo gebruikt voor de hele reeks één offset, die van het moment van opvragen. Een zomerdag die in de winter
+ * wordt opgevraagd, komt terug in GMT+1, niet in zomertijd. Daarom rekenen we eerst terug naar UTC met de offset die Open-Meteo
+ * meegeeft en bepalen we het NL-uur daarna zelf (time.ts). Anders schuift de hele dag een uur op.
+ */
 export function parseHourly(j: any): (IrrHour | null)[] {
   const out: (IrrHour | null)[] = Array(24).fill(null);
   const off = (j.utc_offset_seconds ?? 0) * 1000;
   const H = j.hourly;
+  const day = (H.time as string[])[0].slice(0, 10);
   (H.time as string[]).forEach((t, i) => {
-    const local = Date.parse(`${t}:00Z`); // lokale wandtijd als UTC gelezen
-    const endUtc = local - off;
-    const startHour = new Date(local - 3600000).getUTCHours();
-    const sameDay = new Date(local - 3600000).toISOString().slice(0, 10) === H.time[0].slice(0, 10);
-    if (!sameDay) return;
+    const endUtc = Date.parse(`${t}:00Z`) - off; // einde van het uur, echte UTC
+    const startUtc = endUtc - 3600000;
+    const startNl = new Date(startUtc + amsOffsetMin(startUtc) * 60000); // NL-wandtijd, als UTC gelezen
+    if (startNl.toISOString().slice(0, 10) !== day) return;
     const ghi = H.shortwave_radiation[i], dni = H.direct_normal_irradiance[i], dhi = H.diffuse_radiation[i];
     if (ghi == null || dni == null || dhi == null) return;
-    out[startHour] = { ms: endUtc - 1800000, ghi, dni, dhi, t: H.temperature_2m[i] ?? 15 };
+    out[startNl.getUTCHours()] = { ms: endUtc - 1800000, ghi, dni, dhi, t: H.temperature_2m[i] ?? 15 };
   });
   return out;
 }

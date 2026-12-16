@@ -23,6 +23,13 @@ ok('24 uren', irr.length === 24);
 ok('uur 12 is de waarde van 13:00', irr[12]?.ghi === j.hourly.shortwave_radiation[13]);
 ok('midden van uur 12 is 10:30 UTC', irr[12]?.ms === Date.parse('2026-05-25T10:30:00Z'));
 ok('uur 23 ontbreekt (valt op de volgende dag)', irr[23] === null);
+// 2b. Dezelfde soort dag, maar in december opgevraagd: Open-Meteo geeft dan GMT+1 (utc_offset 3600), niet de zomertijd.
+const jw = JSON.parse(readFileSync(join(here, 'fixtures/openmeteo-2026-05-24-bunnik-gmt1.json'), 'utf8'));
+const irrW = parseHourly(jw);
+ok('GMT+1-reeks: offset is 3600', jw.utc_offset_seconds === 3600);
+ok('GMT+1-reeks: uur 12 (NL) is de waarde van 12:00 GMT+1', irrW[12]?.ghi === jw.hourly.shortwave_radiation[12]);
+ok('GMT+1-reeks: midden van uur 12 is 10:30 UTC', irrW[12]?.ms === Date.parse('2026-05-24T10:30:00Z'));
+ok('GMT+1-reeks: alle 24 NL-uren gevuld', irrW.every((h) => h != null));
 
 // 3. Datum invoeren.
 ok('datum 25-6-2026', parseDate('25-6-2026') === '2026-06-25');
