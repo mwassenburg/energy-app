@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-12-17T13:20:03.566521+01:00",
+  "generated_at": "2026-12-17T18:44:37.806995+01:00",
   "anchor_day": "2026-12-18",
   "holdout_mae": {
    "1": 0.0214,
@@ -13,8 +13,8 @@
   },
   "unit": "EUR/kWh",
   "price_basis": "EPEX day-ahead NL, kaal (excl. belasting, opslag, btw)",
-  "price_source": "energy-charts",
-  "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de"
+  "price_source": "energyzero",
+  "price_license": "EnergyZero (terugval; ongedocumenteerde API, alleen als noodoplossing)"
  },
  "health": {
   "checks": {
@@ -28,11 +28,11 @@
    },
    "prices_quarters": {
     "ok": true,
-    "info": "42532 kwartieren, tot 17-12 23:45"
+    "info": "42628 kwartieren, tot 18-12 23:45"
    },
    "price_source": {
-    "ok": true,
-    "info": "energy-charts (Fraunhofer ISE); aanvulling EnergyZero, 24 uur tot 18-12 23:00"
+    "ok": false,
+    "info": "EnergyZero (terugval); fouten: energy-charts: giving up on https://api.energy-charts.info/price"
    },
    "weather_archive": {
     "ok": true,
@@ -48,7 +48,7 @@
    },
    "hybride_schaduw": {
     "ok": true,
-    "info": "168 uur opgeslagen (3696 totaal); dag +1 boom 13.6 ct, hybride 14.3 ct; met gasschaal; 18 punten: 14.2 ct; mix: 14.3 ct; buren: 13.5 ct; NED live, verschil met ENTSO-E +1.2 GW"
+    "info": "168 uur opgeslagen (3864 totaal); dag +1 boom 14.4 ct, hybride 14.8 ct; met gasschaal; 18 punten: 14.6 ct; mix: 14.6 ct; buren: 13.9 ct; NED live, verschil met ENTSO-E +1.2 GW"
    },
    "track": {
     "ok": true,
@@ -72,12 +72,12 @@
    }
   },
   "ok": true,
-  "price_source": "energy-charts",
-  "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+  "price_source": "energyzero",
+  "price_license": "EnergyZero (terugval; ongedocumenteerde API, alleen als noodoplossing)",
   "tomorrow_published": true,
-  "generated_at": "2026-12-17T13:20:03.566521+01:00",
+  "generated_at": "2026-12-17T18:44:37.806995+01:00",
   "anchor_day": "2026-12-18",
-  "duration_s": 557,
+  "duration_s": 820,
   "forecast_hours": 216,
   "warnings": []
  },
@@ -191,7 +191,7 @@
   }
  },
  "track": {
-  "generated_at": "2026-12-17T13:20:07.268884+01:00",
+  "generated_at": "2026-12-17T18:44:41.521361+01:00",
   "prices_complete": true,
   "price_gap_hours": 0,
   "periods": {
