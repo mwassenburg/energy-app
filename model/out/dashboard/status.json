@@ -1,14 +1,34 @@
 {
- "generated_at": "2026-12-17T13:30:53Z",
+ "generated_at": "2026-12-17T17:49:47Z",
  "meldingen": [
   {
-   "id": "modelfout:2026-12-17T13:00:00Z",
+   "id": "modelfout:2026-12-17T17:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "8 uur met meer dan 10 ct/kWh afwijking: 17-12 07:00 tot 15:00. Grootste: 17-12 09:00, werkelijk 18.9 ct, D-1 34.9 ct, D-2 28.4 ct, Duitse residuele last 36.7 GW."
+   "tekst": "12 uur met meer dan 10 ct/kWh afwijking: 17-12 07:00 tot 19:00. Grootste: 17-12 09:00, werkelijk 18.9 ct, D-1 34.9 ct, D-2 28.4 ct, Duitse residuele last 36.7 GW."
+  },
+  {
+   "id": "bron:meting NL (energy-charts):2026-12-17",
+   "soort": "bron",
+   "titel": "Bron niet ververst: meting NL (energy-charts)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/public_power?country=nl&start=2026-12-09&end=2026-12-17"
+  },
+  {
+   "id": "bron:meting DE (energy-charts):2026-12-17",
+   "soort": "bron",
+   "titel": "Bron niet ververst: meting DE (energy-charts)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/public_power?country=de&start=2026-12-09&end=2026-12-17"
+  },
+  {
+   "id": "bron:opgesteld vermogen NL (energy-charts):2026-12-17",
+   "soort": "bron",
+   "titel": "Bron niet ververst: opgesteld vermogen NL (energy-charts)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/installed_power?country=nl&time_step=yearly"
   }
  ],
- "verstuurd": [],
+ "verstuurd": [
+  "modelfout:2026-12-17T17:00:00Z"
+ ],
  "logging": {
   "dag": "2026-12-17",
   "gestart": "2026-12-04",
@@ -103,6 +123,34 @@
    "d1": 31.13,
    "d2": 29.24,
    "residuele_last_de_gw": 45.5
+  },
+  {
+   "tijd": "2026-12-17T14:00:00Z",
+   "werkelijk": 20.71,
+   "d1": 31.77,
+   "d2": 30.6,
+   "residuele_last_de_gw": 48.8
+  },
+  {
+   "tijd": "2026-12-17T15:00:00Z",
+   "werkelijk": 21.43,
+   "d1": 34.61,
+   "d2": 31.0,
+   "residuele_last_de_gw": 51.0
+  },
+  {
+   "tijd": "2026-12-17T16:00:00Z",
+   "werkelijk": 22.21,
+   "d1": 36.06,
+   "d2": 31.08,
+   "residuele_last_de_gw": 52.5
+  },
+  {
+   "tijd": "2026-12-17T17:00:00Z",
+   "werkelijk": 21.83,
+   "d1": 33.06,
+   "d2": 30.01,
+   "residuele_last_de_gw": 51.4
   }
  ],
  "partijen": [
@@ -197,17 +245,17 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-17T12:20:07.908393+00:00"
+   "ned_snapshot": "2026-12-17T17:44:42.159869+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 67.0,
-     "dag": "2026-12-16"
+     "waarde": 69.3,
+     "dag": "2026-12-17"
     },
     "eua_eur_ton": {
-     "waarde": 79.22,
+     "waarde": 81.11,
      "dag": "2026-12-17"
     },
     "kolen_eur_ton": null
