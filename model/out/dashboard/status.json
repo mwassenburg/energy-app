@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-17T17:57:58Z",
+ "generated_at": "2026-12-17T18:19:50Z",
  "meldingen": [
   {
-   "id": "modelfout:2026-12-17T17:00:00Z",
+   "id": "modelfout:2026-12-17T18:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "12 uur met meer dan 10 ct/kWh afwijking: 17-12 07:00 tot 19:00. Grootste: 17-12 09:00, werkelijk 18.9 ct, D-1 34.9 ct, D-2 28.4 ct, Duitse residuele last 36.7 GW."
+   "tekst": "13 uur met meer dan 10 ct/kWh afwijking: 17-12 07:00 tot 20:00. Grootste: 17-12 09:00, werkelijk 18.9 ct, D-1 34.9 ct, D-2 28.4 ct, Duitse residuele last 36.7 GW."
   },
   {
    "id": "bron:meting NL (energy-charts):2026-12-17",
@@ -149,6 +149,13 @@
    "d1": 33.06,
    "d2": 30.01,
    "residuele_last_de_gw": 51.4
+  },
+  {
+   "tijd": "2026-12-17T18:00:00Z",
+   "werkelijk": 20.9,
+   "d1": 32.08,
+   "d2": 29.09,
+   "residuele_last_de_gw": 49.2
   }
  ],
  "partijen": [
