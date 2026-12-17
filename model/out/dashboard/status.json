@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-17T18:19:50Z",
+ "generated_at": "2026-12-17T18:36:52Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-17T18:00:00Z",
@@ -26,7 +26,9 @@
    "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/installed_power?country=nl&time_step=yearly"
   }
  ],
- "verstuurd": [],
+ "verstuurd": [
+  "modelfout:2026-12-17T18:00:00Z"
+ ],
  "logging": {
   "dag": "2026-12-17",
   "gestart": "2026-12-04",
