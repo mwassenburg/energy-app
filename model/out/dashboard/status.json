@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-18T13:01:06Z",
+ "generated_at": "2026-12-18T13:22:53Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-17T18:00:00Z",
@@ -221,7 +221,7 @@
   },
   "model": {
    "bron": "Stroomsignaal-model, run van 13:10 (model/out/forecast_history.parquet)",
-   "laatste_run": "2026-12-18T12:14:21Z"
+   "laatste_run": "2026-12-18T13:15:09Z"
   },
   "concurrenten": {
    "bron": "Eigen snapshot om 14:00 van wat elke partij publiceert (model/data/competitors)",
@@ -232,7 +232,7 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-18T12:16:41.037616+00:00"
+   "ned_snapshot": "2026-12-18T13:20:33.972502+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
