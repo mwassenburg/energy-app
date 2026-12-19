@@ -26,9 +26,16 @@ def day_type(index: pd.DatetimeIndex) -> np.ndarray:
 
 def run_slot(now: pd.Timestamp | None = None) -> str:
     """Which run of the day this is (D10): WATT_SLOT from the workflow (weather/prices/...) or,
-    without it, from the local hour: before 10:00 ochtend, 10:00 to 16:00 middag, later avond."""
+    without it, from the local hour: before 10:00 ochtend, 10:00 to 16:00 middag, later avond.
+
+    Een reserverun van de GitHub-cron (WATT_SLOT=reserve) krijgt een eigen slot. GitHub voert die
+    uren te laat uit; op de klok kreeg de reserve van 15 dec 2026 om 11:08 het slot "middag" en
+    overschreef hij de echte middagrun van 14 dec (zelfde ankerdag, dus dezelfde doeluren). Het
+    dashboard, de afwijkingsalert en de schaduwmeting lezen alleen ochtend, middag en avond."""
     env = os.environ.get("WATT_SLOT", "")
-    if env in ("weather", "prices", "safety-net", "manual", "reserve"):
+    if env == "reserve":
+        return "reserve"
+    if env in ("weather", "prices", "safety-net", "manual"):
         now = now or pd.Timestamp.now(tz=TZ)
         if env == "prices":
             return "middag"

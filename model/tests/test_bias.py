@@ -121,6 +121,9 @@ def test_record_schrijft_en_houdt_de_slots_apart(tmp_path):
     ("", 9, "ochtend"),
     ("", 14, "middag"),
     ("", 20, "avond"),
+    ("reserve", 11, "reserve"),     # 15 dec 2026: een dag te late reserve kreeg op de klok "middag"
+    ("reserve", 7, "reserve"),
+    ("manual", 14, "middag"),
 ])
 def test_run_slot(env, uur, verwacht, monkeypatch):
     monkeypatch.setenv("WATT_SLOT", env)

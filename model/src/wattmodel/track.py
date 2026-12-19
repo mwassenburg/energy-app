@@ -43,6 +43,7 @@ def _round(d: dict) -> dict:
 # Runs whose price series missed a whole day (D9): the lag features were NaN and the forecasts
 # collapsed by ~10 ct. Since 15 Oct the history carries prices_complete per row; these are the
 # anchor days from before that, found in the git history of prices_nl.parquet.
+REGULAR_SLOTS = ("ochtend", "middag", "avond")
 GAP_ANCHORS = {"2026-09-14", "2026-09-15", "2026-09-16", "2026-09-17", "2026-10-11", "2026-10-12"}
 
 
@@ -77,6 +78,7 @@ def by_slot(prices: pd.Series, history_path: Path = OUT / "forecast_history.parq
     if "slot" not in h:
         return out
     h = h.dropna(subset=["slot"])
+    h = h[h["slot"].isin(REGULAR_SLOTS)]   # een losse reserverun zou de gemeenschappelijke uren leeg maken
     h = h[~h["anchor_day"].isin(GAP_ANCHORS)]
     if "prices_complete" in h:
         h = h[h["prices_complete"].fillna(True).astype(bool)]
