@@ -1,39 +1,11 @@
 {
- "generated_at": "2026-12-21T21:09:55Z",
+ "generated_at": "2026-12-21T21:38:33Z",
  "meldingen": [
   {
    "id": "verouderd:model:2026-12-21",
    "soort": "verouderd",
    "titel": "Modelrun van 13:10 ontbreekt",
    "tekst": "De laatste run van 13:10 in de voorspelhistorie is van 19-12 13:14. D-1 tot en met D-7 lopen dus achter."
-  },
-  {
-   "id": "logging:2026-12-21:jeroen:ontbreekt",
-   "soort": "logging",
-   "partij": "Jeroen.nl",
-   "titel": "Logging Jeroen.nl: snapshot van 21-12 ontbreekt",
-   "tekst": "Er is vandaag geen poging gedaan om deze snapshot op te halen."
-  },
-  {
-   "id": "logging:2026-12-21:stroomvoorspeller:ontbreekt",
-   "soort": "logging",
-   "partij": "Stroomvoorspeller",
-   "titel": "Logging Stroomvoorspeller: snapshot van 21-12 ontbreekt",
-   "tekst": "Er is vandaag geen poging gedaan om deze snapshot op te halen."
-  },
-  {
-   "id": "logging:2026-12-21:epexpredictor:ontbreekt",
-   "soort": "logging",
-   "partij": "EpexPredictor",
-   "titel": "Logging EpexPredictor: snapshot van 21-12 ontbreekt",
-   "tekst": "Er is vandaag geen poging gedaan om deze snapshot op te halen."
-  },
-  {
-   "id": "logging:2026-12-21:stroomprijsvoorspeller:ontbreekt",
-   "soort": "logging",
-   "partij": "Stroomprijsvoorspeller",
-   "titel": "Logging Stroomprijsvoorspeller: snapshot van 21-12 ontbreekt",
-   "tekst": "Er is vandaag geen poging gedaan om deze snapshot op te halen."
   }
  ],
  "verstuurd": [],
@@ -43,35 +15,35 @@
   "partijen": {
    "jeroen": {
     "name": "Jeroen.nl",
-    "ok": false,
-    "problem": "ontbreekt",
-    "detail": "Er is vandaag geen poging gedaan om deze snapshot op te halen.",
-    "fetched_at": null,
-    "forecast_hours": 0
+    "ok": true,
+    "problem": null,
+    "detail": "120 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-21T21:38:33Z",
+    "forecast_hours": 120.0
    },
    "stroomvoorspeller": {
     "name": "Stroomvoorspeller",
-    "ok": false,
-    "problem": "ontbreekt",
-    "detail": "Er is vandaag geen poging gedaan om deze snapshot op te halen.",
-    "fetched_at": null,
-    "forecast_hours": 0
+    "ok": true,
+    "problem": null,
+    "detail": "168 uur voorspelling, per uur.",
+    "fetched_at": "2026-12-21T21:38:33Z",
+    "forecast_hours": 168.0
    },
    "epexpredictor": {
     "name": "EpexPredictor",
-    "ok": false,
-    "problem": "ontbreekt",
-    "detail": "Er is vandaag geen poging gedaan om deze snapshot op te halen.",
-    "fetched_at": null,
-    "forecast_hours": 0
+    "ok": true,
+    "problem": null,
+    "detail": "142 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-21T21:38:33Z",
+    "forecast_hours": 142.0
    },
    "stroomprijsvoorspeller": {
     "name": "Stroomprijsvoorspeller",
-    "ok": false,
-    "problem": "ontbreekt",
-    "detail": "Er is vandaag geen poging gedaan om deze snapshot op te halen.",
-    "fetched_at": null,
-    "forecast_hours": 0
+    "ok": true,
+    "problem": null,
+    "detail": "144 uur voorspelling, per uur.",
+    "fetched_at": "2026-12-21T21:38:33Z",
+    "forecast_hours": 144.0
    }
   }
  },
@@ -90,9 +62,9 @@
    "reden": null,
    "voorwaarden": "Bewaren om te toetsen mag zolang het privé blijft en niets gepubliceerd of gedeeld wordt; commercieel gebruik alleen met schriftelijke toestemming (jeroen.nl/api-voorwaarden).",
    "bron": "https://jeroen.nl/mcp (get_electricity_price_forecast)",
-   "snapshots": 16,
+   "snapshots": 17,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-19"
+   "laatste_snapshot": "2026-12-21"
   },
   {
    "id": "wattwanneer",
@@ -112,9 +84,9 @@
    "reden": null,
    "voorwaarden": "Gratis en vrij te gebruiken met bronvermelding naar stroomvoorspeller.nl (CC BY 4.0).",
    "bron": "https://stroomvoorspeller.nl/data/forecast.json",
-   "snapshots": 16,
+   "snapshots": 17,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-19"
+   "laatste_snapshot": "2026-12-21"
   },
   {
    "id": "epexpredictor",
@@ -123,9 +95,9 @@
    "reden": null,
    "voorwaarden": "Openbare dienst zonder garantie, 'fair use is expected' (BSD-3; data CC BY 4.0).",
    "bron": "https://epexpredictor.batzill.com/prices?region=NL",
-   "snapshots": 16,
+   "snapshots": 17,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-19"
+   "laatste_snapshot": "2026-12-21"
   },
   {
    "id": "stroomprijsvoorspeller",
@@ -134,9 +106,9 @@
    "reden": null,
    "voorwaarden": "Vrij te gebruiken met vermelding van 'stroomprijsvoorspeller' en de bronnen; niet vaker ophalen dan nodig.",
    "bron": "https://stroomprijsvoorspeller.nl/api/v1/voorspelling.json",
-   "snapshots": 16,
+   "snapshots": 17,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-19"
+   "laatste_snapshot": "2026-12-21"
   },
   {
    "id": "markvis",
@@ -161,7 +133,7 @@
   },
   "concurrenten": {
    "bron": "Eigen snapshot om 14:00 van wat elke partij publiceert (model/data/competitors)",
-   "laatste_snapshot": "2026-12-19"
+   "laatste_snapshot": "2026-12-21"
   },
   "residuele_last_de": {
    "bron": "ENTSO-E day-ahead verwachting: vraag min wind en zon, Duitsland"
