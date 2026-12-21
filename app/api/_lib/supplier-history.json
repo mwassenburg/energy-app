@@ -1,8 +1,8 @@
 {
  "_meta": {
   "first": "2026-09-14",
-  "last": "2026-12-14",
-  "snapshots": 11,
+  "last": "2026-12-21",
+  "snapshots": 12,
   "unit": "markup EUR/kWh ex btw, fixed EUR/maand",
   "source": "model/data/suppliers/*.json"
  },
@@ -19,6 +19,11 @@
     "from": "2026-09-14",
     "markup": 0.0139,
     "fixed": 5.99
+   },
+   {
+    "from": "2026-12-21",
+    "markup": 0.0148,
+    "fixed": 6.99
    }
   ],
   "coolblue": [
@@ -94,6 +99,11 @@
     "from": "2026-09-14",
     "markup": 0.028,
     "fixed": 7.5
+   },
+   {
+    "from": "2026-12-21",
+    "markup": 0.0094,
+    "fixed": 7.5
    }
   ],
   "innova": [
@@ -127,6 +137,11 @@
     "from": "2026-09-14",
     "markup": 0.0181,
     "fixed": 5.99
+   },
+   {
+    "from": "2026-12-21",
+    "markup": 0.0181,
+    "fixed": 7.99
    }
   ],
   "powerpeers": [
@@ -156,12 +171,22 @@
     "from": "2026-12-07",
     "markup": 0.0149,
     "fixed": 6.05
+   },
+   {
+    "from": "2026-12-21",
+    "markup": 0.016,
+    "fixed": 6.99
    }
   ],
   "samsam": [
    {
     "from": "2026-09-14",
     "markup": 0.028,
+    "fixed": 7.99
+   },
+   {
+    "from": "2026-12-21",
+    "markup": 0.0094,
     "fixed": 7.99
    }
   ],
@@ -186,6 +211,11 @@
    {
     "from": "2026-09-14",
     "markup": 0.0212,
+    "fixed": 7.0
+   },
+   {
+    "from": "2026-12-21",
+    "markup": 0.0124,
     "fixed": 7.0
    }
   ],
