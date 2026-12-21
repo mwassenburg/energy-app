@@ -1,61 +1,81 @@
 {
- "generated_at": "2026-12-19T17:11:18Z",
+ "generated_at": "2026-12-21T16:43:32Z",
  "meldingen": [
   {
-   "id": "modelfout:2026-12-17T18:00:00Z",
-   "soort": "modelfout",
-   "titel": "Grote modelfout in de laatste 48 uur",
-   "tekst": "1 uur met meer dan 10 ct/kWh afwijking: 17-12 19:00 tot 20:00. Grootste: 17-12 19:00, werkelijk 20.9 ct, D-1 32.1 ct, D-2 29.1 ct, Duitse residuele last 49.2 GW."
+   "id": "verouderd:model:2026-12-21",
+   "soort": "verouderd",
+   "titel": "Modelrun van 13:10 ontbreekt",
+   "tekst": "De laatste run van 13:10 in de voorspelhistorie is van 19-12 13:14. D-1 tot en met D-7 lopen dus achter."
+  },
+  {
+   "id": "logging:2026-12-21:jeroen:ontbreekt",
+   "soort": "logging",
+   "partij": "Jeroen.nl",
+   "titel": "Logging Jeroen.nl: snapshot van 21-12 ontbreekt",
+   "tekst": "Er is vandaag geen poging gedaan om deze snapshot op te halen."
+  },
+  {
+   "id": "logging:2026-12-21:stroomvoorspeller:ontbreekt",
+   "soort": "logging",
+   "partij": "Stroomvoorspeller",
+   "titel": "Logging Stroomvoorspeller: snapshot van 21-12 ontbreekt",
+   "tekst": "Er is vandaag geen poging gedaan om deze snapshot op te halen."
+  },
+  {
+   "id": "logging:2026-12-21:epexpredictor:ontbreekt",
+   "soort": "logging",
+   "partij": "EpexPredictor",
+   "titel": "Logging EpexPredictor: snapshot van 21-12 ontbreekt",
+   "tekst": "Er is vandaag geen poging gedaan om deze snapshot op te halen."
+  },
+  {
+   "id": "logging:2026-12-21:stroomprijsvoorspeller:ontbreekt",
+   "soort": "logging",
+   "partij": "Stroomprijsvoorspeller",
+   "titel": "Logging Stroomprijsvoorspeller: snapshot van 21-12 ontbreekt",
+   "tekst": "Er is vandaag geen poging gedaan om deze snapshot op te halen."
   }
  ],
  "verstuurd": [],
  "logging": {
-  "dag": "2026-12-19",
+  "dag": "2026-12-21",
   "gestart": "2026-12-04",
   "partijen": {
    "jeroen": {
     "name": "Jeroen.nl",
-    "ok": true,
-    "problem": null,
-    "detail": "120 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-19T13:01:01Z",
-    "forecast_hours": 120.0
+    "ok": false,
+    "problem": "ontbreekt",
+    "detail": "Er is vandaag geen poging gedaan om deze snapshot op te halen.",
+    "fetched_at": null,
+    "forecast_hours": 0
    },
    "stroomvoorspeller": {
     "name": "Stroomvoorspeller",
-    "ok": true,
-    "problem": null,
-    "detail": "168 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-19T13:01:01Z",
-    "forecast_hours": 168.0
+    "ok": false,
+    "problem": "ontbreekt",
+    "detail": "Er is vandaag geen poging gedaan om deze snapshot op te halen.",
+    "fetched_at": null,
+    "forecast_hours": 0
    },
    "epexpredictor": {
     "name": "EpexPredictor",
-    "ok": true,
-    "problem": null,
-    "detail": "133 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-19T13:01:01Z",
-    "forecast_hours": 133.2
+    "ok": false,
+    "problem": "ontbreekt",
+    "detail": "Er is vandaag geen poging gedaan om deze snapshot op te halen.",
+    "fetched_at": null,
+    "forecast_hours": 0
    },
    "stroomprijsvoorspeller": {
     "name": "Stroomprijsvoorspeller",
-    "ok": true,
-    "problem": null,
-    "detail": "144 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-19T13:01:01Z",
-    "forecast_hours": 144.0
+    "ok": false,
+    "problem": "ontbreekt",
+    "detail": "Er is vandaag geen poging gedaan om deze snapshot op te halen.",
+    "fetched_at": null,
+    "forecast_hours": 0
    }
   }
  },
- "modelfout_uren": [
-  {
-   "tijd": "2026-12-17T18:00:00Z",
-   "werkelijk": 20.9,
-   "d1": 32.08,
-   "d2": 29.09,
-   "residuele_last_de_gw": 49.2
-  }
- ],
+ "modelfout_uren": [],
  "partijen": [
   {
    "id": "stroomsignaal",
@@ -133,7 +153,7 @@
  "bronnen": {
   "werkelijk": {
    "bron": "EPEX day-ahead NL via energy-charts.info (Fraunhofer ISE), kaal, ct/kWh",
-   "laatste_waarde": "2026-12-20T22:00:00Z"
+   "laatste_waarde": "2026-12-22T22:00:00Z"
   },
   "model": {
    "bron": "Stroomsignaal-model, run van 13:10 (model/out/forecast_history.parquet)",
@@ -148,18 +168,18 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-19T12:19:08.539865+00:00"
+   "ned_snapshot": "2026-12-21T16:41:19.744507+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 71.69,
-     "dag": "2026-12-18"
+     "waarde": 66.4,
+     "dag": "2026-12-21"
     },
     "eua_eur_ton": {
-     "waarde": 81.45,
-     "dag": "2026-12-18"
+     "waarde": 82.43,
+     "dag": "2026-12-21"
     },
     "kolen_eur_ton": null
    }
