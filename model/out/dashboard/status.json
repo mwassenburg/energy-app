@@ -1,17 +1,16 @@
 {
- "generated_at": "2026-12-23T13:24:10Z",
+ "generated_at": "2026-12-23T13:31:00Z",
  "meldingen": [
   {
-   "id": "logging:2026-12-22:stroomprijsvoorspeller:ongewijzigd",
-   "soort": "logging",
-   "partij": "Stroomprijsvoorspeller",
-   "titel": "Logging Stroomprijsvoorspeller: snapshot van 22-12 ongewijzigd",
-   "tekst": "De voorspelling is gelijk aan die van gisteren; de bron is niet ververst."
+   "id": "bron:meting NL (energy-charts):2026-12-23",
+   "soort": "bron",
+   "titel": "Bron niet ververst: meting NL (energy-charts)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)"
   }
  ],
  "verstuurd": [],
  "logging": {
-  "dag": "2026-12-22",
+  "dag": "2026-12-23",
   "gestart": "2026-12-04",
   "partijen": {
    "jeroen": {
@@ -19,7 +18,7 @@
     "ok": true,
     "problem": null,
     "detail": "120 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-22T13:00:55Z",
+    "fetched_at": "2026-12-23T13:01:14Z",
     "forecast_hours": 120.0
    },
    "stroomvoorspeller": {
@@ -27,23 +26,23 @@
     "ok": true,
     "problem": null,
     "detail": "168 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-22T13:00:55Z",
+    "fetched_at": "2026-12-23T13:01:14Z",
     "forecast_hours": 168.0
    },
    "epexpredictor": {
     "name": "EpexPredictor",
     "ok": true,
     "problem": null,
-    "detail": "134 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-22T13:00:55Z",
-    "forecast_hours": 133.5
+    "detail": "133 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-23T13:01:14Z",
+    "forecast_hours": 133.2
    },
    "stroomprijsvoorspeller": {
     "name": "Stroomprijsvoorspeller",
-    "ok": false,
-    "problem": "ongewijzigd",
-    "detail": "De voorspelling is gelijk aan die van gisteren; de bron is niet ververst.",
-    "fetched_at": "2026-12-22T13:00:55Z",
+    "ok": true,
+    "problem": null,
+    "detail": "144 uur voorspelling, per uur.",
+    "fetched_at": "2026-12-23T13:01:14Z",
     "forecast_hours": 144.0
    }
   }

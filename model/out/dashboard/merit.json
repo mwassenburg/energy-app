@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T13:24:10Z",
+ "generated_at": "2026-12-23T13:31:00Z",
  "opgesteld_nl": {
   "kern": {
    "gw": 0.49,
@@ -1056,5 +1056,7 @@
   }
  ],
  "ned_snapshot": "2026-12-23T13:21:40.891524+00:00",
- "fouten": {}
+ "fouten": {
+  "meting NL (energy-charts)": "ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)"
+ }
 }
