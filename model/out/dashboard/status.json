@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-23T17:41:07Z",
+ "generated_at": "2026-12-23T19:07:32Z",
  "meldingen": [
   {
-   "id": "bron:opgesteld vermogen NL (energy-charts):2026-12-23",
+   "id": "bron:schatting DE wind en zon (Open-Meteo):2026-12-23",
    "soort": "bron",
-   "titel": "Bron niet ververst: opgesteld vermogen NL (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/installed_power?country=nl&time_step=yearly"
+   "titel": "Bron niet ververst: schatting DE wind en zon (Open-Meteo)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 429 Client Error: Too Many Requests for url: https://api.open-meteo.com/v1/forecast?latitude=52.1&longitude=5.3&forecast_days=9&hourly=temperature_2m%2Cwind_speed_100m%2Cshortwave_radiation"
   }
  ],
  "verstuurd": [],
