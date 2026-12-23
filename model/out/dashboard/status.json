@@ -1,13 +1,6 @@
 {
- "generated_at": "2026-12-23T13:31:00Z",
- "meldingen": [
-  {
-   "id": "bron:meting NL (energy-charts):2026-12-23",
-   "soort": "bron",
-   "titel": "Bron niet ververst: meting NL (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)"
-  }
- ],
+ "generated_at": "2026-12-23T13:52:22Z",
+ "meldingen": [],
  "verstuurd": [],
  "logging": {
   "dag": "2026-12-23",
@@ -146,7 +139,7 @@
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 68.07,
+     "waarde": 67.18,
      "dag": "2026-12-23"
     },
     "eua_eur_ton": {
