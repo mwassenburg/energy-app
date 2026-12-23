@@ -1,27 +1,6 @@
 {
- "generated_at": "2026-12-23T13:52:22Z",
- "opgesteld_nl": {
-  "kern": {
-   "gw": 0.49,
-   "jaar": "2026"
-  },
-  "biomassa": {
-   "gw": 0.42,
-   "jaar": "2026"
-  },
-  "kolen": {
-   "gw": 4.01,
-   "jaar": "2026"
-  },
-  "gas": {
-   "gw": 18.41,
-   "jaar": "2026"
-  },
-  "afval": {
-   "gw": 0.76,
-   "jaar": "2026"
-  }
- },
+ "generated_at": "2026-12-23T17:41:07Z",
+ "opgesteld_nl": {},
  "krapste_uur_per_dag": [
   {
    "dag": "2026-12-23",
@@ -33,7 +12,7 @@
   {
    "dag": "2026-12-24",
    "uur": "2026-12-24T16:00:00Z",
-   "vraag_gw": 17.72,
+   "vraag_gw": 17.92,
    "wind_gw": 7.29,
    "zon_gw": 0.0
   },
@@ -79,7 +58,7 @@
    "dag": "2026-12-23"
   },
   "eua_eur_ton": {
-   "waarde": 82.02,
+   "waarde": 82.56,
    "dag": "2026-12-23"
   },
   "kolen_eur_ton": null
@@ -92,7 +71,7 @@
   "ijkpunt_gw": 40.0,
   "geijkt_op": "5 oktober t/m 4 december 2026"
  },
- "gaskostprijs_ct_kwh": 15.2,
+ "gaskostprijs_ct_kwh": 15.3,
  "residuele_last_de": [
   {
    "tijd": "2026-12-22T23:00:00Z",
@@ -216,552 +195,552 @@
   },
   {
    "tijd": "2026-12-23T23:00:00Z",
-   "gw": 5.87,
-   "soort": "geschat"
+   "gw": -2.94,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T00:00:00Z",
-   "gw": 4.41,
-   "soort": "geschat"
+   "gw": -4.78,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T01:00:00Z",
-   "gw": 3.67,
-   "soort": "geschat"
+   "gw": -5.59,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T02:00:00Z",
-   "gw": 2.89,
-   "soort": "geschat"
+   "gw": -5.62,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T03:00:00Z",
-   "gw": 8.32,
-   "soort": "geschat"
+   "gw": -4.91,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T04:00:00Z",
-   "gw": 8.04,
-   "soort": "geschat"
+   "gw": -3.43,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T05:00:00Z",
-   "gw": 8.38,
-   "soort": "geschat"
+   "gw": -0.95,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T06:00:00Z",
-   "gw": 12.04,
-   "soort": "geschat"
+   "gw": 2.48,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T07:00:00Z",
-   "gw": 15.68,
-   "soort": "geschat"
+   "gw": 5.93,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T08:00:00Z",
-   "gw": 16.39,
-   "soort": "geschat"
+   "gw": 7.88,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T09:00:00Z",
-   "gw": 17.34,
-   "soort": "geschat"
+   "gw": 8.83,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T10:00:00Z",
-   "gw": 17.89,
-   "soort": "geschat"
+   "gw": 10.01,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T11:00:00Z",
-   "gw": 20.78,
-   "soort": "geschat"
+   "gw": 11.95,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T12:00:00Z",
-   "gw": 25.18,
-   "soort": "geschat"
+   "gw": 14.33,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T13:00:00Z",
-   "gw": 27.73,
-   "soort": "geschat"
+   "gw": 17.31,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T14:00:00Z",
-   "gw": 26.75,
-   "soort": "geschat"
+   "gw": 20.81,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T15:00:00Z",
-   "gw": 25.19,
-   "soort": "geschat"
+   "gw": 24.3,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T16:00:00Z",
-   "gw": 31.62,
-   "soort": "geschat"
+   "gw": 27.27,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T17:00:00Z",
-   "gw": 32.02,
-   "soort": "geschat"
+   "gw": 28.62,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T18:00:00Z",
-   "gw": 33.65,
-   "soort": "geschat"
+   "gw": 28.66,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T19:00:00Z",
-   "gw": 33.65,
-   "soort": "geschat"
+   "gw": 27.89,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T20:00:00Z",
-   "gw": 30.08,
-   "soort": "geschat"
+   "gw": 27.4,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T21:00:00Z",
-   "gw": 26.41,
-   "soort": "geschat"
+   "gw": 27.29,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T22:00:00Z",
-   "gw": 18.79,
-   "soort": "geschat"
+   "gw": 26.15,
+   "soort": "externe verwachting"
   },
   {
    "tijd": "2026-12-24T23:00:00Z",
-   "gw": 27.04,
+   "gw": 26.92,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T00:00:00Z",
-   "gw": 25.47,
+   "gw": 25.28,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T01:00:00Z",
-   "gw": 27.12,
+   "gw": 23.83,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T02:00:00Z",
-   "gw": 28.61,
+   "gw": 25.51,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T03:00:00Z",
-   "gw": 30.64,
+   "gw": 28.9,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T04:00:00Z",
-   "gw": 34.23,
+   "gw": 30.81,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T05:00:00Z",
-   "gw": 42.26,
+   "gw": 36.79,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T06:00:00Z",
-   "gw": 50.39,
+   "gw": 42.49,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T07:00:00Z",
-   "gw": 52.19,
+   "gw": 47.81,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T08:00:00Z",
-   "gw": 48.6,
+   "gw": 46.61,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T09:00:00Z",
-   "gw": 46.31,
+   "gw": 47.69,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T10:00:00Z",
-   "gw": 45.15,
+   "gw": 44.31,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T11:00:00Z",
-   "gw": 42.52,
+   "gw": 43.48,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T12:00:00Z",
-   "gw": 40.39,
+   "gw": 41.32,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T13:00:00Z",
-   "gw": 42.42,
+   "gw": 41.18,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T14:00:00Z",
-   "gw": 39.68,
+   "gw": 40.43,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T15:00:00Z",
-   "gw": 42.12,
+   "gw": 42.33,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T16:00:00Z",
-   "gw": 43.82,
+   "gw": 43.25,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T17:00:00Z",
-   "gw": 43.31,
+   "gw": 38.43,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T18:00:00Z",
-   "gw": 39.43,
+   "gw": 39.78,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T19:00:00Z",
-   "gw": 38.19,
+   "gw": 36.15,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T20:00:00Z",
-   "gw": 34.3,
+   "gw": 33.33,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T21:00:00Z",
-   "gw": 31.64,
+   "gw": 29.16,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T22:00:00Z",
-   "gw": 30.57,
+   "gw": 27.94,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-25T23:00:00Z",
-   "gw": 23.89,
+   "gw": 22.98,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T00:00:00Z",
-   "gw": 26.62,
+   "gw": 21.32,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T01:00:00Z",
-   "gw": 22.44,
+   "gw": 20.82,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T02:00:00Z",
-   "gw": 19.62,
+   "gw": 20.14,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T03:00:00Z",
-   "gw": 19.21,
+   "gw": 21.5,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T04:00:00Z",
-   "gw": 18.35,
+   "gw": 20.39,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T05:00:00Z",
-   "gw": 18.11,
+   "gw": 21.72,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T06:00:00Z",
-   "gw": 20.41,
+   "gw": 20.27,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T07:00:00Z",
-   "gw": 23.65,
+   "gw": 26.45,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T08:00:00Z",
-   "gw": 25.48,
+   "gw": 27.14,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T09:00:00Z",
-   "gw": 23.34,
+   "gw": 26.04,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T10:00:00Z",
-   "gw": 23.78,
+   "gw": 22.35,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T11:00:00Z",
-   "gw": 19.77,
+   "gw": 22.72,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T12:00:00Z",
-   "gw": 22.24,
+   "gw": 23.41,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T13:00:00Z",
-   "gw": 23.05,
+   "gw": 23.69,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T14:00:00Z",
-   "gw": 26.24,
+   "gw": 25.21,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T15:00:00Z",
-   "gw": 27.05,
+   "gw": 27.13,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T16:00:00Z",
-   "gw": 25.75,
+   "gw": 26.16,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T17:00:00Z",
-   "gw": 25.08,
+   "gw": 27.97,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T18:00:00Z",
-   "gw": 25.62,
+   "gw": 20.53,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T19:00:00Z",
-   "gw": 22.85,
+   "gw": 19.51,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T20:00:00Z",
-   "gw": 18.68,
+   "gw": 19.13,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T21:00:00Z",
-   "gw": 15.73,
+   "gw": 18.08,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T22:00:00Z",
-   "gw": 14.06,
+   "gw": 16.85,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-26T23:00:00Z",
-   "gw": 13.7,
+   "gw": 14.37,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T00:00:00Z",
-   "gw": 13.79,
+   "gw": 12.2,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T01:00:00Z",
-   "gw": 14.06,
+   "gw": 12.17,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T02:00:00Z",
-   "gw": 14.9,
+   "gw": 10.92,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T03:00:00Z",
-   "gw": 16.46,
+   "gw": 13.34,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T04:00:00Z",
-   "gw": 22.7,
+   "gw": 16.85,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T05:00:00Z",
-   "gw": 28.13,
+   "gw": 16.86,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T06:00:00Z",
-   "gw": 31.99,
+   "gw": 13.17,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T07:00:00Z",
-   "gw": 33.82,
+   "gw": 17.14,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T08:00:00Z",
-   "gw": 32.2,
+   "gw": 23.85,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T09:00:00Z",
-   "gw": 28.71,
+   "gw": 26.74,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T10:00:00Z",
-   "gw": 27.41,
+   "gw": 26.08,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T11:00:00Z",
-   "gw": 26.59,
+   "gw": 23.71,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T12:00:00Z",
-   "gw": 27.25,
+   "gw": 21.39,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T13:00:00Z",
-   "gw": 25.06,
+   "gw": 19.38,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T14:00:00Z",
-   "gw": 28.23,
+   "gw": 22.15,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T15:00:00Z",
-   "gw": 28.46,
+   "gw": 26.64,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T16:00:00Z",
-   "gw": 24.04,
+   "gw": 28.12,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T17:00:00Z",
-   "gw": 20.93,
+   "gw": 26.65,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T18:00:00Z",
-   "gw": 15.81,
+   "gw": 24.74,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T19:00:00Z",
-   "gw": 11.65,
+   "gw": 20.51,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T20:00:00Z",
-   "gw": 9.56,
+   "gw": 18.74,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T21:00:00Z",
-   "gw": 8.25,
+   "gw": 14.92,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T22:00:00Z",
-   "gw": 6.02,
+   "gw": 11.01,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-27T23:00:00Z",
-   "gw": 4.33,
+   "gw": 6.94,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T00:00:00Z",
-   "gw": 2.51,
+   "gw": 2.64,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T01:00:00Z",
-   "gw": 1.98,
+   "gw": 6.07,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T02:00:00Z",
-   "gw": 2.3,
+   "gw": 6.75,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T03:00:00Z",
-   "gw": 3.81,
+   "gw": 8.97,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T04:00:00Z",
-   "gw": 7.73,
+   "gw": 11.63,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T05:00:00Z",
-   "gw": 13.22,
+   "gw": 17.87,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T06:00:00Z",
-   "gw": 18.6,
+   "gw": 22.64,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T07:00:00Z",
-   "gw": 25.46,
+   "gw": 25.73,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T08:00:00Z",
-   "gw": 20.92,
+   "gw": 25.2,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T09:00:00Z",
-   "gw": 19.77,
+   "gw": 24.17,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T10:00:00Z",
-   "gw": 18.43,
+   "gw": 21.22,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T11:00:00Z",
-   "gw": 17.1,
+   "gw": 21.57,
    "soort": "geschat"
   },
   {
    "tijd": "2026-12-28T12:00:00Z",
-   "gw": 18.84,
+   "gw": 18.47,
    "soort": "geschat"
   },
   {
@@ -1055,6 +1034,8 @@
    "soort": "geschat"
   }
  ],
- "ned_snapshot": "2026-12-23T13:21:40.891524+00:00",
- "fouten": {}
+ "ned_snapshot": "2026-12-23T17:38:45.686159+00:00",
+ "fouten": {
+  "opgesteld vermogen NL (energy-charts)": "HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/installed_power?country=nl&time_step=yearly"
+ }
 }

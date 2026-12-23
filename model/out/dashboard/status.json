@@ -1,6 +1,13 @@
 {
- "generated_at": "2026-12-23T13:52:22Z",
- "meldingen": [],
+ "generated_at": "2026-12-23T17:41:07Z",
+ "meldingen": [
+  {
+   "id": "bron:opgesteld vermogen NL (energy-charts):2026-12-23",
+   "soort": "bron",
+   "titel": "Bron niet ververst: opgesteld vermogen NL (energy-charts)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/installed_power?country=nl&time_step=yearly"
+  }
+ ],
  "verstuurd": [],
  "logging": {
   "dag": "2026-12-23",
@@ -133,7 +140,7 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-23T13:21:40.891524+00:00"
+   "ned_snapshot": "2026-12-23T17:38:45.686159+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
@@ -143,7 +150,7 @@
      "dag": "2026-12-23"
     },
     "eua_eur_ton": {
-     "waarde": 82.02,
+     "waarde": 82.56,
      "dag": "2026-12-23"
     },
     "kolen_eur_ton": null
