@@ -1,0 +1,32 @@
+{
+ "checked_at": "2026-12-26T17:46:27+00:00",
+ "forecast_http": "200",
+ "homepage_http": "200",
+ "headers": {
+  "x-vercel-cache": "BYPASS",
+  "x-vercel-id": "pdx1::iad1::tmn4g-1798307187336-a58607c38b31"
+ },
+ "last_forecast_commit": {
+  "committed_at": "2026-12-26T17:44:08Z",
+  "message": "Forecast 2026-12-26 17:44 UTC"
+ },
+ "terugblik": {
+  "http": "200",
+  "seconds": 0.2
+ },
+ "generated_at": "2026-12-26T18:40:49.615752+01:00",
+ "age_hours": 0.09,
+ "anchor_day": "2026-12-27",
+ "expected_anchor_day": "2026-12-27",
+ "must_have_tomorrow": true,
+ "tomorrow_published": true,
+ "health_ok": true,
+ "failing_checks": [
+  "price_source"
+ ],
+ "hours": 216,
+ "homepage_has_wattnu": true,
+ "deploy_behind_commit": false,
+ "verdict": "ok",
+ "detail": "live site is vers en bevat morgen"
+}
