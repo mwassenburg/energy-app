@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-12-25T18:42:57.974990+01:00",
+  "generated_at": "2026-12-26T06:46:53.496153+01:00",
   "anchor_day": "2026-12-26",
   "holdout_mae": {
    "1": 0.0214,
@@ -40,7 +40,7 @@
    },
    "weather_forecast": {
     "ok": true,
-    "info": "tot 2027-01-04"
+    "info": "tot 2027-01-05"
    },
    "bias_layer": {
     "ok": true,
@@ -48,7 +48,7 @@
    },
    "hybride_schaduw": {
     "ok": true,
-    "info": "168 uur opgeslagen (6720 totaal); dag +1 boom 7.9 ct, hybride 9.8 ct; met gasschaal; 18 punten: 9.2 ct; mix: 9.3 ct; buren: 8.7 ct; NED live, verschil met ENTSO-E +1.4 GW"
+    "info": "168 uur opgeslagen (6888 totaal); dag +1 boom 8.3 ct, hybride 9.9 ct; met gasschaal; 18 punten: 9.3 ct; mix: 9.5 ct; buren: 8.8 ct; NED live, verschil met ENTSO-E +1.4 GW"
    },
    "track": {
     "ok": true,
@@ -64,7 +64,7 @@
    },
    "ned_snapshot": {
     "ok": true,
-    "info": "t/m 2027-01-02"
+    "info": "t/m 2027-01-03"
    },
    "forecast_sane": {
     "ok": true,
@@ -74,11 +74,11 @@
   "ok": true,
   "price_source": "energyzero",
   "price_license": "EnergyZero (terugval; ongedocumenteerde API, alleen als noodoplossing)",
-  "tomorrow_published": true,
-  "generated_at": "2026-12-25T18:42:57.974990+01:00",
+  "tomorrow_published": false,
+  "generated_at": "2026-12-26T06:46:53.496153+01:00",
   "anchor_day": "2026-12-26",
-  "duration_s": 718,
-  "forecast_hours": 216,
+  "duration_s": 954,
+  "forecast_hours": 192,
   "warnings": []
  },
  "accuracy": {
@@ -191,7 +191,7 @@
   }
  },
  "track": {
-  "generated_at": "2026-12-25T18:43:01.644855+01:00",
+  "generated_at": "2026-12-26T06:46:56.961111+01:00",
   "prices_complete": true,
   "price_gap_hours": 0,
   "periods": {
