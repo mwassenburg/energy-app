@@ -1,20 +1,20 @@
 {
- "generated_at": "2026-12-25T22:48:13Z",
+ "generated_at": "2026-12-26T05:52:18Z",
  "meldingen": [
   {
-   "id": "bron:meting NL (energy-charts):2026-12-25",
+   "id": "bron:meting NL (energy-charts):2026-12-26",
    "soort": "bron",
    "titel": "Bron niet ververst: meting NL (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/public_power?country=nl&start=2026-12-17&end=2026-12-25"
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/public_power?country=nl&start=2026-12-18&end=2026-12-26"
   },
   {
-   "id": "bron:meting DE (energy-charts):2026-12-25",
+   "id": "bron:meting DE (energy-charts):2026-12-26",
    "soort": "bron",
    "titel": "Bron niet ververst: meting DE (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/public_power?country=de&start=2026-12-17&end=2026-12-25"
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/public_power?country=de&start=2026-12-18&end=2026-12-26"
   },
   {
-   "id": "bron:opgesteld vermogen NL (energy-charts):2026-12-25",
+   "id": "bron:opgesteld vermogen NL (energy-charts):2026-12-26",
    "soort": "bron",
    "titel": "Bron niet ververst: opgesteld vermogen NL (energy-charts)",
    "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/installed_power?country=nl&time_step=yearly"
@@ -152,7 +152,7 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-25T17:43:02.226153+00:00"
+   "ned_snapshot": "2026-12-26T05:46:57.536226+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
