@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-27T12:17:28Z",
+ "generated_at": "2026-12-27T13:00:59Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-27T06:00:00Z",
@@ -8,9 +8,7 @@
    "tekst": "4 uur met meer dan 10 ct/kWh afwijking: 27-12 04:00 tot 08:00. Grootste: 27-12 06:00, werkelijk 0.8 ct, D-1 6.0 ct, D-2 13.3 ct, Duitse residuele last 4.6 GW."
   }
  ],
- "verstuurd": [
-  "modelfout:2026-12-27T06:00:00Z"
- ],
+ "verstuurd": [],
  "logging": {
   "dag": "2026-12-26",
   "gestart": "2026-12-04",
@@ -93,9 +91,9 @@
    "reden": null,
    "voorwaarden": "Bewaren om te toetsen mag zolang het privé blijft en niets gepubliceerd of gedeeld wordt; commercieel gebruik alleen met schriftelijke toestemming (jeroen.nl/api-voorwaarden).",
    "bron": "https://jeroen.nl/mcp (get_electricity_price_forecast)",
-   "snapshots": 22,
+   "snapshots": 23,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-26"
+   "laatste_snapshot": "2026-12-27"
   },
   {
    "id": "wattwanneer",
@@ -115,9 +113,9 @@
    "reden": null,
    "voorwaarden": "Gratis en vrij te gebruiken met bronvermelding naar stroomvoorspeller.nl (CC BY 4.0).",
    "bron": "https://stroomvoorspeller.nl/data/forecast.json",
-   "snapshots": 22,
+   "snapshots": 23,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-26"
+   "laatste_snapshot": "2026-12-27"
   },
   {
    "id": "epexpredictor",
@@ -126,9 +124,9 @@
    "reden": null,
    "voorwaarden": "Openbare dienst zonder garantie, 'fair use is expected' (BSD-3; data CC BY 4.0).",
    "bron": "https://epexpredictor.batzill.com/prices?region=NL",
-   "snapshots": 22,
+   "snapshots": 23,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-26"
+   "laatste_snapshot": "2026-12-27"
   },
   {
    "id": "stroomprijsvoorspeller",
@@ -137,9 +135,9 @@
    "reden": null,
    "voorwaarden": "Vrij te gebruiken met vermelding van 'stroomprijsvoorspeller' en de bronnen; niet vaker ophalen dan nodig.",
    "bron": "https://stroomprijsvoorspeller.nl/api/v1/voorspelling.json",
-   "snapshots": 22,
+   "snapshots": 23,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-26"
+   "laatste_snapshot": "2026-12-27"
   },
   {
    "id": "markvis",
@@ -164,7 +162,7 @@
   },
   "concurrenten": {
    "bron": "Eigen snapshot om 14:00 van wat elke partij publiceert (model/data/competitors)",
-   "laatste_snapshot": "2026-12-26"
+   "laatste_snapshot": "2026-12-27"
   },
   "residuele_last_de": {
    "bron": "ENTSO-E day-ahead verwachting: vraag min wind en zon, Duitsland"
