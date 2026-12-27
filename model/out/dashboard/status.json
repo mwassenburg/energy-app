@@ -1,11 +1,17 @@
 {
- "generated_at": "2026-12-27T13:00:59Z",
+ "generated_at": "2026-12-27T13:21:35Z",
  "meldingen": [
   {
    "id": "modelfout:2026-12-27T06:00:00Z",
    "soort": "modelfout",
    "titel": "Grote modelfout in de laatste 48 uur",
    "tekst": "4 uur met meer dan 10 ct/kWh afwijking: 27-12 04:00 tot 08:00. Grootste: 27-12 06:00, werkelijk 0.8 ct, D-1 6.0 ct, D-2 13.3 ct, Duitse residuele last 4.6 GW."
+  },
+  {
+   "id": "bron:schatting DE wind en zon (Open-Meteo):2026-12-27",
+   "soort": "bron",
+   "titel": "Bron niet ververst: schatting DE wind en zon (Open-Meteo)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=60)"
   }
  ],
  "verstuurd": [],
