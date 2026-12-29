@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-29T13:30:50Z",
+ "generated_at": "2026-12-29T15:03:29Z",
  "meldingen": [
   {
    "id": "logging:2026-12-29:jeroen:ongewijzigd",
@@ -12,30 +12,22 @@
    "id": "bron:meting NL (energy-charts):2026-12-29",
    "soort": "bron",
    "titel": "Bron niet ververst: meting NL (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ConnectionError: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))"
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)"
   },
   {
    "id": "bron:meting DE (energy-charts):2026-12-29",
    "soort": "bron",
    "titel": "Bron niet ververst: meting DE (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ConnectionError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=de&start=2026-12-21&end=2026-12-29 (Caused by NewConnectionError(\"HT"
-  },
-  {
-   "id": "bron:schatting DE wind en zon (Open-Meteo):2026-12-29",
-   "soort": "bron",
-   "titel": "Bron niet ververst: schatting DE wind en zon (Open-Meteo)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=60)"
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)"
   },
   {
    "id": "bron:opgesteld vermogen NL (energy-charts):2026-12-29",
    "soort": "bron",
    "titel": "Bron niet ververst: opgesteld vermogen NL (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ConnectionError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /installed_power?country=nl&time_step=yearly (Caused by NewConnectionError(\"HTTPSConnectio"
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)"
   }
  ],
- "verstuurd": [
-  "logging:2026-12-29:jeroen:ongewijzigd"
- ],
+ "verstuurd": [],
  "logging": {
   "dag": "2026-12-29",
   "gestart": "2026-12-04",
@@ -173,7 +165,7 @@
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 67.0,
+     "waarde": 63.95,
      "dag": "2026-12-29"
     },
     "eua_eur_ton": {
