@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-29T12:53:01Z",
+ "generated_at": "2026-12-29T13:01:08Z",
  "meldingen": [
   {
    "id": "bron:meting NL (energy-charts):2026-12-29",
    "soort": "bron",
    "titel": "Bron niet ververst: meting NL (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ConnectionError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=nl&start=2026-12-21&end=2026-12-29 (Caused by NewConnectionError(\"HT"
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)"
   },
   {
    "id": "bron:meting DE (energy-charts):2026-12-29",
