@@ -1,60 +1,75 @@
 {
- "generated_at": "2026-12-29T13:01:08Z",
+ "generated_at": "2026-12-29T13:30:50Z",
  "meldingen": [
+  {
+   "id": "logging:2026-12-29:jeroen:ongewijzigd",
+   "soort": "logging",
+   "partij": "Jeroen.nl",
+   "titel": "Logging Jeroen.nl: snapshot van 29-12 ongewijzigd",
+   "tekst": "De voorspelling is gelijk aan die van gisteren; de bron is niet ververst."
+  },
   {
    "id": "bron:meting NL (energy-charts):2026-12-29",
    "soort": "bron",
    "titel": "Bron niet ververst: meting NL (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)"
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ConnectionError: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))"
   },
   {
    "id": "bron:meting DE (energy-charts):2026-12-29",
    "soort": "bron",
    "titel": "Bron niet ververst: meting DE (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)"
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ConnectionError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /public_power?country=de&start=2026-12-21&end=2026-12-29 (Caused by NewConnectionError(\"HT"
+  },
+  {
+   "id": "bron:schatting DE wind en zon (Open-Meteo):2026-12-29",
+   "soort": "bron",
+   "titel": "Bron niet ververst: schatting DE wind en zon (Open-Meteo)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=60)"
   },
   {
    "id": "bron:opgesteld vermogen NL (energy-charts):2026-12-29",
    "soort": "bron",
    "titel": "Bron niet ververst: opgesteld vermogen NL (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)"
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. ConnectionError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /installed_power?country=nl&time_step=yearly (Caused by NewConnectionError(\"HTTPSConnectio"
   }
  ],
- "verstuurd": [],
+ "verstuurd": [
+  "logging:2026-12-29:jeroen:ongewijzigd"
+ ],
  "logging": {
-  "dag": "2026-12-28",
+  "dag": "2026-12-29",
   "gestart": "2026-12-04",
   "partijen": {
    "jeroen": {
     "name": "Jeroen.nl",
-    "ok": true,
-    "problem": null,
-    "detail": "120 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-28T13:00:59Z",
-    "forecast_hours": 120.0
+    "ok": false,
+    "problem": "ongewijzigd",
+    "detail": "De voorspelling is gelijk aan die van gisteren; de bron is niet ververst.",
+    "fetched_at": "2026-12-28T23:19:22Z",
+    "forecast_hours": 144.0
    },
    "stroomvoorspeller": {
     "name": "Stroomvoorspeller",
     "ok": true,
     "problem": null,
     "detail": "168 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-28T13:00:59Z",
+    "fetched_at": "2026-12-28T23:19:22Z",
     "forecast_hours": 168.0
    },
    "epexpredictor": {
     "name": "EpexPredictor",
     "ok": true,
     "problem": null,
-    "detail": "133 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-28T13:00:59Z",
-    "forecast_hours": 133.2
+    "detail": "144 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-28T23:19:22Z",
+    "forecast_hours": 144.2
    },
    "stroomprijsvoorspeller": {
     "name": "Stroomprijsvoorspeller",
     "ok": true,
     "problem": null,
     "detail": "144 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-28T13:00:59Z",
+    "fetched_at": "2026-12-28T23:19:22Z",
     "forecast_hours": 144.0
    }
   }
