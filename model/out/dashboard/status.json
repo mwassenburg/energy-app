@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-30T12:28:49Z",
+ "generated_at": "2026-12-30T13:00:56Z",
  "meldingen": [
   {
    "id": "logging:2026-12-29:jeroen:ongewijzigd",
@@ -81,9 +81,9 @@
    "reden": null,
    "voorwaarden": "Bewaren om te toetsen mag zolang het privé blijft en niets gepubliceerd of gedeeld wordt; commercieel gebruik alleen met schriftelijke toestemming (jeroen.nl/api-voorwaarden).",
    "bron": "https://jeroen.nl/mcp (get_electricity_price_forecast)",
-   "snapshots": 25,
+   "snapshots": 26,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-29"
+   "laatste_snapshot": "2026-12-30"
   },
   {
    "id": "wattwanneer",
@@ -103,9 +103,9 @@
    "reden": null,
    "voorwaarden": "Gratis en vrij te gebruiken met bronvermelding naar stroomvoorspeller.nl (CC BY 4.0).",
    "bron": "https://stroomvoorspeller.nl/data/forecast.json",
-   "snapshots": 25,
+   "snapshots": 26,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-29"
+   "laatste_snapshot": "2026-12-30"
   },
   {
    "id": "epexpredictor",
@@ -114,9 +114,9 @@
    "reden": null,
    "voorwaarden": "Openbare dienst zonder garantie, 'fair use is expected' (BSD-3; data CC BY 4.0).",
    "bron": "https://epexpredictor.batzill.com/prices?region=NL",
-   "snapshots": 25,
+   "snapshots": 26,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-29"
+   "laatste_snapshot": "2026-12-30"
   },
   {
    "id": "stroomprijsvoorspeller",
@@ -125,9 +125,9 @@
    "reden": null,
    "voorwaarden": "Vrij te gebruiken met vermelding van 'stroomprijsvoorspeller' en de bronnen; niet vaker ophalen dan nodig.",
    "bron": "https://stroomprijsvoorspeller.nl/api/v1/voorspelling.json",
-   "snapshots": 25,
+   "snapshots": 26,
    "eerste_snapshot": "2026-12-04",
-   "laatste_snapshot": "2026-12-29"
+   "laatste_snapshot": "2026-12-30"
   },
   {
    "id": "markvis",
@@ -152,7 +152,7 @@
   },
   "concurrenten": {
    "bron": "Eigen snapshot om 14:00 van wat elke partij publiceert (model/data/competitors)",
-   "laatste_snapshot": "2026-12-29"
+   "laatste_snapshot": "2026-12-30"
   },
   "residuele_last_de": {
    "bron": "ENTSO-E day-ahead verwachting: vraag min wind en zon, Duitsland"
