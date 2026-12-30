@@ -1,13 +1,6 @@
 {
- "generated_at": "2026-12-30T13:00:56Z",
+ "generated_at": "2026-12-30T13:30:48Z",
  "meldingen": [
-  {
-   "id": "logging:2026-12-29:jeroen:ongewijzigd",
-   "soort": "logging",
-   "partij": "Jeroen.nl",
-   "titel": "Logging Jeroen.nl: snapshot van 29-12 ongewijzigd",
-   "tekst": "De voorspelling is gelijk aan die van gisteren; de bron is niet ververst."
-  },
   {
    "id": "bron:meting NL (energy-charts):2026-12-30",
    "soort": "bron",
@@ -29,39 +22,39 @@
  ],
  "verstuurd": [],
  "logging": {
-  "dag": "2026-12-29",
+  "dag": "2026-12-30",
   "gestart": "2026-12-04",
   "partijen": {
    "jeroen": {
     "name": "Jeroen.nl",
-    "ok": false,
-    "problem": "ongewijzigd",
-    "detail": "De voorspelling is gelijk aan die van gisteren; de bron is niet ververst.",
-    "fetched_at": "2026-12-28T23:19:22Z",
-    "forecast_hours": 144.0
+    "ok": true,
+    "problem": null,
+    "detail": "120 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-30T13:00:56Z",
+    "forecast_hours": 120.0
    },
    "stroomvoorspeller": {
     "name": "Stroomvoorspeller",
     "ok": true,
     "problem": null,
     "detail": "168 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-28T23:19:22Z",
+    "fetched_at": "2026-12-30T13:00:56Z",
     "forecast_hours": 168.0
    },
    "epexpredictor": {
     "name": "EpexPredictor",
     "ok": true,
     "problem": null,
-    "detail": "144 uur voorspelling, per kwartier.",
-    "fetched_at": "2026-12-28T23:19:22Z",
-    "forecast_hours": 144.2
+    "detail": "134 uur voorspelling, per kwartier.",
+    "fetched_at": "2026-12-30T13:00:56Z",
+    "forecast_hours": 133.5
    },
    "stroomprijsvoorspeller": {
     "name": "Stroomprijsvoorspeller",
     "ok": true,
     "problem": null,
     "detail": "144 uur voorspelling, per uur.",
-    "fetched_at": "2026-12-28T23:19:22Z",
+    "fetched_at": "2026-12-30T13:00:56Z",
     "forecast_hours": 144.0
    }
   }
@@ -169,7 +162,7 @@
      "dag": "2026-12-30"
     },
     "eua_eur_ton": {
-     "waarde": 72.5,
+     "waarde": 78.0,
      "dag": "2026-12-30"
     },
     "kolen_eur_ton": null
