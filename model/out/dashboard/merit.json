@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-30T20:11:15Z",
+ "generated_at": "2026-12-30T20:25:06Z",
  "opgesteld_nl": {},
  "krapste_uur_per_dag": [
   {
@@ -1036,8 +1036,8 @@
  ],
  "ned_snapshot": "2026-12-30T17:42:52.798801+00:00",
  "fouten": {
-  "meting NL (energy-charts)": "ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)",
-  "meting DE (energy-charts)": "ReadTimeout: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Read timed out. (read timeout=60)",
-  "opgesteld vermogen NL (energy-charts)": "ConnectionError: HTTPSConnectionPool(host='api.energy-charts.info', port=443): Max retries exceeded with url: /installed_power?country=nl&time_step=yearly (Caused by NewConnectionError(\"HTTPSConnectio"
+  "meting NL (energy-charts)": "HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/public_power?country=nl&start=2026-12-22&end=2026-12-30",
+  "meting DE (energy-charts)": "HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/public_power?country=de&start=2026-12-22&end=2026-12-30",
+  "opgesteld vermogen NL (energy-charts)": "HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/installed_power?country=nl&time_step=yearly"
  }
 }
