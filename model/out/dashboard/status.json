@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-31T14:34:59Z",
+ "generated_at": "2026-12-31T17:57:32Z",
  "meldingen": [
   {
    "id": "bron:meting NL (energy-charts):2026-12-31",
    "soort": "bron",
    "titel": "Bron niet ververst: meting NL (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/public_power?country=nl&start=2026-12-23&end=2026-12-31"
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/public_power?country=nl&start=2026-12-23&end=2026-12-31"
   },
   {
    "id": "bron:meting DE (energy-charts):2026-12-31",
@@ -152,13 +152,13 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2026-12-31T13:27:00.789397+00:00"
+   "ned_snapshot": "2026-12-31T17:51:15.625650+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
    "laatste_slot": {
     "ttf_eur_mwh": {
-     "waarde": 66.61,
+     "waarde": 66.62,
      "dag": "2026-12-31"
     },
     "eua_eur_ton": {
