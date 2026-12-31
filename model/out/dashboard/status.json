@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-31T20:29:41Z",
+ "generated_at": "2026-12-31T20:39:59Z",
  "meldingen": [
   {
    "id": "bron:meting NL (energy-charts):2026-12-31",
@@ -12,6 +12,12 @@
    "soort": "bron",
    "titel": "Bron niet ververst: meting DE (energy-charts)",
    "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/public_power?country=de&start=2026-12-23&end=2026-12-31"
+  },
+  {
+   "id": "bron:opgesteld vermogen NL (energy-charts):2026-12-31",
+   "soort": "bron",
+   "titel": "Bron niet ververst: opgesteld vermogen NL (energy-charts)",
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/installed_power?country=nl&time_step=yearly"
   }
  ],
  "verstuurd": [],
