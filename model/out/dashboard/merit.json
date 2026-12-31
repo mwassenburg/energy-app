@@ -1,6 +1,27 @@
 {
- "generated_at": "2026-12-31T19:58:39Z",
- "opgesteld_nl": {},
+ "generated_at": "2026-12-31T20:29:41Z",
+ "opgesteld_nl": {
+  "kern": {
+   "gw": 0.49,
+   "jaar": "2026"
+  },
+  "biomassa": {
+   "gw": 0.42,
+   "jaar": "2026"
+  },
+  "kolen": {
+   "gw": 4.01,
+   "jaar": "2026"
+  },
+  "gas": {
+   "gw": 18.41,
+   "jaar": "2026"
+  },
+  "afval": {
+   "gw": 0.76,
+   "jaar": "2026"
+  }
+ },
  "krapste_uur_per_dag": [
   {
    "dag": "2026-12-31",
@@ -1036,8 +1057,7 @@
  ],
  "ned_snapshot": "2026-12-31T17:51:15.625650+00:00",
  "fouten": {
-  "meting NL (energy-charts)": "HTTPError: 502 Server Error: Bad Gateway for url: https://api.energy-charts.info/public_power?country=nl&start=2026-12-23&end=2026-12-31",
-  "meting DE (energy-charts)": "HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/public_power?country=de&start=2026-12-23&end=2026-12-31",
-  "opgesteld vermogen NL (energy-charts)": "HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/installed_power?country=nl&time_step=yearly"
+  "meting NL (energy-charts)": "HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/public_power?country=nl&start=2026-12-23&end=2026-12-31",
+  "meting DE (energy-charts)": "HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/public_power?country=de&start=2026-12-23&end=2026-12-31"
  }
 }
