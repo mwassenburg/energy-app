@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated_at": "2026-12-31T14:26:56.775965+01:00",
+  "generated_at": "2026-12-31T18:51:11.661676+01:00",
   "anchor_day": "2027-01-01",
   "holdout_mae": {
    "1": 0.0214,
@@ -13,8 +13,8 @@
   },
   "unit": "EUR/kWh",
   "price_basis": "EPEX day-ahead NL, kaal (excl. belasting, opslag, btw)",
-  "price_source": "energy-charts",
-  "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de"
+  "price_source": "energyzero",
+  "price_license": "EnergyZero (terugval; ongedocumenteerde API, alleen als noodoplossing)"
  },
  "health": {
   "checks": {
@@ -31,8 +31,8 @@
     "info": "43972 kwartieren, tot 01-01 23:45"
    },
    "price_source": {
-    "ok": true,
-    "info": "energy-charts (Fraunhofer ISE)"
+    "ok": false,
+    "info": "EnergyZero (terugval); fouten: energy-charts: giving up on https://api.energy-charts.info/price"
    },
    "weather_archive": {
     "ok": true,
@@ -48,7 +48,7 @@
    },
    "hybride_schaduw": {
     "ok": true,
-    "info": "168 uur opgeslagen (9576 totaal); dag +1 boom 8.8 ct, hybride 11.4 ct; met gasschaal; 18 punten: 10.8 ct; mix: 11.3 ct; buren: 10.6 ct; NED live, verschil met ENTSO-E +2.1 GW"
+    "info": "168 uur opgeslagen (9744 totaal); dag +1 boom 8.9 ct, hybride 11.5 ct; met gasschaal; 18 punten: 11.3 ct; mix: 11.2 ct; buren: 11.1 ct; NED live, verschil met ENTSO-E +2.1 GW"
    },
    "track": {
     "ok": true,
@@ -72,12 +72,12 @@
    }
   },
   "ok": true,
-  "price_source": "energy-charts",
-  "price_license": "CC BY 4.0 (creativecommons.org/licenses/by/4.0) from Bundesnetzagentur | SMARD.de",
+  "price_source": "energyzero",
+  "price_license": "EnergyZero (terugval; ongedocumenteerde API, alleen als noodoplossing)",
   "tomorrow_published": true,
-  "generated_at": "2026-12-31T14:26:56.775965+01:00",
+  "generated_at": "2026-12-31T18:51:11.661676+01:00",
   "anchor_day": "2027-01-01",
-  "duration_s": 972,
+  "duration_s": 1209,
   "forecast_hours": 216,
   "warnings": []
  },
@@ -191,7 +191,7 @@
   }
  },
  "track": {
-  "generated_at": "2026-12-31T14:27:00.234572+01:00",
+  "generated_at": "2026-12-31T18:51:15.081537+01:00",
   "prices_complete": true,
   "price_gap_hours": 0,
   "periods": {
