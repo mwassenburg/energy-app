@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-31T17:57:32Z",
+ "generated_at": "2026-12-31T19:58:39Z",
  "meldingen": [
   {
    "id": "bron:meting NL (energy-charts):2026-12-31",
    "soort": "bron",
    "titel": "Bron niet ververst: meting NL (energy-charts)",
-   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 503 Server Error: Service Unavailable for url: https://api.energy-charts.info/public_power?country=nl&start=2026-12-23&end=2026-12-31"
+   "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 502 Server Error: Bad Gateway for url: https://api.energy-charts.info/public_power?country=nl&start=2026-12-23&end=2026-12-31"
   },
   {
    "id": "bron:meting DE (energy-charts):2026-12-31",
