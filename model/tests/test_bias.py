@@ -8,7 +8,7 @@ historie niets gebeurt.
 import pandas as pd
 import pytest
 
-from wattmodel.bias import BiasCorrector, day_type, latest_runs, run_slot
+from wattmodel.bias import BiasCorrector, day_type, latest_runs, record_slot, run_slot
 
 TZ = "Europe/Amsterdam"
 
@@ -121,8 +121,24 @@ def test_record_schrijft_en_houdt_de_slots_apart(tmp_path):
     ("", 9, "ochtend"),
     ("", 14, "middag"),
     ("", 20, "avond"),
+    ("reserve", 11, "reserve"),     # 15 dec 2026: een dag te late reserve kreeg op de klok "middag"
+    ("reserve", 7, "reserve"),
+    ("manual", 14, "middag"),
 ])
 def test_run_slot(env, uur, verwacht, monkeypatch):
     monkeypatch.setenv("WATT_SLOT", env)
     now = pd.Timestamp(f"2026-06-01 {uur:02d}:00", tz=TZ)
     assert run_slot(now) == verwacht
+
+
+@pytest.mark.parametrize("env, moment, anker, verwacht", [
+    ("prices", "2026-12-23 13:16", "2026-12-24", "middag"),          # prijzen van morgen binnen
+    ("prices", "2026-12-23 13:16", "2026-12-23", "zonder_prijzen"),  # 23 dec 2026: nog niet binnen
+    ("safety-net", "2026-12-18 15:21", "2026-12-18", "zonder_prijzen"),
+    ("weather", "2026-12-23 18:38", "2026-12-23", "zonder_prijzen"),  # ook de avondrun
+    ("weather", "2026-12-23 06:38", "2026-12-23", "ochtend"),         # 's ochtends is ankerdag vandaag normaal
+    ("reserve", "2026-12-15 11:12", "2026-12-15", "reserve"),
+])
+def test_record_slot(env, moment, anker, verwacht, monkeypatch):
+    monkeypatch.setenv("WATT_SLOT", env)
+    assert record_slot(pd.Timestamp(anker), pd.Timestamp(moment, tz=TZ)) == verwacht

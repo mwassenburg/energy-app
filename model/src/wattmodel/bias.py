@@ -26,9 +26,16 @@ def day_type(index: pd.DatetimeIndex) -> np.ndarray:
 
 def run_slot(now: pd.Timestamp | None = None) -> str:
     """Which run of the day this is (D10): WATT_SLOT from the workflow (weather/prices/...) or,
-    without it, from the local hour: before 10:00 ochtend, 10:00 to 16:00 middag, later avond."""
+    without it, from the local hour: before 10:00 ochtend, 10:00 to 16:00 middag, later avond.
+
+    Een reserverun van de GitHub-cron (WATT_SLOT=reserve) krijgt een eigen slot. GitHub voert die
+    uren te laat uit; op de klok kreeg de reserve van 15 dec 2026 om 11:08 het slot "middag" en
+    overschreef hij de echte middagrun van 14 dec (zelfde ankerdag, dus dezelfde doeluren). Het
+    dashboard, de afwijkingsalert en de schaduwmeting lezen alleen ochtend, middag en avond."""
     env = os.environ.get("WATT_SLOT", "")
-    if env in ("weather", "prices", "safety-net", "manual", "reserve"):
+    if env == "reserve":
+        return "reserve"
+    if env in ("weather", "prices", "safety-net", "manual"):
         now = now or pd.Timestamp.now(tz=TZ)
         if env == "prices":
             return "middag"
@@ -36,6 +43,21 @@ def run_slot(now: pd.Timestamp | None = None) -> str:
             return "ochtend" if now.hour < 12 else "avond"
     now = now or pd.Timestamp.now(tz=TZ)
     return "ochtend" if now.hour < 10 else "middag" if now.hour < 16 else "avond"
+
+
+def record_slot(anchor_day: pd.Timestamp, now: pd.Timestamp | None = None) -> str:
+    """Het slot waaronder een run in de historie komt: run_slot(), behalve als een middag- of avondrun
+    de prijzen van morgen nog niet heeft (ankerdag = vandaag). Die krijgt "zonder_prijzen".
+
+    Zo'n run heeft dezelfde ankerdag, dus dezelfde doeluren per dag vooruit, als de run van gisteren
+    met hetzelfde slot, en record() houdt per (uur, dag vooruit, slot) alleen de laatste. Op 18, 23 en
+    31 dec 2026 overschreef een prijsrun zonder prijzen van morgen zo de echte middagrun van de dag
+    ervoor. De middagrun is per definitie de run na de veiling: die moet blijven staan."""
+    now = now or pd.Timestamp.now(tz=TZ)
+    slot = run_slot(now)
+    if slot in ("middag", "avond") and pd.Timestamp(anchor_day).date() == now.tz_convert(TZ).date():
+        return "zonder_prijzen"
+    return slot
 
 
 def latest_runs(history: pd.DataFrame) -> pd.DataFrame:
@@ -91,7 +113,7 @@ class BiasCorrector:
         rec["prices_complete"] = bool(prices_complete)  # D9: lets track.py leave gap-affected runs out
         now = pd.Timestamp.now(tz=TZ)
         rec["run_at"] = now.tz_convert("UTC")  # D10: which run made this row
-        rec["slot"] = run_slot(now)
+        rec["slot"] = record_slot(anchor_day, now)
         rec = rec.rename(columns={"raw": "forecast_raw"})
         rec = rec[["forecast_raw", "forecast", "horizon", "anchor_day", "prices_complete", "run_at", "slot"]]
         hist = pd.concat([self.history, rec])
