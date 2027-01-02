@@ -1,20 +1,20 @@
 {
- "generated_at": "2027-01-01T23:31:31Z",
+ "generated_at": "2027-01-02T05:48:02Z",
  "meldingen": [
   {
-   "id": "bron:meting NL (energy-charts):2027-01-01",
+   "id": "bron:meting NL (energy-charts):2027-01-02",
    "soort": "bron",
    "titel": "Bron niet ververst: meting NL (energy-charts)",
    "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/public_power?country=nl&start=2026-12-25&end=2027-01-02"
   },
   {
-   "id": "bron:meting DE (energy-charts):2027-01-01",
+   "id": "bron:meting DE (energy-charts):2027-01-02",
    "soort": "bron",
    "titel": "Bron niet ververst: meting DE (energy-charts)",
    "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/public_power?country=de&start=2026-12-25&end=2027-01-02"
   },
   {
-   "id": "bron:opgesteld vermogen NL (energy-charts):2027-01-01",
+   "id": "bron:opgesteld vermogen NL (energy-charts):2027-01-02",
    "soort": "bron",
    "titel": "Bron niet ververst: opgesteld vermogen NL (energy-charts)",
    "tekst": "Dit deel van grafiek 3, 4 of 5 is niet ververst: het blijft leeg of op de laatste bekende waarde staan tot de volgende run. HTTPError: 504 Server Error: Gateway Time-out for url: https://api.energy-charts.info/installed_power?country=nl&time_step=yearly"
@@ -152,7 +152,7 @@
   },
   "bouwstenen": {
    "bron": "NL: NED (verwachting) en energy-charts.info (meting). DE: ENTSO-E t/m morgen, daarna eigen schatting uit Open-Meteo",
-   "ned_snapshot": "2027-01-01T17:51:37.869850+00:00"
+   "ned_snapshot": "2027-01-02T05:44:14.511387+00:00"
   },
   "brandstof": {
    "bron": "Yahoo Finance: TTF=F (ICE Endex TTF front month) en CO2.L (SparkChange Physical Carbon EUA ETC, volgt de EUA-spotprijs). Kolen: geen bron",
