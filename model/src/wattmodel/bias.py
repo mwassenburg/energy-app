@@ -45,6 +45,21 @@ def run_slot(now: pd.Timestamp | None = None) -> str:
     return "ochtend" if now.hour < 10 else "middag" if now.hour < 16 else "avond"
 
 
+def record_slot(anchor_day: pd.Timestamp, now: pd.Timestamp | None = None) -> str:
+    """Het slot waaronder een run in de historie komt: run_slot(), behalve als een middag- of avondrun
+    de prijzen van morgen nog niet heeft (ankerdag = vandaag). Die krijgt "zonder_prijzen".
+
+    Zo'n run heeft dezelfde ankerdag, dus dezelfde doeluren per dag vooruit, als de run van gisteren
+    met hetzelfde slot, en record() houdt per (uur, dag vooruit, slot) alleen de laatste. Op 18, 23 en
+    31 dec 2026 overschreef een prijsrun zonder prijzen van morgen zo de echte middagrun van de dag
+    ervoor. De middagrun is per definitie de run na de veiling: die moet blijven staan."""
+    now = now or pd.Timestamp.now(tz=TZ)
+    slot = run_slot(now)
+    if slot in ("middag", "avond") and pd.Timestamp(anchor_day).date() == now.tz_convert(TZ).date():
+        return "zonder_prijzen"
+    return slot
+
+
 def latest_runs(history: pd.DataFrame) -> pd.DataFrame:
     """One row per (time, horizon): the most recent run. Old rows without run_at count as oldest."""
     if history.empty:
@@ -98,7 +113,7 @@ class BiasCorrector:
         rec["prices_complete"] = bool(prices_complete)  # D9: lets track.py leave gap-affected runs out
         now = pd.Timestamp.now(tz=TZ)
         rec["run_at"] = now.tz_convert("UTC")  # D10: which run made this row
-        rec["slot"] = run_slot(now)
+        rec["slot"] = record_slot(anchor_day, now)
         rec = rec.rename(columns={"raw": "forecast_raw"})
         rec = rec[["forecast_raw", "forecast", "horizon", "anchor_day", "prices_complete", "run_at", "slot"]]
         hist = pd.concat([self.history, rec])

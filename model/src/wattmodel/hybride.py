@@ -60,7 +60,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-from .bias import run_slot
+from .bias import record_slot
 from . import data
 from .data import DATA_DIR
 from .features import calendar_features, weather_features
@@ -467,7 +467,7 @@ def record(sh: pd.DataFrame, anchor: pd.Timestamp, path: Path = SHADOW_PATH, now
     rec = sh.copy()
     rec["anchor_day"] = pd.Timestamp(anchor).date().isoformat()
     rec["run_at"] = now.tz_convert("UTC")
-    rec["slot"] = run_slot(now)
+    rec["slot"] = record_slot(anchor, now)
     rec.index.name = "time"
     rec = rec.reindex(columns=COLUMNS)
     hist = pd.concat([pd.read_parquet(path).reindex(columns=COLUMNS), rec]) if path.exists() else rec

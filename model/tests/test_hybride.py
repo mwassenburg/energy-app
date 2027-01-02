@@ -206,6 +206,19 @@ def test_schaduw_met_18_punten_naast_de_eerste_meting():
     assert met["hybride18_licht"].values == pytest.approx(((met["boom"] + met["curve18"]) / 2).values)
 
 
+def test_prijsrun_zonder_prijzen_van_morgen_overschrijft_de_middagrun_niet(tmp_path):
+    """23 dec 2026: de prijsrun van 13:10 had de prijzen van morgen nog niet (ankerdag = vandaag) en
+    overschreef de middagrun van 22 dec, die dezelfde ankerdag en dus dezelfde doeluren had."""
+    idx = local_day_index(pd.Timestamp("2026-11-22"))
+    sh = pd.DataFrame({"horizon": 1, "boom": 0.20, "curve": 0.30, "boom_rl": 0.22, "hybride_licht": 0.25,
+                       "hybride": 0.26, "rl_hat": 50.0, "gasschaal": True}, index=idx)
+    path = tmp_path / "s.parquet"
+    hybride.record(sh, pd.Timestamp("2026-11-21"), path, now=pd.Timestamp("2026-11-20 13:15", tz=TZ))
+    h = hybride.record(sh.assign(hybride=0.40), pd.Timestamp("2026-11-21"), path, now=pd.Timestamp("2026-11-21 13:15", tz=TZ))
+    assert len(h) == 48 and set(h["slot"]) == {"middag", "zonder_prijzen"}
+    assert (h[h["slot"] == "middag"]["hybride"] == 0.26).all()
+
+
 def test_oude_schaduwhistorie_zonder_nieuwe_kolommen_blijft_leesbaar(tmp_path):
     path = tmp_path / "schaduw.parquet"
     idx = local_day_index(pd.Timestamp("2026-11-22"))
@@ -215,7 +228,7 @@ def test_oude_schaduwhistorie_zonder_nieuwe_kolommen_blijft_leesbaar(tmp_path):
     oud.to_parquet(path)
     nieuw = pd.DataFrame({"horizon": 2, "boom": 0.2, "curve": 0.2, "boom_rl": 0.2, "hybride_licht": 0.2, "hybride": 0.2, "rl_hat": 40.0,
                           "gasschaal": True, "rl_hat18": 41.0, "curve18_punt": 0.21, "curve18": 0.22, "hybride18_licht": 0.21, "hybride18": 0.21}, index=idx)
-    h = hybride.record(nieuw, pd.Timestamp("2026-11-20"), path, now=pd.Timestamp("2026-11-20 13:30", tz=TZ))
+    h = hybride.record(nieuw, pd.Timestamp("2026-11-20"), path, now=pd.Timestamp("2026-11-19 13:30", tz=TZ))
     assert len(h) == 48 and h["rl_hat18"].notna().sum() == 24
     s = hybride.score(pd.Series(0.24, index=idx), path)
     assert s.loc[1, "hybride18_boven_10ct"] == 0 and np.isnan(s.loc[1, "hybride18_fout"]) and s.loc[2, "hybride18_fout"] == pytest.approx(3.0)

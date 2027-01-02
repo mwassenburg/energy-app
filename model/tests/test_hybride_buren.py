@@ -100,6 +100,6 @@ def test_oude_schaduwhistorie_zonder_burenkolommen_blijft_leesbaar(tmp_path):
     path = tmp_path / "schaduw.parquet"
     idx = local_day_index(pd.Timestamp("2026-11-22"))
     oud = pd.DataFrame({c: 0.2 for c in hybride.VARIANTS if "buren" not in c}, index=idx).assign(horizon=1, hybride18=0.21)
-    hybride.record(oud, pd.Timestamp("2026-11-21"), path, now=pd.Timestamp("2026-11-21 13:30", tz=TZ))
+    hybride.record(oud, pd.Timestamp("2026-11-21"), path, now=pd.Timestamp("2026-11-20 13:30", tz=TZ))
     s = hybride.score(pd.Series(0.24, index=idx), path)
     assert np.isnan(s.loc[1, "hybride18_buren_fout"]) and s.loc[1, "hybride18_fout"] == pytest.approx(3.0)
